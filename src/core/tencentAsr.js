@@ -4,101 +4,30 @@
  *   wss://asr.cloud.tencent.com/asr/v2/{appId}?{sorted params}&signature={urlencoded}
  * 鉴权：Base64(HMAC-SHA1(SecretKey, "asr.cloud.tencent.com/asr/v2/{appId}?{sorted params}"))
  * 音频：16kHz / 16-bit / 单声道 PCM，二进制帧发送，结束时发送 {"type":"end"}
+ *
+ * 设置模型（含腾讯云 / 云知声配置项与校验）位于 ./asrSettings.js，此处透传导出以保持兼容。
  */
+import { normalizeAsrSettings, validateAsrSettings } from './asrSettings.js';
+
+export {
+  ASR_ENGINES,
+  ASR_MODELS,
+  ASR_REGIONS,
+  ASR_STORAGE_KEY,
+  DEFAULT_ASR_SETTINGS,
+  UNISOUND_LANGUAGES,
+  UNISOUND_MODELS,
+  UNISOUND_NO_DIARIZATION,
+  UNISOUND_ZH_EN_ONLY,
+  hotwordUnits,
+  loadAsrSettings,
+  normalizeAsrSettings,
+  parseUnisoundHotwords,
+  saveAsrSettings,
+  validateAsrSettings,
+} from './asrSettings.js';
 
 export const TENCENT_ASR_HOST = 'asr.cloud.tencent.com';
-export const ASR_STORAGE_KEY = 'meeting-cockpit.asr.v1';
-
-export const ASR_MODELS = [
-  { id: '16k_zh', label: '中文普通话 · 通用', desc: '标准实时模型，延迟低' },
-  { id: '16k_zh_large', label: '普方英 · 大模型', desc: '复杂噪声环境识别更稳' },
-  { id: '16k_zh_en', label: '中英混合 · 通用', desc: '中英混说场景' },
-  { id: '16k_en', label: '英语 · 通用', desc: '英文会议场景' },
-];
-
-export const ASR_REGIONS = [
-  { id: 'ap-guangzhou', label: '广州' },
-  { id: 'ap-shanghai', label: '上海' },
-  { id: 'ap-beijing', label: '北京' },
-];
-
-export const DEFAULT_ASR_SETTINGS = {
-  engine: 'local', // 'local' | 'tencent'
-  appId: '',
-  secretId: '',
-  secretKey: '',
-  region: 'ap-guangzhou',
-  model: '16k_zh',
-  hotwordId: '',
-  customizationId: '',
-  punctuation: true,
-  modalFilter: false,
-  speakerDiarization: false,
-  fallbackLocal: true,
-  expireSeconds: 600,
-  sampleRate: 16000,
-};
-
-export function normalizeAsrSettings(raw) {
-  const out = { ...DEFAULT_ASR_SETTINGS };
-  if (!raw || typeof raw !== 'object') return out;
-  const str = (key) => (typeof raw[key] === 'string' ? raw[key].trim() : out[key]);
-  out.engine = raw.engine === 'tencent' ? 'tencent' : 'local';
-  out.appId = str('appId');
-  out.secretId = str('secretId');
-  out.secretKey = str('secretKey');
-  out.region = ASR_REGIONS.some((r) => r.id === raw.region) ? raw.region : out.region;
-  out.model = ASR_MODELS.some((m) => m.id === raw.model) ? raw.model : out.model;
-  out.hotwordId = str('hotwordId');
-  out.customizationId = str('customizationId');
-  out.punctuation = raw.punctuation !== false;
-  out.modalFilter = raw.modalFilter === true;
-  out.speakerDiarization = raw.speakerDiarization === true;
-  out.fallbackLocal = raw.fallbackLocal !== false;
-  const expire = Number(raw.expireSeconds);
-  out.expireSeconds = Number.isFinite(expire) && expire >= 60 && expire <= 86400 ? Math.round(expire) : out.expireSeconds;
-  out.sampleRate = 16000;
-  return out;
-}
-
-/**
- * 校验腾讯云 ASR 必填凭证与可选资源 ID
- * 返回 { ok, errors: { appId?, secretId?, secretKey?, hotwordId?, customizationId? } }
- */
-export function validateAsrSettings(raw) {
-  const s = normalizeAsrSettings(raw);
-  const errors = {};
-  if (s.engine !== 'tencent') return { ok: true, errors };
-  if (!/^\d{6,12}$/.test(s.appId)) errors.appId = '请输入 6–12 位数字 AppID';
-  if (!/^AKID[A-Za-z0-9]{10,40}$/.test(s.secretId)) errors.secretId = 'SecretId 通常以 AKID 开头';
-  if (s.secretKey.length < 16) errors.secretKey = 'SecretKey 长度不足 16 位';
-  if (s.hotwordId && !/^[A-Za-z0-9_-]{6,64}$/.test(s.hotwordId)) errors.hotwordId = '热词表 ID 格式不正确';
-  if (s.customizationId && !/^[A-Za-z0-9_-]{6,64}$/.test(s.customizationId)) errors.customizationId = '自学习模型 ID 格式不正确';
-  return { ok: Object.keys(errors).length === 0, errors };
-}
-
-export function loadAsrSettings(storage) {
-  const store = storage !== undefined ? storage : typeof localStorage !== 'undefined' ? localStorage : null;
-  if (!store) return normalizeAsrSettings(null);
-  try {
-    return normalizeAsrSettings(JSON.parse(store.getItem(ASR_STORAGE_KEY) || 'null'));
-  } catch {
-    return normalizeAsrSettings(null);
-  }
-}
-
-export function saveAsrSettings(raw, storage) {
-  const clean = normalizeAsrSettings(raw);
-  const store = storage !== undefined ? storage : typeof localStorage !== 'undefined' ? localStorage : null;
-  if (store) {
-    try {
-      store.setItem(ASR_STORAGE_KEY, JSON.stringify(clean));
-    } catch {
-      // 存储不可用时静默降级，仅本次会话生效
-    }
-  }
-  return clean;
-}
 
 function bytesToBase64(bytes) {
   let bin = '';

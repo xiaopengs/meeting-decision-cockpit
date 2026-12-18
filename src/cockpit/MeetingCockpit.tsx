@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { BottomCards } from './BottomCards';
 import { copyText } from './clipboard';
-import { CubePanel } from './CubePanel';
 import {
   INITIAL_COLS,
   INITIAL_TODOS,
@@ -20,19 +19,26 @@ import { InsightModal } from './InsightModal';
 import { LivePanel } from './LivePanel';
 import { MapPanel } from './MapPanel';
 import { SettingsPanel } from './SettingsPanel';
+import { StancePanel } from './StancePanel';
 import { SidePanel, type SlotState } from './SidePanel';
 import { StrategyPanel } from './StrategyPanel';
 import { TodoPanel } from './TodoPanel';
-import { loadAsrSettings, saveAsrSettings, type AsrSettings } from '../core/tencentAsr';
+import {
+  ASR_ENGINES,
+  loadAsrSettings,
+  saveAsrSettings,
+  type AsrEngine,
+  type AsrSettings,
+} from '../core/asrSettings';
 
-type TabId = 'live' | 'strategy' | 'map' | 'cube' | 'todo';
+type TabId = 'live' | 'strategy' | 'map' | 'stance' | 'todo';
 type Freq = '1' | '3' | '5' | 'manual';
 
 const TABS: { id: TabId; label: string; dot?: boolean }[] = [
   { id: 'live', label: '实时流' },
   { id: 'strategy', label: '讲解策略', dot: true },
   { id: 'map', label: '共识脑图' },
-  { id: 'cube', label: '观点人立方' },
+  { id: 'stance', label: '观点立场' },
   { id: 'todo', label: '待办' },
 ];
 
@@ -40,7 +46,7 @@ const RAIL: { id: TabId; icon: string; label: string }[] = [
   { id: 'live', icon: 'home', label: '实时流' },
   { id: 'strategy', icon: 'activity', label: '讲解策略' },
   { id: 'map', icon: 'nodes', label: '共识脑图' },
-  { id: 'cube', icon: 'cube', label: '观点人立方' },
+  { id: 'stance', icon: 'table', label: '观点立场' },
   { id: 'todo', icon: 'users', label: '待办' },
 ];
 
@@ -219,17 +225,20 @@ export const MeetingCockpit: React.FC = () => {
   /* settings / cloud ASR */
   const [asr, setAsr] = useState<AsrSettings>(() => loadAsrSettings());
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const asrCloud = asr.engine === 'tencent';
+  const asrCloud = asr.engine !== 'local';
+  const asrLabel = ASR_ENGINES.find((e) => e.id === asr.engine)?.label ?? '本地离线 ASR';
+  const asrShortLabel = asr.engine === 'tencent' ? '腾讯云 ASR' : asr.engine === 'unisound' ? '云知声 ASR' : '本地 ASR';
   const handleSaveSettings = useCallback(
     (next: AsrSettings) => {
       const saved = saveAsrSettings(next);
       setAsr(saved);
       setSettingsOpen(false);
-      toast(
-        saved.engine === 'tencent'
-          ? `设置已保存 · 腾讯云实时语音识别已启用（${saved.model}）`
-          : '设置已保存 · 使用本地离线识别'
-      );
+      const msg: Record<AsrEngine, string> = {
+        local: '设置已保存 · 使用本地离线识别',
+        tencent: `设置已保存 · 腾讯云实时语音识别已启用（${saved.model}）`,
+        unisound: `设置已保存 · 云知声实时转写已启用（${saved.uniModel}）`,
+      };
+      toast(msg[saved.engine]);
     },
     [toast]
   );
@@ -340,11 +349,11 @@ export const MeetingCockpit: React.FC = () => {
                   id="asrPill"
                   type="button"
                   title="语音识别设置"
-                  aria-label={asrCloud ? '语音识别：腾讯云 ASR，点击打开设置' : '语音识别：本地 ASR，点击打开设置'}
+                  aria-label={`语音识别：${asrLabel}，点击打开设置`}
                   onClick={() => setSettingsOpen(true)}
                 >
                   <Icon name={asrCloud ? 'cloud' : 'wave'} />
-                  <span id="asrPillText">{asrCloud ? '腾讯云 ASR' : '本地 ASR'}</span>
+                  <span id="asrPillText">{asrShortLabel}</span>
                 </button>
                 <button
                   className="pill pill-support"
@@ -467,7 +476,7 @@ export const MeetingCockpit: React.FC = () => {
                 onToggleDone={toggleDone}
               />
               <MapPanel active={activeTab === 'map'} onToast={toast} />
-              <CubePanel active={activeTab === 'cube'} onToast={toast} />
+              <StancePanel active={activeTab === 'stance'} onToast={toast} />
               <TodoPanel
                 active={activeTab === 'todo'}
                 todos={todos}

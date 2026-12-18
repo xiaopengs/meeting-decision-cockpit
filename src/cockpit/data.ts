@@ -245,29 +245,113 @@ export const MAP_LEAVES: MapLeaf[] = [
   },
 ];
 
-export interface CubePoint {
-  id: WhoId;
-  label: string;
-  x: number;
-  y: number;
-  z: number;
-  color: string;
-  info: string;
+export interface StanceItem {
+  who: WhoId;
+  name: string;
+  role: string;
+  av: string;
+  avClass: string;
+  /** 立场标签：支持 / 偏支持 / 偏反对 / 反对 */
+  stanceLabel: string;
+  /** 立场得分 -1（强烈反对）~ +1（强烈支持） */
+  stanceScore: number;
+  coreView: string;
+  coreViewSub: string;
+  demand: string;
+  demandSub: string;
+  /** 决策权重 0~1 */
+  weight: number;
+  /** 推进紧迫度 0~1 */
+  urgency: number;
+  meta: string;
+  advice: string;
 }
 
-export const CUBE_POINTS: CubePoint[] = [
-  { id: 'us', label: '我方', x: 76, y: -58, z: 72, color: '#ffffff', info: '我方（林知远）：立场 +0.8 支持 · 权重 0.9 · 紧迫 0.7。锚定 180 万底线，主打分期交付。' },
-  { id: 'zhang', label: '张明远', x: -78, y: 26, z: 34, color: '#c9cfd4', info: '张明远（客户方）：立场 -0.2 · 权重 0.8 · 紧迫 0.9。以 9 月 30 日上线节点持续施压。' },
-  { id: 'li', label: '李敏', x: 32, y: 72, z: -66, color: '#9fd0c4', info: '李敏（架构师）：立场 +0.4 · 权重 0.5 · 紧迫 0.6。倾向分阶段灰度，是技术话语的支点。' },
-  { id: 'b', label: '发言人B', x: -62, y: -48, z: -62, color: '#c9b6ee', info: '发言人B（竞品关联）：立场 -0.7 · 权重 0.3 · 紧迫 0.4。以 140 万全包口径压价。' },
+export const STANCE_ROWS: StanceItem[] = [
+  {
+    who: 'us',
+    name: '我方 · 林知远',
+    role: '我方主讲 · 表态 6 次',
+    av: '林',
+    avClass: 'av-us',
+    stanceLabel: '支持',
+    stanceScore: 0.8,
+    coreView: '首年 180 万，不降价换范围',
+    coreViewSub: '分期交付保 9 月底上线；贵的是风险兜底，不是报价',
+    demand: '主打：分阶段灰度 + 48h 回滚',
+    demandSub: '筹码：驻场支持、周末回滚窗口单独计价',
+    weight: 0.9,
+    urgency: 0.7,
+    meta: '我方 · 林知远 · 支持 +0.8 · 权重 0.9',
+    advice: '守住 180 万锚点，把“加人”转化为“分期”，所有让步都要换回范围或付款节点。',
+  },
+  {
+    who: 'zhang',
+    name: '张明远',
+    role: '客户方 · 决策拍板人',
+    av: '张',
+    avClass: 'av-zhang',
+    stanceLabel: '偏反对',
+    stanceScore: -0.2,
+    coreView: '9 月 30 日上线节点一天不让',
+    coreViewSub: '把三期迁移打包进范围，价格往 140 万压',
+    demand: '诉求：保节点、缩范围，三期想免费打包',
+    demandSub: '筹码：预算审批权、竞品 140 万比价口径',
+    weight: 0.8,
+    urgency: 0.9,
+    meta: '张明远 · 客户方决策人 · 偏反对 -0.2 · 权重 0.8',
+    advice: '不接 140 万口价：先让三期脏数据量级上桌，用“保 9 月底节点”换“分期范围”。',
+  },
+  {
+    who: 'li',
+    name: '李敏',
+    role: '客户方 · 架构师',
+    av: '李',
+    avClass: 'av-li',
+    stanceLabel: '偏支持',
+    stanceScore: 0.4,
+    coreView: '分阶段灰度更稳妥',
+    coreViewSub: '首期只上核心报表，其余模块二期再切',
+    demand: '诉求：先评估脏数据量级与风险等级',
+    demandSub: '筹码：技术方案话语权，明确要 48h 回滚窗口',
+    weight: 0.5,
+    urgency: 0.6,
+    meta: '李敏 · 客户方架构师 · 偏支持 +0.4 · 权重 0.5',
+    advice: '借力技术支点：让李敏先把“脏数据量级未知”说出口，再顺势抛出分期灰度方案。',
+  },
+  {
+    who: 'b',
+    name: '发言人B',
+    role: '竞品关联 · 待绑定声纹',
+    av: 'B',
+    avClass: 'av-b',
+    stanceLabel: '反对',
+    stanceScore: -0.7,
+    coreView: '140 万全包，签约两周即可启动',
+    coreViewSub: '用免费驻场与演示替代 SLA 与停机赔付',
+    demand: '意图：阻止我方拆开人天逐项对标',
+    demandSub: '筹码：低价口径、两周免费驻场',
+    weight: 0.3,
+    urgency: 0.4,
+    meta: '发言人B · 竞品关联 · 反对 -0.7 · 权重 0.3',
+    advice: '不进比价表：要求 140 万拆成模块清单、实施人天与停机赔付，否则只当参考口径。',
+  },
 ];
 
-export const CUBE_LEGEND: { who: WhoId; label: string; color: string; score: string }[] = [
-  { who: 'us', label: '我方', color: '#ffffff', score: '+0.8' },
-  { who: 'zhang', label: '张明远', color: '#c9cfd4', score: '-0.2' },
-  { who: 'li', label: '李敏', color: '#9fd0c4', score: '+0.4' },
-  { who: 'b', label: '发言人B', color: '#c9b6ee', score: '-0.7' },
-];
+export interface SpeakerProfile {
+  who: WhoId;
+  av: string;
+  avClass: string;
+  conf: string;
+}
+
+/** 实时字幕流中每位发言人的头像、声纹置信度与样式 */
+export const SPEAKER_PROFILES: Record<WhoId, SpeakerProfile> = {
+  us: { who: 'us', av: '林', avClass: 'av-us', conf: '99%' },
+  zhang: { who: 'zhang', av: '张', avClass: 'av-zhang', conf: '94%' },
+  li: { who: 'li', av: '李', avClass: 'av-li', conf: '97%' },
+  b: { who: 'b', av: 'B', avClass: 'av-b', conf: '97%' },
+};
 
 export const INITIAL_TODOS: TodoItem[] = [
   { id: 'd1', text: '提供老 ERP 脏数据量级评估', owner: '李敏 · 明早 10:00 前', av: 'li', avText: '李', done: false },

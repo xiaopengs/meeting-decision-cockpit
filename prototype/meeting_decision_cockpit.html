@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>会议决策驾驶舱 · Meeting Decision Cockpit</title>
-<meta name="description" content="会议决策驾驶舱——实时字幕声纹识别、讲解策略、共识脑图与观点人立方的高保真交互原型。">
+<meta name="description" content="会议决策驾驶舱——实时字幕声纹识别、讲解策略、共识脑图与各方观点立场梳理的高保真交互原型。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
@@ -44,6 +44,7 @@ ul{padding:0;list-style:none}
 .ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
 .ic--fill{fill:currentColor;stroke:none}
 ::selection{background:var(--mint-2)}
+[hidden]{display:none !important}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:8px}
 ::-webkit-scrollbar{width:5px;height:5px}
 ::-webkit-scrollbar-thumb{background:#cdd3d8;border-radius:999px}
@@ -137,8 +138,14 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
 /* ===== live ===== */
 .liveCard{flex:1;min-height:0;background:var(--mint);border-radius:24px;padding:14px 18px 14px;display:flex;flex-direction:column;gap:8px;position:relative;overflow:hidden}
 .liveHead{display:flex;align-items:flex-start;gap:12px;justify-content:space-between;flex:none}
+.liveHeadMain{min-width:0}
+.liveTitleRow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .liveHead h2{font-size:19px;font-weight:600;letter-spacing:-.01em;line-height:1.25}
 .liveHead p{font-size:11.5px;color:#5f7d76;margin-top:2px}
+.modeSeg{display:inline-flex;align-items:center;gap:2px;background:rgba(255,255,255,.55);border-radius:999px;padding:3px;flex:none}
+.modeSeg button{height:25px;padding:0 10px;border-radius:999px;border:0;background:transparent;color:#3f6b62;font-size:11.5px;font-weight:600;white-space:nowrap;transition:background .15s,color .15s}
+.modeSeg button:hover{color:#17332d}
+.modeSeg button.is-on{background:var(--ink);color:#fff;box-shadow:0 1px 2px rgba(16,20,24,.18)}
 .liveTools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .who-chip{height:28px;padding:0 10px;border-radius:999px;border:0;background:rgba(255,255,255,.55);color:#27584e;font-size:12px;font-weight:500;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:background .15s,color .15s}
 .who-chip i{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
@@ -171,6 +178,33 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
 .glass-card{flex:1;min-width:0;background:rgba(255,255,255,.62);border-radius:14px;padding:7px 12px 8px;overflow:hidden}
 .glass-card small{display:block;font-size:10.5px;font-weight:600;letter-spacing:.04em;color:#5f7d76;margin-bottom:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .glass-card b{display:block;font-size:12.5px;font-weight:600;color:#17332d;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* 实时字幕形态 */
+.subWrap{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+.subList{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:2px 5px 2px 2px;scroll-behavior:smooth}
+.subItem{flex:none;display:flex;align-items:flex-start;gap:10px;background:rgba(255,255,255,.88);border-radius:16px;padding:9px 12px;box-shadow:0 1px 2px rgba(16,20,24,.04)}
+.subItem .av{width:28px;height:28px;font-size:11.5px;margin-top:1px}
+.subBody{flex:1;min-width:0}
+.subMeta{display:flex;align-items:center;gap:6px;line-height:1.3;min-width:0}
+.subMeta b{font-size:12px;font-weight:600;color:#17332d;flex:none}
+.subMeta small{font-size:10.5px;color:#5f7d76;font-variant-numeric:tabular-nums;flex:none}
+.subMeta .subTag{margin-left:auto;font-size:10px;font-weight:600;color:var(--mint-ink);background:var(--mint);border-radius:999px;padding:1px 7px;white-space:nowrap;flex:none}
+.subText{font-size:13px;line-height:1.55;color:#1c2429;margin-top:2px;text-wrap:pretty}
+.subItem.is-new{animation:subIn .32s ease both}
+@keyframes subIn{from{opacity:0;transform:translateY(8px)}}
+.subList[data-filter="us"] .subItem:not([data-who="us"]),
+.subList[data-filter="zhang"] .subItem:not([data-who="zhang"]),
+.subList[data-filter="li"] .subItem:not([data-who="li"]),
+.subList[data-filter="b"] .subItem:not([data-who="b"]){opacity:.26}
+.subNow{flex:none;display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.55);border-radius:14px;padding:7px 12px}
+.subNow .av{width:28px;height:28px;font-size:11.5px}
+.subNowTx{flex:1;min-width:0;line-height:1.3}
+.subNowTx b{display:block;font-size:12px;font-weight:600;color:#17332d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.subNowTx small{display:block;font-size:10.5px;color:#5f7d76}
+.subNow .bars{height:18px;flex:none}
+.subNow .bars i{background:#27584e}
+.subNow.is-paused .bars i{animation-play-state:paused;opacity:.45}
+.liveCard[data-mode="subtitle"] .liveFoot .glass-card:nth-child(2){display:none}
 
 /* ===== strategy ===== */
 .stratGrid{flex:1;min-height:0;display:grid;grid-template-columns:1.08fr 1fr;gap:12px}
@@ -234,26 +268,50 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
 .node.is-sel{outline:2px solid var(--ink);outline-offset:2px}
 .mapLines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
 
-/* ===== cube ===== */
-.cubeCard{flex:1;min-height:0;background:#101214;color:#eef1f3;border-radius:24px;padding:16px 22px;display:flex;align-items:stretch;gap:14px;position:relative;overflow:hidden}
-.cubeCard::before{content:"";position:absolute;inset:0;background:radial-gradient(60% 90% at 70% 30%, rgba(143,195,182,.16), transparent 62%), radial-gradient(40% 60% at 16% 92%, rgba(191,169,234,.12), transparent 72%);pointer-events:none}
-.cubeIntro{width:180px;flex:none;display:flex;flex-direction:column;gap:8px;position:relative;z-index:1;min-height:0}
-.cubeIntro h2{font-size:19px;font-weight:600;letter-spacing:-.01em}
-.cubeIntro p{font-size:11.5px;color:#9aa2a9;line-height:1.55}
-.axisList{display:flex;flex-direction:column;gap:4px;margin-top:2px;font-size:11.5px;color:#b8c0c6}
-.axisList span{display:flex;gap:6px;align-items:baseline}
-.axisList b{flex:none;width:40px;color:#7d858c;font-weight:600;font-size:10.5px;letter-spacing:.04em}
-.ghost-btn{margin-top:auto;align-self:flex-start;height:30px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.04);color:#dfe4e8;font-size:12px;display:inline-flex;align-items:center;gap:6px;transition:background .15s}
-.ghost-btn:hover{background:rgba(255,255,255,.11)}
-.ghost-btn .ic{width:13px;height:13px}
-.cubeStage{flex:1;min-width:0;min-height:0;position:relative;z-index:1;cursor:grab;touch-action:none;display:flex}
-.cubeStage:active{cursor:grabbing}
-#cubeSvg{width:100%;height:100%;display:block;user-select:none}
-.cubeSide{width:150px;flex:none;display:flex;flex-direction:column;justify-content:center;gap:8px;position:relative;z-index:1}
-.leg{display:flex;align-items:center;gap:8px;font-size:12px;color:#cfd5da;white-space:nowrap}
-.leg i{width:8px;height:8px;border-radius:50%;flex:none}
-.leg small{margin-left:auto;color:#7d858c;font-size:11px;font-variant-numeric:tabular-nums}
-#cubeInfo{margin-top:6px;font-size:11.5px;color:#9aa2a9;line-height:1.55}
+/* ===== stance ===== */
+.stanceCard{flex:1;min-height:0;background:var(--soft);border-radius:22px;padding:12px 16px 12px;display:flex;flex-direction:column;gap:8px}
+.stanceHead{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex:none}
+.stanceHead h2{font-size:19px;font-weight:600;line-height:1.25;letter-spacing:-.01em}
+.stanceHead p{font-size:11.5px;color:var(--muted);margin-top:2px}
+.stanceHead .chip{margin-top:2px}
+.stanceCols,.stanceRow{display:grid;grid-template-columns:172px 128px minmax(0,1.12fr) minmax(0,1fr) 108px;gap:12px;align-items:center}
+.stanceCols{padding:0 14px;font-size:10.5px;font-weight:600;letter-spacing:.04em;color:#9aa1a8;flex:none}
+.stanceList{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:6px;padding-right:2px}
+.stanceRow{flex:none;width:100%;background:#fff;border:0;border-radius:16px;padding:8px 14px;text-align:left;color:inherit;font:inherit;box-shadow:0 1px 2px rgba(16,20,24,.04), 0 0 0 1px rgba(16,20,24,.03);transition:box-shadow .16s,transform .16s}
+.stanceRow:hover{transform:translateY(-1px);box-shadow:0 6px 16px -10px rgba(16,20,24,.25), 0 0 0 1px rgba(16,20,24,.05)}
+.stanceRow.is-sel{box-shadow:0 0 0 2px var(--ink), 0 8px 18px -12px rgba(16,20,24,.4)}
+.stWho{display:flex;align-items:center;gap:9px;min-width:0}
+.stWho .av{width:30px;height:30px;font-size:11.5px}
+.stName{min-width:0}
+.stName b{display:block;font-size:12.5px;font-weight:600;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stName small{display:block;font-size:10.5px;color:var(--muted);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stPos{display:flex;flex-direction:column;gap:5px;min-width:0}
+.stPosTop{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+.stPosTop b{font-size:12px;font-weight:600}
+.stPosTop b.st-pos{color:var(--mint-ink)}
+.stPosTop b.st-neg{color:var(--pink-ink)}
+.stPosTop em{font-style:normal;font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.stPosBar{position:relative;height:6px;border-radius:999px;background:var(--soft-2);display:block}
+.stPosBar::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1.5px;background:#c3c9cf;transform:translateX(-50%)}
+.stPosBar i{position:absolute;top:0;bottom:0;display:block}
+.stPosBar i.pos{left:50%;background:#7fb8aa;border-radius:0 999px 999px 0}
+.stPosBar i.neg{right:50%;background:#dba7bc;border-radius:999px 0 0 999px}
+.stCell{min-width:0}
+.stCell b{display:block;font-size:12px;font-weight:600;line-height:1.4;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stCell small{display:block;font-size:11px;color:#6b7278;line-height:1.42;margin-top:1px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.stMeters{display:flex;flex-direction:column;gap:5px;min-width:0}
+.meter{display:grid;grid-template-columns:24px 1fr 18px;align-items:center;gap:6px;font-size:10.5px;color:var(--muted);line-height:1.2}
+.meter small{font-size:10.5px;white-space:nowrap}
+.meter i{height:5px;border-radius:999px;background:var(--soft-2);overflow:hidden;display:block}
+.meter i b{display:block;height:100%;border-radius:999px;background:var(--ink)}
+.meter:nth-child(2) i b{background:#a58fd6}
+.meter em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--ink-2);font-weight:600;text-align:right}
+.stanceDetail{flex:none;display:flex;align-items:center;gap:12px;background:#fff;border-radius:16px;padding:8px 12px 8px 14px;box-shadow:0 1px 2px rgba(16,20,24,.04), 0 0 0 1px rgba(16,20,24,.03)}
+.stDetailMain{flex:1;min-width:0}
+.stDetailMain small{display:block;font-size:10.5px;font-weight:600;color:var(--muted);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stDetailMain p{font-size:12px;line-height:1.5;color:var(--ink-2);margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.stDetailMain p b{color:var(--ink);font-weight:600}
+#stanceCopy{flex:none}
 
 /* ===== todo ===== */
 .todoCard{flex:1;min-height:0;background:var(--soft);border-radius:22px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
@@ -440,7 +498,10 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
   .card{min-height:176px}
   .side{grid-template-columns:1fr}
   .mapGroups{max-width:none}
-  .cubeIntro{width:150px}
+  .stanceCols{display:none}
+  .stanceRow{grid-template-columns:minmax(0,1fr) minmax(0,1fr);row-gap:8px}
+  .stCell{grid-column:1/-1}
+  .stanceDetail{flex-wrap:wrap}
   .hero{min-height:470px}
   .liveCard{padding:12px 12px}
   .liveHead{flex-direction:column;gap:6px}
@@ -477,8 +538,8 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
 .setTitle h3{font-size:13.5px;font-weight:600;letter-spacing:-.01em}
 .setTitle>span{font-size:11px;color:var(--muted)}
 .setTag{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:600;color:var(--mint-ink);background:var(--mint);border-radius:999px;padding:3px 9px;white-space:nowrap}
-.engineGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.engineCard{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 12px 11px;border-radius:18px;border:1.5px solid var(--line);background:#fff;transition:border-color .16s,background .16s,box-shadow .16s;text-align:left}
+.engineGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.engineCard{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:11px 11px 10px;border-radius:18px;border:1.5px solid var(--line);background:#fff;transition:border-color .16s,background .16s,box-shadow .16s;text-align:left}
 .engineCard:hover{border-color:var(--line-2);background:var(--soft)}
 .engineCard.is-on{border-color:var(--mint-3);background:#f4faf8;box-shadow:0 0 0 3px rgba(179,217,207,.22)}
 .engineCard .eIco{width:30px;height:30px;border-radius:50%;background:var(--soft);display:grid;place-items:center;color:var(--ink);margin-bottom:5px}
@@ -488,10 +549,7 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
 .engineCard small{font-size:10.5px;color:var(--muted);line-height:1.45}
 .engineCard .radio{position:absolute;top:11px;right:11px;width:16px;height:16px;border-radius:50%;border:1.5px solid #cdd3d8;background:#fff;transition:background .16s,border-color .16s}
 .engineCard.is-on .radio{border-color:var(--ink);background:var(--ink);box-shadow:inset 0 0 0 3px #fff}
-.cloudSec .setHint{display:none;font-size:11.5px;color:var(--muted);line-height:1.55;background:var(--soft);border-radius:12px;padding:8px 11px}
-.cloudSec.is-off .setHint{display:block}
 .cloudBody{display:flex;flex-direction:column;gap:10px;transition:opacity .18s}
-.cloudSec.is-off .cloudBody{opacity:.42;pointer-events:none;filter:grayscale(.35)}
 .fieldGrid{display:grid;grid-template-columns:1fr 1fr;gap:9px 10px}
 .field{display:flex;flex-direction:column;gap:4px;min-width:0}
 .field.wide{grid-column:1/-1}
@@ -586,6 +644,7 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
   <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h3.5l2.5-7 4 14 2.5-7H21"/></symbol>
   <symbol id="i-nodes" viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.4"/><circle cx="18" cy="6" r="2.4"/><circle cx="9" cy="18" r="2.4"/><path d="M8.1 8.3l7.8-1.6M7.6 9.2l1.2 6.5M16.7 7.9l-5.9 8.1"/></symbol>
   <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 3.2l8 4.4v8.8l-8 4.4-8-4.4V7.6l8-4.4z"/><path d="M12 12l8-4.4M12 12v8.8M12 12L4 7.6"/></symbol>
+  <symbol id="i-table" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.6"/><path d="M3.5 10h17M9.5 10v9"/></symbol>
   <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.2" r="3"/><path d="M3.2 19.5c.4-3 2.8-5 5.8-5s5.4 2 5.8 5"/><path d="M15.6 5.6a3 3 0 0 1 0 5.4M17.2 14.8c1.9.6 3.2 2.4 3.5 4.7"/></symbol>
   <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7.5h9M17 7.5h3M4 16.5h3M11 16.5h9"/><circle cx="15" cy="7.5" r="2"/><circle cx="9" cy="16.5" r="2"/></symbol>
   <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7.2 18.5h9.6a4 4 0 0 0 .7-7.94A5.6 5.6 0 0 0 6.6 9.7 4.45 4.45 0 0 0 7.2 18.5z"/></symbol>
@@ -601,7 +660,7 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
       <button class="rail-btn is-active" data-go="live" type="button" aria-label="实时流" title="实时流"><svg class="ic"><use href="#i-home"/></svg></button>
       <button class="rail-btn" data-go="strategy" type="button" aria-label="讲解策略" title="讲解策略"><svg class="ic"><use href="#i-activity"/></svg></button>
       <button class="rail-btn" data-go="map" type="button" aria-label="共识脑图" title="共识脑图"><svg class="ic"><use href="#i-nodes"/></svg></button>
-      <button class="rail-btn" data-go="cube" type="button" aria-label="观点人立方" title="观点人立方"><svg class="ic"><use href="#i-cube"/></svg></button>
+      <button class="rail-btn" data-go="stance" type="button" aria-label="观点立场" title="观点立场"><svg class="ic"><use href="#i-table"/></svg></button>
       <button class="rail-btn" data-go="todo" type="button" aria-label="待办" title="待办"><svg class="ic"><use href="#i-users"/></svg></button>
       <button class="rail-btn" id="railSettings" type="button" aria-label="设置" title="设置"><svg class="ic"><use href="#i-sliders"/></svg></button>
       <div class="rail-foot">
@@ -649,7 +708,7 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
         <button class="tab is-active" role="tab" aria-selected="true" data-tab="live" type="button">实时流</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="strategy" type="button">讲解策略 <i class="tab-dot"></i></button>
         <button class="tab" role="tab" aria-selected="false" data-tab="map" type="button">共识脑图</button>
-        <button class="tab" role="tab" aria-selected="false" data-tab="cube" type="button">观点人立方</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="stance" type="button">观点立场</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="todo" type="button">待办</button>
         <button class="tab-add" type="button" aria-label="新建视图" id="addView"><svg class="ic"><use href="#i-plus"/></svg></button>
         <span class="tabs-gap"></span>
@@ -667,9 +726,15 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
         <div class="panel is-active" data-panel="live" role="tabpanel">
           <div class="liveCard">
             <div class="liveHead">
-              <div>
-                <h2>现场节奏</h2>
-                <p>每 2 分钟 · 发言人强度按声纹归属 · 点击色块回看该段原话</p>
+              <div class="liveHeadMain">
+                <div class="liveTitleRow">
+                  <h2 id="liveTitle">现场节奏</h2>
+                  <div class="modeSeg" id="liveModeSeg" role="group" aria-label="实时流展示形态">
+                    <button type="button" data-mode="chart" class="is-on" aria-pressed="true">时间轴</button>
+                    <button type="button" data-mode="subtitle" aria-pressed="false">实时字幕</button>
+                  </div>
+                </div>
+                <p id="liveSub">每 2 分钟 · 发言人强度按声纹归属 · 点击色块回看该段原话</p>
               </div>
               <div class="liveTools">
                 <button class="who-chip" data-who="us" type="button"><i style="background:#15171a"></i>我方</button>
@@ -682,6 +747,14 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
             <div class="chartWrap" id="chartWrap">
               <div class="chart" id="chart" role="group" aria-label="会议发言强度时间轴"></div>
               <div class="chartTip" id="chartTip" role="presentation"></div>
+            </div>
+            <div class="subWrap" id="subWrap" hidden>
+              <div class="subList" id="subList" role="log" aria-live="polite" aria-label="实时字幕流"></div>
+              <div class="subNow" id="subNow">
+                <span class="av av-zhang" id="subNowAv">张</span>
+                <div class="subNowTx"><b id="subNowName">张明远</b><small id="subNowState">正在说话 · 实时转写中…</small></div>
+                <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+              </div>
             </div>
             <div class="liveFoot">
               <div class="glass-card">
@@ -873,30 +946,81 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
           </div>
         </div>
 
-        <!-- cube -->
-        <div class="panel" data-panel="cube" role="tabpanel">
-          <div class="cubeCard">
-            <div class="cubeIntro">
+        <!-- stance -->
+        <div class="panel" data-panel="stance" role="tabpanel">
+          <div class="stanceCard">
+            <div class="stanceHead">
               <div>
-                <h2>观点人立方</h2>
-                <p>把每位发言人的立场、权重与紧迫度放进同一个三维坐标，拖拽旋转查看。</p>
+                <h2>各方观点与立场</h2>
+                <p>同一张表看清谁支持、谁反对、手里有什么牌 · 点击任意一行查看应对建议</p>
               </div>
-              <div class="axisList">
-                <span><b>X 轴</b>反对 ←→ 支持</span>
-                <span><b>Y 轴</b>决策权重 低 → 高</span>
-                <span><b>Z 轴</b>紧迫程度 缓 → 急</span>
+              <span class="chip chip-mint">4 方 · 2 支持 / 2 反对</span>
+            </div>
+
+            <div class="stanceCols" aria-hidden="true">
+              <span>发言人</span><span>立场</span><span>核心观点</span><span>诉求与筹码</span><span>权重 · 紧迫</span>
+            </div>
+
+            <div class="stanceList" id="stanceList" role="group" aria-label="各方观点与立场明细">
+              <button class="stanceRow is-sel" type="button" data-stance="us"
+                data-meta="我方 · 林知远 · 支持 +0.8 · 权重 0.9"
+                data-note="守住 180 万锚点，把“加人”转化为“分期”，所有让步都要换回范围或付款节点。">
+                <span class="stWho"><span class="av av-us">林</span><span class="stName"><b>我方 · 林知远</b><small>我方主讲 · 表态 6 次</small></span></span>
+                <span class="stPos"><span class="stPosTop"><b class="stLabel st-pos">支持</b><em>+0.8</em></span><span class="stPosBar"><i class="pos" style="width:80%"></i></span></span>
+                <span class="stCell"><b>首年 180 万，不降价换范围</b><small>分期交付保 9 月底上线；贵的是风险兜底，不是报价</small></span>
+                <span class="stCell"><b>主打：分阶段灰度 + 48h 回滚</b><small>筹码：驻场支持、周末回滚窗口单独计价</small></span>
+                <span class="stMeters">
+                  <span class="meter"><small>权重</small><i><b style="width:90%"></b></i><em>0.9</em></span>
+                  <span class="meter"><small>紧迫</small><i><b style="width:70%"></b></i><em>0.7</em></span>
+                </span>
+              </button>
+
+              <button class="stanceRow" type="button" data-stance="zhang"
+                data-meta="张明远 · 客户方决策人 · 偏反对 -0.2 · 权重 0.8"
+                data-note="不接 140 万口价：先让三期脏数据量级上桌，用“保 9 月底节点”换“分期范围”。">
+                <span class="stWho"><span class="av av-zhang">张</span><span class="stName"><b>张明远</b><small>客户方 · 决策拍板人</small></span></span>
+                <span class="stPos"><span class="stPosTop"><b class="stLabel st-neg">偏反对</b><em>-0.2</em></span><span class="stPosBar"><i class="neg" style="width:20%"></i></span></span>
+                <span class="stCell"><b>9 月 30 日上线节点一天不让</b><small>把三期迁移打包进范围，价格往 140 万压</small></span>
+                <span class="stCell"><b>诉求：保节点、缩范围，三期想免费打包</b><small>筹码：预算审批权、竞品 140 万比价口径</small></span>
+                <span class="stMeters">
+                  <span class="meter"><small>权重</small><i><b style="width:80%"></b></i><em>0.8</em></span>
+                  <span class="meter"><small>紧迫</small><i><b style="width:90%"></b></i><em>0.9</em></span>
+                </span>
+              </button>
+
+              <button class="stanceRow" type="button" data-stance="li"
+                data-meta="李敏 · 客户方架构师 · 偏支持 +0.4 · 权重 0.5"
+                data-note="借力技术支点：让李敏先把“脏数据量级未知”说出口，再顺势抛出分期灰度方案。">
+                <span class="stWho"><span class="av av-li">李</span><span class="stName"><b>李敏</b><small>客户方 · 架构师</small></span></span>
+                <span class="stPos"><span class="stPosTop"><b class="stLabel st-pos">偏支持</b><em>+0.4</em></span><span class="stPosBar"><i class="pos" style="width:40%"></i></span></span>
+                <span class="stCell"><b>分阶段灰度更稳妥</b><small>首期只上核心报表，其余模块二期再切</small></span>
+                <span class="stCell"><b>诉求：先评估脏数据量级与风险等级</b><small>筹码：技术方案话语权，明确要 48h 回滚窗口</small></span>
+                <span class="stMeters">
+                  <span class="meter"><small>权重</small><i><b style="width:50%"></b></i><em>0.5</em></span>
+                  <span class="meter"><small>紧迫</small><i><b style="width:60%"></b></i><em>0.6</em></span>
+                </span>
+              </button>
+
+              <button class="stanceRow" type="button" data-stance="b"
+                data-meta="发言人B · 竞品关联 · 反对 -0.7 · 权重 0.3"
+                data-note="不进比价表：要求 140 万拆成模块清单、实施人天与停机赔付，否则只当参考口径。">
+                <span class="stWho"><span class="av av-b">B</span><span class="stName"><b>发言人B</b><small>竞品关联 · 待绑定声纹</small></span></span>
+                <span class="stPos"><span class="stPosTop"><b class="stLabel st-neg">反对</b><em>-0.7</em></span><span class="stPosBar"><i class="neg" style="width:70%"></i></span></span>
+                <span class="stCell"><b>140 万全包，签约两周即可启动</b><small>用免费驻场与演示替代 SLA 与停机赔付</small></span>
+                <span class="stCell"><b>意图：阻止我方拆开人天逐项对标</b><small>筹码：低价口径、两周免费驻场</small></span>
+                <span class="stMeters">
+                  <span class="meter"><small>权重</small><i><b style="width:30%"></b></i><em>0.3</em></span>
+                  <span class="meter"><small>紧迫</small><i><b style="width:40%"></b></i><em>0.4</em></span>
+                </span>
+              </button>
+            </div>
+
+            <div class="stanceDetail" id="stanceDetail" aria-live="polite">
+              <div class="stDetailMain">
+                <small id="stDetailMeta">我方 · 林知远 · 支持 +0.8 · 权重 0.9</small>
+                <p id="stDetailText"><b>应对建议：</b>守住 180 万锚点，把“加人”转化为“分期”，所有让步都要换回范围或付款节点。</p>
               </div>
-              <button class="ghost-btn" id="resetCube" type="button"><svg class="ic"><use href="#i-refresh"/></svg>重置视角</button>
-            </div>
-            <div class="cubeStage" id="cubeStage" aria-label="可拖拽旋转的观点人立方">
-              <svg id="cubeSvg" viewBox="-270 -180 540 360" preserveAspectRatio="xMidYMid meet" role="img" aria-label="观点人立方：四位发言人的立场、权重与紧迫度分布"></svg>
-            </div>
-            <div class="cubeSide">
-              <div class="leg"><i style="background:#ffffff"></i>我方<small>+0.8</small></div>
-              <div class="leg"><i style="background:#c9cfd4"></i>张明远<small>-0.2</small></div>
-              <div class="leg"><i style="background:#9fd0c4"></i>李敏<small>+0.4</small></div>
-              <div class="leg"><i style="background:#c9b6ee"></i>发言人B<small>-0.7</small></div>
-              <p id="cubeInfo">点击任意节点，查看该发言人的完整坐标。</p>
+              <button class="mini" id="stanceCopy" type="button"><svg class="ic"><use href="#i-copy"/></svg><span>复制建议</span></button>
             </div>
           </div>
         </div>
@@ -1143,34 +1267,39 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
         <section class="setSection">
           <div class="setTitle"><h3>识别引擎</h3><span>音频转写方式</span></div>
           <div class="engineGrid" role="radiogroup" aria-label="语音识别引擎">
-            <button class="engineCard is-on" type="button" role="radio" aria-checked="true" data-engine="local">
+            <button class="engineCard is-on" type="button" role="radio" aria-checked="true" data-engine="local" title="本地离线 ASR：零上传 · 低延迟 · 默认引擎">
               <span class="eIco"><svg class="ic"><use href="#i-wave"/></svg></span>
               <b>本地离线 ASR</b>
-              <small>零上传 · 低延迟 · 默认引擎</small>
+              <small>零上传 · 低延迟</small>
               <i class="radio"></i>
             </button>
-            <button class="engineCard" type="button" role="radio" aria-checked="false" data-engine="tencent">
+            <button class="engineCard" type="button" role="radio" aria-checked="false" data-engine="tencent" title="腾讯云 ASR：实时流式 · 大模型 · 高准确率">
               <span class="eIco"><svg class="ic"><use href="#i-cloud"/></svg></span>
               <b>腾讯云 ASR</b>
-              <small>实时流式 · 大模型 · 高准确率</small>
+              <small>实时流式 · 大模型</small>
+              <i class="radio"></i>
+            </button>
+            <button class="engineCard" type="button" role="radio" aria-checked="false" data-engine="unisound" title="云知声 MaaS：u2-asr 实时转写 · 多语种">
+              <span class="eIco"><svg class="ic"><use href="#i-cloud"/></svg></span>
+              <b>云知声 ASR</b>
+              <small>u2-asr · 多语种</small>
               <i class="radio"></i>
             </button>
           </div>
         </section>
 
-        <section class="setSection cloudSec is-off">
+        <section class="setSection cloudSec" data-cloud="tencent" hidden>
           <div class="setTitle"><h3>腾讯云语音识别</h3><span class="setTag">实时语音识别 · WebSocket</span></div>
-          <p class="setHint">选择上方「腾讯云 ASR」后启用以下配置，音频将流式直连腾讯云完成转写。</p>
           <div class="cloudBody">
             <div class="fieldGrid">
               <label class="field" data-field="appId">
                 <span>AppID</span>
-                <input id="asrAppId" type="text" inputmode="numeric" placeholder="如 1259228442" autocomplete="off" disabled>
+                <input id="asrAppId" type="text" inputmode="numeric" placeholder="如 1259228442" autocomplete="off">
                 <em class="err"></em>
               </label>
               <label class="field">
                 <span>地域</span>
-                <select id="asrRegion" disabled>
+                <select id="asrRegion">
                   <option value="ap-guangzhou">广州（ap-guangzhou）</option>
                   <option value="ap-shanghai">上海（ap-shanghai）</option>
                   <option value="ap-beijing">北京（ap-beijing）</option>
@@ -1178,20 +1307,20 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
               </label>
               <label class="field wide" data-field="secretId">
                 <span>SecretId</span>
-                <input id="asrSecretId" type="text" placeholder="AKID 开头的子账号 SecretId" autocomplete="off" spellcheck="false" disabled>
+                <input id="asrSecretId" type="text" placeholder="AKID 开头的子账号 SecretId" autocomplete="off" spellcheck="false">
                 <em class="err"></em>
               </label>
               <label class="field wide" data-field="secretKey">
                 <span>SecretKey <em>仅保存在本机</em></span>
                 <div class="inputWrap">
-                  <input id="asrSecretKey" type="password" placeholder="子账号 SecretKey" autocomplete="off" spellcheck="false" disabled>
-                  <button id="toggleSecret" type="button" aria-label="显示 SecretKey" disabled>显示</button>
+                  <input id="asrSecretKey" type="password" placeholder="子账号 SecretKey" autocomplete="off" spellcheck="false">
+                  <button id="toggleSecret" type="button" aria-label="显示 SecretKey">显示</button>
                 </div>
                 <em class="err"></em>
               </label>
               <label class="field wide">
                 <span>识别模型</span>
-                <select id="asrModel" disabled>
+                <select id="asrModel">
                   <option value="16k_zh">中文普通话 · 通用 · 16k_zh</option>
                   <option value="16k_zh_large">普方英 · 大模型 · 16k_zh_large</option>
                   <option value="16k_zh_en">中英混合 · 通用 · 16k_zh_en</option>
@@ -1200,38 +1329,119 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
               </label>
               <label class="field" data-field="hotwordId">
                 <span>热词表 ID <em>选填</em></span>
-                <input id="asrHotword" type="text" placeholder="提升专有名词识别" autocomplete="off" spellcheck="false" disabled>
+                <input id="asrHotword" type="text" placeholder="提升专有名词识别" autocomplete="off" spellcheck="false">
                 <em class="err"></em>
               </label>
               <label class="field" data-field="customizationId">
                 <span>自学习模型 ID <em>选填</em></span>
-                <input id="asrCustom" type="text" placeholder="行业术语优化" autocomplete="off" spellcheck="false" disabled>
+                <input id="asrCustom" type="text" placeholder="行业术语优化" autocomplete="off" spellcheck="false">
                 <em class="err"></em>
               </label>
             </div>
             <div class="switches">
               <div class="switchRow">
                 <div><b>智能标点</b><small>保留句读与问号，转写结果可直接阅读</small></div>
-                <button class="switch" type="button" role="switch" aria-checked="true" aria-label="智能标点" data-switch="punctuation" disabled><i></i></button>
+                <button class="switch" type="button" role="switch" aria-checked="true" aria-label="智能标点" data-switch="punctuation"><i></i></button>
               </div>
               <div class="switchRow">
                 <div><b>语气词过滤</b><small>过滤“嗯、那个”等口语停顿词</small></div>
-                <button class="switch" type="button" role="switch" aria-checked="false" aria-label="语气词过滤" data-switch="modalFilter" disabled><i></i></button>
+                <button class="switch" type="button" role="switch" aria-checked="false" aria-label="语气词过滤" data-switch="modalFilter"><i></i></button>
               </div>
               <div class="switchRow">
                 <div><b>说话人分离</b><small>按发言人切分转写结果，辅助声纹绑定</small></div>
-                <button class="switch" type="button" role="switch" aria-checked="false" aria-label="说话人分离" data-switch="speakerDiarization" disabled><i></i></button>
+                <button class="switch" type="button" role="switch" aria-checked="false" aria-label="说话人分离" data-switch="speakerDiarization"><i></i></button>
               </div>
             </div>
           </div>
           <p class="setNote"><b>接入说明</b>在腾讯云控制台 → 语音识别 → 密钥管理 创建子账号密钥（建议仅授予 QcloudASRFullAccess）。音频经 WSS 加密直连 <code>asr.cloud.tencent.com</code>，服务端不落盘。</p>
           <div class="testRow">
-            <button class="btn-ghost" id="asrTestBtn" type="button" disabled>测试连接</button>
+            <button class="btn-ghost" id="asrTestBtn" type="button">测试连接</button>
             <span class="testResult" id="asrTestResult" role="status" aria-live="polite"><i></i><span id="asrTestText">尚未测试连接</span></span>
           </div>
         </section>
 
-        <section class="setSection">
+                <section class="setSection cloudSec" data-cloud="unisound" hidden>
+          <div class="setTitle"><h3>云知声语音识别</h3><span class="setTag">MaaS 实时转写 · a2t_realtime</span></div>
+          <div class="cloudBody">
+            <div class="fieldGrid">
+              <label class="field wide" data-field="uniApiKey">
+                <span>API Key <em>仅保存在本机</em></span>
+                <div class="inputWrap">
+                  <input id="asrUniKey" type="password" placeholder="MaaS 控制台 → API Key 管理" autocomplete="off" spellcheck="false">
+                  <button id="toggleUniKey" type="button" aria-label="显示 API Key">显示</button>
+                </div>
+                <em class="err"></em>
+              </label>
+              <label class="field" data-field="uniModel">
+                <span>模型</span>
+                <select id="asrUniModel">
+                  <option value="u2-asr">u2-asr · 实时语音转写</option>
+                </select>
+              </label>
+              <label class="field" data-field="uniLanguage">
+                <span>语种</span>
+                <select id="asrUniLang">
+                  <option value="zh-CN">中文（zh-CN）</option>
+                  <option value="en-US">英语（en-US）</option>
+                  <option value="ja-JP">日语（ja-JP）</option>
+                  <option value="ko-KR">韩语（ko-KR）</option>
+                  <option value="fr-FR">法语（fr-FR）</option>
+                  <option value="de-DE">德语（de-DE）</option>
+                  <option value="es-MX">西班牙语（es-MX）</option>
+                  <option value="ru-RU">俄语（ru-RU）</option>
+                  <option value="ar-SA">阿拉伯语（ar-SA）</option>
+                  <option value="pt-BR">葡萄牙语（pt-BR）</option>
+                  <option value="it-IT">意大利语（it-IT）</option>
+                  <option value="th-TH">泰语（th-TH）</option>
+                  <option value="vi-VN">越南语（vi-VN）</option>
+                  <option value="id-ID">印尼语（id-ID）</option>
+                  <option value="tr-TR">土耳其语（tr-TR）</option>
+                  <option value="ms-MY">马来语（ms-MY）</option>
+                  <option value="km-KH">高棉语（km-KH）</option>
+                  <option value="lo-LA">老挝语（lo-LA）</option>
+                  <option value="my-MM">缅甸语（my-MM）</option>
+                  <option value="tl-PH">菲律宾语（tl-PH）</option>
+                  <option value="zh-CN-bo">藏语（zh-CN-bo）</option>
+                  <option value="zh-CN-kk">哈萨克语（zh-CN-kk）</option>
+                  <option value="zh-CN-mn">蒙古语（zh-CN-mn）</option>
+                  <option value="zh-CN-ug">维吾尔语（zh-CN-ug）</option>
+                </select>
+                <em class="err"></em>
+              </label>
+              <label class="field wide" data-field="uniContext">
+                <span>上下文提示 <em>选填 · 最多 500 字</em></span>
+                <input id="asrUniContext" type="text" placeholder="如：产品名称是小云助手，参会方为 Q3 ERP 项目组" autocomplete="off">
+                <em class="err"></em>
+              </label>
+              <label class="field wide" data-field="uniHotwords">
+                <span>热词 <em>逗号分隔 · 每个不超过 5 个汉字或英文单词</em></span>
+                <input id="asrUniHotwords" type="text" placeholder="如：小云, 转写, ERP" autocomplete="off" spellcheck="false">
+                <em class="err"></em>
+              </label>
+            </div>
+            <div class="switches">
+              <div class="switchRow">
+                <div><b>智能标点</b><small>punctuation：保留句读与问号，转写结果可直接阅读</small></div>
+                <button class="switch" type="button" role="switch" aria-checked="true" aria-label="智能标点" data-switch="punctuation"><i></i></button>
+              </div>
+              <div class="switchRow">
+                <div><b>数字规范化</b><small>post_proc：把口语数字转为阿拉伯数字</small></div>
+                <button class="switch" type="button" role="switch" aria-checked="true" aria-label="数字规范化" data-switch="uniPostProc"><i></i></button>
+              </div>
+              <div class="switchRow">
+                <div><b>说话人分离</b><small>speaker_separate：按说话人切分转写，辅助声纹绑定</small></div>
+                <button class="switch" type="button" role="switch" aria-checked="false" aria-label="说话人分离" data-switch="speakerDiarization"><i></i></button>
+              </div>
+            </div>
+          </div>
+          <p class="setNote"><b>接入说明</b>在云知声 MaaS 控制台 → API Key 管理 创建密钥；握手时以 <code>Authorization: Bearer</code> 请求头鉴权，音频以 16 kHz PCM 二进制帧经 WSS 直连 <code>maas-api.unisound.com/v2/audio/asr/realtime</code>。若选择藏语 / 哈萨克语 / 蒙古语 / 维吾尔语，需关闭说话人分离。</p>
+          <div class="testRow">
+            <button class="btn-ghost" id="uniTestBtn" type="button">测试连接</button>
+            <span class="testResult" id="uniTestResult" role="status" aria-live="polite"><i></i><span id="uniTestText">尚未测试连接</span></span>
+          </div>
+        </section>
+
+<section class="setSection">
           <div class="setTitle"><h3>音频与回退</h3><span>采集参数</span></div>
           <div class="infoStrip"><span>音频格式</span><b>16 kHz · 单声道 · 16-bit PCM · 200ms / 帧</b></div>
           <div class="switches">
@@ -1303,7 +1513,6 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
     $$('.panel').forEach(function(p){ p.classList.toggle('is-active', p.dataset.panel === name); });
     $$('.rail-btn[data-go]').forEach(function(b){ b.classList.toggle('is-active', b.dataset.go === name); });
     if(name === 'map') requestAnimationFrame(function(){ requestAnimationFrame(drawMap); });
-    if(name === 'cube') renderCube();
   }
   $$('.tab').forEach(function(t){ t.addEventListener('click', function(){ showTab(t.dataset.tab); }); });
   $$('.rail-btn[data-go]').forEach(function(b){ b.addEventListener('click', function(){ showTab(b.dataset.go); }); });
@@ -1412,6 +1621,8 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
     cols.push(c);
     if(cols.length > MAXCOLS) cols.shift();
     paintChart(true);
+    appendSub(c);
+    paintSubNow();
     updateQuote(c);
   }
 
@@ -1449,6 +1660,7 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
     btnPlay.setAttribute('aria-label', on ? '暂停实时记录' : '继续实时记录');
     $('#pillRec').classList.toggle('is-paused', !on);
     $('#liveState').textContent = on ? '实时记录中' : '已暂停';
+    paintSubNow();
     clearInterval(timers.clock);
     clearInterval(timers.col);
     if(on){
@@ -1463,6 +1675,7 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
   function setFilter(who){
     curFilter = (curFilter === who) ? '' : who;
     chart.dataset.filter = curFilter;
+    subList.dataset.filter = curFilter;
     $$('.who-chip').forEach(function(c){ c.classList.toggle('is-on', c.dataset.who === curFilter); });
     $$('.shareCol').forEach(function(c){ c.classList.toggle('is-on', c.dataset.who === curFilter); });
     $$('.av[data-who]').forEach(function(a){ a.classList.toggle('is-on', a.dataset.who === curFilter); });
@@ -1483,6 +1696,84 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
       });
       toast('总控提醒频率：' + (b.dataset.freq === 'manual' ? '手动触发' : ('每 ' + b.dataset.freq + ' 分钟')));
     });
+  });
+
+  /* ---------- live subtitle mode ---------- */
+  var WHO_META = {
+    '我方':   { id:'us',    av:'林', avCls:'av-us',    conf:'99%' },
+    '张明远': { id:'zhang', av:'张', avCls:'av-zhang', conf:'94%' },
+    '李敏':   { id:'li',    av:'李', avCls:'av-li',    conf:'97%' },
+    '发言人B':{ id:'b',     av:'B', avCls:'av-b',     conf:'97%' }
+  };
+  var liveMode = 'chart';
+  var subList = $('#subList'), subWrap = $('#subWrap'), chartWrap = $('#chartWrap');
+  var subRendered = false;
+
+  function makeSubItem(c, isNew){
+    var m = WHO_META[c.w] || WHO_META['我方'];
+    var item = document.createElement('div');
+    item.className = 'subItem' + (isNew ? ' is-new' : '');
+    item.dataset.who = m.id;
+    var av = document.createElement('span');
+    av.className = 'av ' + m.avCls; av.textContent = m.av;
+    var body = document.createElement('div'); body.className = 'subBody';
+    var meta = document.createElement('div'); meta.className = 'subMeta';
+    var b = document.createElement('b'); b.textContent = c.w;
+    var small = document.createElement('small'); small.textContent = c.t;
+    var tag = document.createElement('span'); tag.className = 'subTag'; tag.textContent = '声纹 ' + m.conf;
+    meta.appendChild(b); meta.appendChild(small); meta.appendChild(tag);
+    var p = document.createElement('p'); p.className = 'subText'; p.textContent = c.q;
+    body.appendChild(meta); body.appendChild(p);
+    item.appendChild(av); item.appendChild(body);
+    return item;
+  }
+  function scrollSubToEnd(){
+    subList.scrollTop = subList.scrollHeight;
+  }
+  function paintSubs(){
+    subList.innerHTML = '';
+    var frag = document.createDocumentFragment();
+    cols.forEach(function(c){ frag.appendChild(makeSubItem(c, false)); });
+    subList.appendChild(frag);
+    subList.dataset.filter = curFilter;
+    subRendered = true;
+    scrollSubToEnd();
+  }
+  function appendSub(c){
+    if(!subRendered) return;
+    subList.appendChild(makeSubItem(c, true));
+    while(subList.children.length > MAXCOLS) subList.removeChild(subList.firstElementChild);
+    subList.dataset.filter = curFilter;
+    scrollSubToEnd();
+  }
+  function paintSubNow(){
+    var last = cols[cols.length - 1];
+    var m = WHO_META[last.w] || WHO_META['我方'];
+    var av = $('#subNowAv');
+    av.className = 'av ' + m.avCls; av.textContent = m.av;
+    $('#subNowName').textContent = last.w === '我方' ? '我方 · 林知远' : last.w;
+    $('#subNowState').textContent = playing ? '正在说话 · 实时转写中…' : '已暂停 · 继续记录后恢复实时字幕';
+    $('#subNow').classList.toggle('is-paused', !playing);
+  }
+  function setLiveMode(mode){
+    liveMode = (mode === 'subtitle') ? 'subtitle' : 'chart';
+    $$('#liveModeSeg button').forEach(function(b){
+      var on = b.dataset.mode === liveMode;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    chartWrap.hidden = (liveMode !== 'chart');
+    subWrap.hidden = (liveMode !== 'subtitle');
+    $('.liveCard').dataset.mode = liveMode;
+    $('#liveTitle').textContent = liveMode === 'subtitle' ? '实时字幕' : '现场节奏';
+    $('#liveSub').textContent = liveMode === 'subtitle'
+      ? '按发言顺序垂直滚动 · 声纹归属发言人 · 新字幕自动定位到底部'
+      : '每 2 分钟 · 发言人强度按声纹归属 · 点击色块回看该段原话';
+    if(liveMode === 'subtitle') paintSubs(); else $('#chartTip').classList.remove('is-on');
+    paintSubNow();
+  }
+  $$('#liveModeSeg button').forEach(function(b){
+    b.addEventListener('click', function(){ setLiveMode(b.dataset.mode); });
   });
 
   /* ---------- copy helper ---------- */
@@ -1595,85 +1886,39 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
     });
   }
 
-  /* ---------- 3D person cube ---------- */
-  var cubeSvg = $('#cubeSvg'), cubeStage = $('#cubeStage');
-  var CUBE = 110;
-  var VERTS = [[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]].map(function(a){
-    return { x: a[0] * CUBE, y: a[1] * CUBE, z: a[2] * CUBE };
-  });
-  var EDGES = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
-  var POINTS = [
-    { id:'us',    label:'我方',    x: 76, y:-58, z: 72, c:'#ffffff', info:'我方（林知远）：立场 +0.8 支持 · 权重 0.9 · 紧迫 0.7。锚定 180 万底线，主打分期交付。' },
-    { id:'zhang', label:'张明远',  x:-78, y: 26, z: 34, c:'#c9cfd4', info:'张明远（客户方）：立场 -0.2 · 权重 0.8 · 紧迫 0.9。以 9 月 30 日上线节点持续施压。' },
-    { id:'li',    label:'李敏',    x: 32, y: 72, z:-66, c:'#9fd0c4', info:'李敏（架构师）：立场 +0.4 · 权重 0.5 · 紧迫 0.6。倾向分阶段灰度，是技术话语的支点。' },
-    { id:'b',     label:'发言人B', x:-62, y:-48, z:-62, c:'#c9b6ee', info:'发言人B（竞品关联）：立场 -0.7 · 权重 0.3 · 紧迫 0.4。以 140 万全包口径压价。' }
-  ];
-  var rx = -16, ry = -28, curPt = null, drag = null, downCpt = null, moved = 0;
-  var D2R = Math.PI / 180;
-
-  function renderCube(){
-    var cx = Math.cos(rx * D2R), sx = Math.sin(rx * D2R);
-    var cy = Math.cos(ry * D2R), sy = Math.sin(ry * D2R);
-    function proj(p){
-      var x1 = p.x * cy + p.z * sy;
-      var z1 = -p.x * sy + p.z * cy;
-      var y1 = p.y * cx - z1 * sx;
-      var z2 = p.y * sx + z1 * cx;
-      var f = 760 / (760 - z2);
-      return { x: x1 * f, y: y1 * f, z: z2, f: f };
-    }
-    var v = VERTS.map(proj);
-    var html = '<g stroke="rgba(255,255,255,.18)" stroke-width="1.2" fill="none">';
-    EDGES.forEach(function(ed){
-      var a = v[ed[0]], b = v[ed[1]];
-      html += '<line x1="' + a.x.toFixed(1) + '" y1="' + a.y.toFixed(1) + '" x2="' + b.x.toFixed(1) + '" y2="' + b.y.toFixed(1) + '"/>';
-    });
-    html += '</g>';
-    var sorted = POINTS.map(function(p){ return { p: p, q: proj(p) }; }).sort(function(a, b){ return a.q.z - b.q.z; });
-    sorted.forEach(function(item){
-      var p = item.p, q = item.q;
-      var r = Math.max(4, 6.5 * q.f);
-      var on = (curPt === p.id);
-      html += '<g class="cpt' + (on ? ' is-on' : '') + '" data-id="' + p.id + '" style="cursor:pointer">';
-      html += '<circle cx="' + q.x.toFixed(1) + '" cy="' + q.y.toFixed(1) + '" r="' + (r + 8).toFixed(1) + '" fill="rgba(255,255,255,.07)"/>';
-      if(on) html += '<circle cx="' + q.x.toFixed(1) + '" cy="' + q.y.toFixed(1) + '" r="' + (r + 4.5).toFixed(1) + '" fill="none" stroke="#ffffff" stroke-width="1.4"/>';
-      html += '<circle cx="' + q.x.toFixed(1) + '" cy="' + q.y.toFixed(1) + '" r="' + r.toFixed(1) + '" fill="' + p.c + '"/>';
-      html += '<text x="' + q.x.toFixed(1) + '" y="' + (q.y - r - 10).toFixed(1) + '" text-anchor="middle" style="font:600 12px var(--font);fill:#eef1f3;paint-order:stroke;stroke:#101214;stroke-width:3px;stroke-linejoin:round;pointer-events:none">' + p.label + '</text>';
-      html += '</g>';
-    });
-    cubeSvg.innerHTML = html;
+  /* ---------- stance table ---------- */
+  var stanceList = $('#stanceList');
+  var stanceMeta = $('#stDetailMeta'), stanceText = $('#stDetailText'), stanceCopyBtn = $('#stanceCopy');
+  var curStance = 'us';
+  function selectStance(row){
+    if(!row) return;
+    $$('.stanceRow', stanceList).forEach(function(r){ r.classList.toggle('is-sel', r === row); });
+    curStance = row.dataset.stance;
+    stanceMeta.textContent = row.dataset.meta || '';
+    stanceText.textContent = '';
+    var b = document.createElement('b'); b.textContent = '应对建议：';
+    stanceText.appendChild(b);
+    stanceText.appendChild(document.createTextNode(row.dataset.note || ''));
   }
-
-  cubeStage.addEventListener('pointerdown', function(e){
-    drag = { x: e.clientX, y: e.clientY, rx: rx, ry: ry };
-    downCpt = e.target.closest ? e.target.closest('.cpt') : null;
-    moved = 0;
-    if(cubeStage.setPointerCapture){
-      try{ cubeStage.setPointerCapture(e.pointerId); }catch(err){}
-    }
+  stanceList.addEventListener('click', function(e){
+    var row = e.target.closest('.stanceRow');
+    if(row) selectStance(row);
   });
-  cubeStage.addEventListener('pointermove', function(e){
-    if(!drag) return;
-    var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    moved = Math.max(moved, Math.abs(dx) + Math.abs(dy));
-    ry = drag.ry + dx * 0.35;
-    rx = clamp(drag.rx - dy * 0.3, -78, 78);
-    renderCube();
-  });
-  cubeStage.addEventListener('pointerup', function(e){
-    if(drag && moved < 5 && downCpt){
-      curPt = downCpt.dataset.id;
-      var p = POINTS.filter(function(x){ return x.id === curPt; })[0];
-      $('#cubeInfo').textContent = p.info;
-      renderCube();
-    }
-    drag = null; downCpt = null;
-  });
-  cubeStage.addEventListener('pointercancel', function(){ drag = null; downCpt = null; });
-
-  $('#resetCube').addEventListener('click', function(){
-    rx = -16; ry = -28; renderCube();
-    toast('视角已重置');
+  stanceCopyBtn.addEventListener('click', function(){
+    var row = $('.stanceRow[data-stance="' + curStance + '"]', stanceList);
+    if(!row) return;
+    copyText(row.dataset.meta + '｜应对建议：' + row.dataset.note).then(function(ok){
+      var sp = stanceCopyBtn.querySelector('span');
+      stanceCopyBtn.classList.add('is-ok');
+      stanceCopyBtn.querySelector('use').setAttribute('href', '#i-check');
+      sp.textContent = '已复制';
+      toast(ok ? '已复制应对建议，可直接粘贴给主讲' : '复制受限，请手动选择文本');
+      setTimeout(function(){
+        stanceCopyBtn.classList.remove('is-ok');
+        stanceCopyBtn.querySelector('use').setAttribute('href', '#i-copy');
+        sp.textContent = '复制建议';
+      }, 1800);
+    });
   });
 
   /* ---------- todo ---------- */
@@ -1802,7 +2047,14 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
   $('#addView').addEventListener('click', function(){ toast('自定义视图即将上线'); });
   /* ---------- settings / cloud ASR ---------- */
   var ASR_KEY = 'meeting-cockpit.asr.v1';
-  var ASR_DEFAULT = { engine:'local', appId:'', secretId:'', secretKey:'', region:'ap-guangzhou', model:'16k_zh', hotwordId:'', customizationId:'', punctuation:true, modalFilter:false, speakerDiarization:false, fallbackLocal:true };
+  var ASR_DEFAULT = {
+    engine:'local',
+    appId:'', secretId:'', secretKey:'', region:'ap-guangzhou', model:'16k_zh', hotwordId:'', customizationId:'',
+    uniApiKey:'', uniModel:'u2-asr', uniLanguage:'zh-CN', uniContext:'', uniHotwords:'', uniPostProc:true,
+    punctuation:true, modalFilter:false, speakerDiarization:false, fallbackLocal:true
+  };
+  var ENGINE_LABEL = { local:'本地 ASR', tencent:'腾讯云 ASR', unisound:'云知声 ASR' };
+  var UNI_NO_DIARIZATION = ['zh-CN-bo','zh-CN-kk','zh-CN-mn','zh-CN-ug'];
   function loadAsrCfg(){
     try {
       var raw = JSON.parse(localStorage.getItem(ASR_KEY) || 'null');
@@ -1810,16 +2062,34 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
     } catch(e){ return Object.assign({}, ASR_DEFAULT); }
   }
   var asrCfg = loadAsrCfg();
-  var currentEngine = asrCfg.engine === 'tencent' ? 'tencent' : 'local';
+  var currentEngine = (asrCfg.engine === 'tencent' || asrCfg.engine === 'unisound') ? asrCfg.engine : 'local';
   var settingsEl = $('#settings'), settingsCloseBtn = $('#closeSettings');
-  var asrTestTimer = null, secretVisible = false;
+  var asrTestTimer = null, uniTestTimer = null, secretVisible = false, uniKeyVisible = false;
+
+  function parseHotwords(str){
+    return String(str || '').split(/[\s,，、;；]+/).map(function(x){ return x.trim(); }).filter(Boolean);
+  }
+  function hotwordUnits(w){
+    var units = 0, inLatin = false;
+    for(var i = 0; i < w.length; i++){
+      var ch = w.charAt(i), code = w.charCodeAt(i);
+      var cjk = (code >= 0x4e00 && code <= 0x9fff) || (code >= 0x3400 && code <= 0x4dbf);
+      if(cjk){ units++; inLatin = false; }
+      else if(/[A-Za-z0-9]/.test(ch)){ if(!inLatin){ units++; inLatin = true; } }
+      else { inLatin = false; }
+    }
+    return units;
+  }
+
   function paintAsrPill(){
-    var cloud = asrCfg.engine === 'tencent';
+    var engine = (asrCfg.engine === 'tencent' || asrCfg.engine === 'unisound') ? asrCfg.engine : 'local';
+    var cloud = engine !== 'local';
+    var label = ENGINE_LABEL[engine];
     var pill = $('#asrPill');
     pill.classList.toggle('is-cloud', cloud);
-    $('#asrPillText').textContent = cloud ? '腾讯云 ASR' : '本地 ASR';
+    $('#asrPillText').textContent = label;
     pill.querySelector('use').setAttribute('href', cloud ? '#i-cloud' : '#i-wave');
-    pill.setAttribute('aria-label', (cloud ? '语音识别：腾讯云 ASR' : '语音识别：本地 ASR') + '，点击打开设置');
+    pill.setAttribute('aria-label', '语音识别：' + label + '，点击打开设置');
   }
   function clearAsrErrors(){
     $$('#asrForm .field').forEach(function(f){
@@ -1838,22 +2108,32 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
     var first = $('#asrForm .field.has-err input, #asrForm .field.has-err select');
     if(first) first.focus();
   }
-  function setAsrTest(status, text){
-    var el = $('#asrTestResult');
+  function setTestUI(resultId, textId, status, text){
+    var el = $(resultId);
     el.className = 'testResult' + (status === 'idle' ? '' : ' is-' + status);
-    $('#asrTestText').textContent = text;
+    $(textId).textContent = text;
+  }
+  function setAsrTest(status, text){ setTestUI('#asrTestResult', '#asrTestText', status, text); }
+  function setUniTest(status, text){ setTestUI('#uniTestResult', '#uniTestText', status, text); }
+  function resetTests(){
+    clearTimeout(asrTestTimer); clearTimeout(uniTestTimer);
+    var tb = $('#asrTestBtn'), ub = $('#uniTestBtn');
+    if(tb){ tb.disabled = false; tb.textContent = '测试连接'; }
+    if(ub){ ub.disabled = false; ub.textContent = '测试连接'; }
+    setAsrTest('idle', '尚未测试连接');
+    setUniTest('idle', '尚未测试连接');
   }
   function setEngineUI(engine){
-    currentEngine = engine;
+    currentEngine = (engine === 'tencent' || engine === 'unisound') ? engine : 'local';
     $$('.engineCard[data-engine]').forEach(function(c){
-      var on = c.dataset.engine === engine;
+      var on = c.dataset.engine === currentEngine;
       c.classList.toggle('is-on', on);
       c.setAttribute('aria-checked', on ? 'true' : 'false');
     });
-    var locked = engine !== 'tencent';
-    $('.cloudSec').classList.toggle('is-off', locked);
-    $$('.cloudBody input, .cloudBody select, .cloudBody .switch, #asrTestBtn, #toggleSecret').forEach(function(el){ el.disabled = locked; });
-    if(locked) clearAsrErrors();
+    $$('#asrForm .cloudSec[data-cloud]').forEach(function(sec){
+      sec.hidden = sec.dataset.cloud !== currentEngine;
+    });
+    clearAsrErrors();
   }
   function fillAsrForm(cfg){
     $('#asrAppId').value = cfg.appId || '';
@@ -1863,15 +2143,25 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
     $('#asrSecretKey').type = 'password';
     secretVisible = false;
     $('#toggleSecret').textContent = '显示';
+    $('#toggleSecret').setAttribute('aria-label', '显示 SecretKey');
     $('#asrModel').value = cfg.model || '16k_zh';
     $('#asrHotword').value = cfg.hotwordId || '';
     $('#asrCustom').value = cfg.customizationId || '';
+    $('#asrUniKey').value = cfg.uniApiKey || '';
+    $('#asrUniKey').type = 'password';
+    uniKeyVisible = false;
+    $('#toggleUniKey').textContent = '显示';
+    $('#toggleUniKey').setAttribute('aria-label', '显示 API Key');
+    $('#asrUniModel').value = 'u2-asr';
+    $('#asrUniLang').value = cfg.uniLanguage || 'zh-CN';
+    $('#asrUniContext').value = cfg.uniContext || '';
+    $('#asrUniHotwords').value = cfg.uniHotwords || '';
     $$('.switch[data-switch]').forEach(function(sw){
       sw.setAttribute('aria-checked', cfg[sw.dataset.switch] ? 'true' : 'false');
     });
     clearAsrErrors();
-    setAsrTest('idle', '尚未测试连接');
-    setEngineUI(cfg.engine === 'tencent' ? 'tencent' : 'local');
+    resetTests();
+    setEngineUI(cfg.engine);
   }
   function readAsrForm(){
     var cfg = Object.assign({}, ASR_DEFAULT);
@@ -1883,28 +2173,47 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
     cfg.model = $('#asrModel').value;
     cfg.hotwordId = $('#asrHotword').value.trim();
     cfg.customizationId = $('#asrCustom').value.trim();
+    cfg.uniApiKey = $('#asrUniKey').value.trim();
+    cfg.uniModel = 'u2-asr';
+    cfg.uniLanguage = $('#asrUniLang').value;
+    cfg.uniContext = $('#asrUniContext').value.trim();
+    cfg.uniHotwords = $('#asrUniHotwords').value.trim();
     $$('.switch[data-switch]').forEach(function(sw){ cfg[sw.dataset.switch] = sw.getAttribute('aria-checked') === 'true'; });
     return cfg;
   }
   function validateAsrForm(cfg){
     var e = {};
-    if(!/^\d{6,12}$/.test(cfg.appId)) e.appId = '请输入 6–12 位数字 AppID';
-    if(!/^AKID[A-Za-z0-9]{10,40}$/.test(cfg.secretId)) e.secretId = 'SecretId 通常以 AKID 开头';
-    if(cfg.secretKey.length < 16) e.secretKey = 'SecretKey 长度不足 16 位';
-    if(cfg.hotwordId && !/^[A-Za-z0-9_-]{6,64}$/.test(cfg.hotwordId)) e.hotwordId = '热词表 ID 格式不正确';
-    if(cfg.customizationId && !/^[A-Za-z0-9_-]{6,64}$/.test(cfg.customizationId)) e.customizationId = '自学习模型 ID 格式不正确';
+    if(cfg.engine === 'tencent'){
+      if(!/^\d{6,12}$/.test(cfg.appId)) e.appId = '请输入 6–12 位数字 AppID';
+      if(!/^AKID[A-Za-z0-9]{10,40}$/.test(cfg.secretId)) e.secretId = 'SecretId 通常以 AKID 开头';
+      if(cfg.secretKey.length < 16) e.secretKey = 'SecretKey 长度不足 16 位';
+      if(cfg.hotwordId && !/^[A-Za-z0-9_-]{6,64}$/.test(cfg.hotwordId)) e.hotwordId = '热词表 ID 格式不正确';
+      if(cfg.customizationId && !/^[A-Za-z0-9_-]{6,64}$/.test(cfg.customizationId)) e.customizationId = '自学习模型 ID 格式不正确';
+    } else if(cfg.engine === 'unisound'){
+      if(cfg.uniApiKey.length < 8) e.uniApiKey = '请输入完整的 API Key';
+      else if(/\s/.test(cfg.uniApiKey)) e.uniApiKey = 'API Key 不能包含空格';
+      if(cfg.uniLanguage.length === 0) e.uniLanguage = '请选择识别语种';
+      if(cfg.speakerDiarization && UNI_NO_DIARIZATION.indexOf(cfg.uniLanguage) !== -1) e.uniLanguage = '该语种不支持说话人分离，请关闭或更换语种';
+      if(cfg.uniContext.length > 500) e.uniContext = '上下文提示最多 500 字';
+      var hotwords = parseHotwords(cfg.uniHotwords);
+      if(hotwords.length > 500) e.uniHotwords = '热词最多 500 条';
+      else {
+        for(var i = 0; i < hotwords.length; i++){
+          if(hotwordUnits(hotwords[i]) > 5){ e.uniHotwords = '单个热词不超过 5 个汉字或英文单词'; break; }
+        }
+      }
+    }
     return e;
   }
   function openSettings(){
     fillAsrForm(asrCfg);
-    setAsrTest('idle', '尚未测试连接');
+    resetTests();
     settingsEl.hidden = false;
     settingsCloseBtn.focus();
   }
   function closeSettings(){
     settingsEl.hidden = true;
-    clearTimeout(asrTestTimer);
-    var btn = $('#asrTestBtn'); btn.disabled = currentEngine !== 'tencent'; btn.textContent = '测试连接';
+    resetTests();
     $('#railSettings').focus();
   }
   $('#railSettings').addEventListener('click', openSettings);
@@ -1918,13 +2227,14 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
     card.addEventListener('click', function(){
       if(card.dataset.engine === currentEngine) return;
       setEngineUI(card.dataset.engine);
-      setAsrTest('idle', '尚未测试连接');
+      resetTests();
     });
   });
   $$('.switch[data-switch]').forEach(function(sw){
     sw.addEventListener('click', function(){
-      var on = sw.getAttribute('aria-checked') === 'true';
-      sw.setAttribute('aria-checked', on ? 'false' : 'true');
+      var key = sw.dataset.switch;
+      var next = sw.getAttribute('aria-checked') !== 'true';
+      $$('.switch[data-switch="' + key + '"]').forEach(function(x){ x.setAttribute('aria-checked', next ? 'true' : 'false'); });
     });
   });
   $('#toggleSecret').addEventListener('click', function(){
@@ -1933,8 +2243,17 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
     this.textContent = secretVisible ? '隐藏' : '显示';
     this.setAttribute('aria-label', secretVisible ? '隐藏 SecretKey' : '显示 SecretKey');
   });
-  ['asrAppId','asrSecretId','asrSecretKey','asrHotword','asrCustom'].forEach(function(id){
-    $('#' + id).addEventListener('input', function(){
+  $('#toggleUniKey').addEventListener('click', function(){
+    uniKeyVisible = !uniKeyVisible;
+    $('#asrUniKey').type = uniKeyVisible ? 'text' : 'password';
+    this.textContent = uniKeyVisible ? '隐藏' : '显示';
+    this.setAttribute('aria-label', uniKeyVisible ? '隐藏 API Key' : '显示 API Key');
+  });
+  ['asrAppId','asrSecretId','asrSecretKey','asrHotword','asrCustom','asrUniKey','asrUniContext','asrUniHotwords','asrUniLang'].forEach(function(id){
+    var el = $('#' + id);
+    if(!el) return;
+    var evt = el.tagName === 'SELECT' ? 'change' : 'input';
+    el.addEventListener(evt, function(){
       var f = this.closest('.field'); if(f) f.classList.remove('has-err');
     });
   });
@@ -1947,31 +2266,54 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
     var btn = this;
     btn.disabled = true; btn.textContent = '测试中…';
     setAsrTest('testing', '正在握手 asr.cloud.tencent.com…');
-    clearTimeout(asrTestTimer);
+    clearTimeout(uniTestTimer);
     asrTestTimer = setTimeout(function(){
       btn.disabled = false; btn.textContent = '测试连接';
       var latency = 150 + (cfg.appId.length * 3 + cfg.secretId.length) % 70;
       setAsrTest('ok', '连接成功 · ' + latency + ' ms · ' + cfg.model + ' 模型可用');
     }, 900);
   });
+  $('#uniTestBtn').addEventListener('click', function(){
+    if(currentEngine !== 'unisound'){ setUniTest('error', '请先选择「云知声 ASR」引擎'); return; }
+    var cfg = readAsrForm();
+    var errs = validateAsrForm(cfg);
+    if(Object.keys(errs).length){ showAsrErrors(errs); setUniTest('error', '请先补全并修正配置'); return; }
+    clearAsrErrors();
+    var btn = this;
+    btn.disabled = true; btn.textContent = '测试中…';
+    setUniTest('testing', '正在握手 maas-api.unisound.com · ' + cfg.uniModel + '…');
+    clearTimeout(asrTestTimer);
+    uniTestTimer = setTimeout(function(){
+      btn.disabled = false; btn.textContent = '测试连接';
+      var latency = 180 + (cfg.uniApiKey.length * 3 + cfg.uniLanguage.length) % 60;
+      setUniTest('ok', '连接成功 · ' + latency + ' ms · ' + cfg.uniModel + ' 模型可用');
+    }, 900);
+  });
   $('#asrForm').addEventListener('submit', function(e){
     e.preventDefault();
     var cfg = readAsrForm();
-    if(cfg.engine === 'tencent'){
+    if(cfg.engine !== 'local'){
       var errs = validateAsrForm(cfg);
-      if(Object.keys(errs).length){ showAsrErrors(errs); setAsrTest('error', '请先补全并修正凭证后再保存'); return; }
+      if(Object.keys(errs).length){
+        showAsrErrors(errs);
+        if(cfg.engine === 'unisound') setUniTest('error', '请先补全并修正配置后再保存');
+        else setAsrTest('error', '请先补全并修正凭证后再保存');
+        return;
+      }
     }
     asrCfg = cfg;
     try { localStorage.setItem(ASR_KEY, JSON.stringify(cfg)); } catch(err) {}
     paintAsrPill();
     closeSettings();
-    toast(cfg.engine === 'tencent' ? '设置已保存 · 腾讯云实时语音识别已启用（' + cfg.model + '）' : '设置已保存 · 使用本地离线识别');
+    if(cfg.engine === 'tencent') toast('设置已保存 · 腾讯云实时语音识别已启用（' + cfg.model + '）');
+    else if(cfg.engine === 'unisound') toast('设置已保存 · 云知声实时转写已启用（' + cfg.uniModel + '）');
+    else toast('设置已保存 · 使用本地离线识别');
   });
   $('#asrReset').addEventListener('click', function(){
     fillAsrForm(Object.assign({}, ASR_DEFAULT));
     toast('已恢复默认值，点击保存后生效');
   });
-  $('#viewAllSpeakers').addEventListener('click', function(){ toast('声纹名册：张明远 94% · 李敏 97% · 我方 99% · 发言人B 97%'); });
+  $('#viewAllSpeakers').addEventListener('click', function(){ toast('声纹名册：张明远 94% · 李敏 97% · 我方 99% · 发言人B 97%') });
   $('#railMic').addEventListener('click', function(){
     var off = this.classList.toggle('is-off');
     this.querySelector('use').setAttribute('href', off ? '#i-mic-off' : '#i-mic');
@@ -1982,8 +2324,8 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
   paintAsrPill();
   paintChart();
   paintClock();
+  paintSubNow();
   refreshTodo();
-  renderCube();
   setPlaying(true);
 })();
 </script>

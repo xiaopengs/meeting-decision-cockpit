@@ -5,10 +5,10 @@
 - **验证日期**：2026-12-18
 
 ## 2. 执行结果汇总
-执行命令：`npm test`（`node --test tests/decisionEngine.test.mjs tests/tencentAsr.test.mjs`）
+执行命令：`npm test`（`node --test tests/decisionEngine.test.mjs tests/tencentAsr.test.mjs tests/unisoundAsr.test.mjs`）
 
-- **总用例数**：17
-- **通过**：17
+- **总用例数**：25
+- **通过**：25
 - **失败**：0
 
 | 编号 | 测试模块 | 验证内容 | 结果 |
@@ -30,11 +30,27 @@
 | 15 | `Tencent ASR` | 流式会话 PCM 发送、end 控制帧与回调 | PASS |
 | 16 | `Settings Panel` | 原型与 React 设置面板包含腾讯云接入要素 | PASS |
 | 17 | `Cloud ASR` | 默认本地引擎与配置常量 | PASS |
+| 18 | `Unisound ASR` | 云知声设置归一化：`unisound` 引擎、数组热词转字符串、非法语种回退 `zh-CN` | PASS |
+| 19 | `Unisound ASR` | 热词分隔符解析与「5 个汉字或英文单词」计数 | PASS |
+| 20 | `Unisound ASR` | 校验：API Key、上下文长度、热词上限、语种与说话人分离约束 | PASS |
+| 21 | `Unisound ASR` | 协议：实时转写 URL、Bearer 鉴权头与 `start` 帧（布尔字段传字符串） | PASS |
+| 22 | `Unisound ASR` | ResultVO 解析：`variable` / `fixed` / `end` / 业务错误码 / 非识别消息 | PASS |
+| 23 | `Unisound ASR` | 连通性探测：无原生 transport 返回预检结果；注入 `connect` 后返回真实握手延迟 / 错误 / 超时 | PASS |
+| 24 | `Unisound ASR` | 流式会话：建连后先发 `start` 帧，再发送 PCM / `end` / `heartbeat`，并回传识别结果与错误 | PASS |
+| 25 | `Project Integrity` | 原型与 React 工程均包含实时字幕、观点立场与云知声 ASR 接入 | PASS |
 
-## 3. 原型静态检查
+## 3. 原型与 React 版交互走查（Playwright）
+以 1440×900（另测 1100 / 390 宽度）分别在原型与 `vite` 构建产物上执行，控制台零报错：
+
+- **实时流双形态**：头部「时间轴 / 实时字幕」切换正常；字幕形态下 `#subList` 持续追加说话人与字幕并自动贴底，底部条显示当前发言人（暂停时切换为「已暂停 · 继续记录后恢复实时字幕」），且不再重复展示「最新原话」卡片。
+- **观点立场**：表格卡片四行（我方 / 张明远 / 李敏 / 发言人 B），选中行展开应对建议，「复制建议」可用；导航与页签均已由旧「观点人立方」替换为「观点立场」。
+- **云知声设置**：切到云知声引擎后仅展示云知声区块，默认仅本地引擎时两个云端区块均隐藏；超长热词、`ja-JP` 下的上下文 / 热词校验均能给出字段级错误并阻止保存；保存后顶栏胶囊变为「云知声 ASR」，刷新后仍保持；腾讯云与云知声区块的智能标点开关同步。
+- **响应式**：1440 / 1100 / 390 宽度下时间轴、实时字幕、观点立场三个视图均无横向溢出。
+
+## 4. 原型静态检查
 - `prototype/meeting_decision_cockpit.html` 已通过 Web 应用静态与视觉渲染验证，无语法错误、无死链、无未绑定事件。
 
-## 4. Windows 本机编译与 Rust 单测说明
+## 5. Windows 本机编译与 Rust 单测说明
 当前打包环境为 Linux 容器，未安装 Windows MSVC / Rust 工具链；因此 `src-tauri/` 下的 WASAPI 双轨采集与 Win32 `WDA_EXCLUDEFROMCAPTURE` 模块需在 Windows 10/11 本机执行最终编译与验证：
 
 ```bash

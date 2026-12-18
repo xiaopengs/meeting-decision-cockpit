@@ -1,14 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  ASR_ENGINES,
   ASR_MODELS,
   ASR_REGIONS,
   DEFAULT_ASR_SETTINGS,
+  UNISOUND_LANGUAGES,
+  UNISOUND_MODELS,
   normalizeAsrSettings,
-  probeTencentAsr,
   validateAsrSettings,
+  type AsrEngine,
   type AsrFieldErrors,
   type AsrSettings,
-} from '../core/tencentAsr';
+} from '../core/asrSettings';
+import { probeTencentAsr } from '../core/tencentAsr';
+import { probeUnisoundAsr } from '../core/unisoundAsr';
 import { Icon } from './icons';
 
 interface SettingsPanelProps {
@@ -30,18 +35,26 @@ const TEST_LABEL: Record<TestState['status'], string> = {
   error: 'is-err',
 };
 
+const ENGINE_ICON: Record<AsrEngine, string> = {
+  local: 'wave',
+  tencent: 'cloud',
+  unisound: 'cloud',
+};
+
 export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onClose, onSave, onToast }) => {
   const [draft, setDraft] = useState<AsrSettings>(() => normalizeAsrSettings(settings));
   const [errors, setErrors] = useState<AsrFieldErrors>({});
   const [test, setTest] = useState<TestState>({ status: 'idle', text: '尚未测试连接' });
   const [showSecret, setShowSecret] = useState(false);
+  const [showUniKey, setShowUniKey] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
   const aliveRef = useRef(true);
   const openerRef = useRef<Element | null>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
-  const locked = draft.engine !== 'tencent';
+  const engine = draft.engine;
+  const isCloud = engine !== 'local';
 
   useEffect(() => {
     openerRef.current = document.activeElement;
@@ -69,31 +82,49 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onClose,
     setErrors({});
   };
 
-  const pickEngine = (engine: AsrSettings['engine']) => {
-    if (draft.engine === engine) return;
-    setDraft((prev) => ({ ...prev, engine }));
+  const pickEngine = (next: AsrEngine) => {
+    if (draft.engine === next) return;
+    setDraft((prev) => ({ ...prev, engine: next }));
     setErrors({});
     setTest({ status: 'idle', text: '尚未测试连接' });
   };
 
   const handleTest = async () => {
-    if (locked) {
-      setTest({ status: 'error', text: '请先选择「腾讯云 ASR」引擎' });
+    if (!isCloud) {
+      setTest({ status: 'error', text: '请先选择云端识别引擎' });
       return;
     }
-    const candidate = normalizeAsrSettings({ ...draft, engine: 'tencent' });
+    const candidate = normalizeAsrSettings(draft);
     const { ok, errors: fieldErrors } = validateAsrSettings(candidate);
     if (!ok) {
       setErrors(fieldErrors);
-      setTest({ status: 'error', text: '请先补全并修正必填凭证' });
+      setTest({ status: 'error', text: '请先补全并修正必填配置' });
       return;
     }
     setErrors({});
-    setTest({ status: 'testing', text: '正在握手 asr.cloud.tencent.com…' });
-    const res = await probeTencentAsr(candidate, { timeoutMs: 5000 });
+    if (candidate.engine === 'tencent') {
+      setTest({ status: 'testing', text: '正在握手 asr.cloud.tencent.com…' });
+      const res = await probeTencentAsr(candidate, { timeoutMs: 5000 });
+      if (!aliveRef.current) return;
+      if (res.ok) {
+        setTest({ status: 'ok', text: `连接成功 · ${res.latencyMs} ms · ${candidate.model} 模型可用` });
+      } else {
+        setTest({ status: 'error', text: res.error || '连接失败' });
+      }
+      return;
+    }
+    // 云知声：握手要求 Authorization: Bearer 请求头，浏览器 WebSocket 无法携带；
+    // 未注入原生 connect 时仅做配置与协议预检，真实握手由桌面端原生层完成。
+    setTest({ status: 'testing', text: '正在校验端点与 Bearer 鉴权配置…' });
+    const res = await probeUnisoundAsr(candidate, { timeoutMs: 5000 });
     if (!aliveRef.current) return;
-    if (res.ok) {
-      setTest({ status: 'ok', text: `连接成功 · ${res.latencyMs} ms · ${candidate.model} 模型可用` });
+    if (res.ok && res.verified) {
+      setTest({ status: 'ok', text: `连接成功 · ${res.latencyMs} ms · ${candidate.uniModel} 模型可用` });
+    } else if (res.ok) {
+      setTest({
+        status: 'ok',
+        text: `配置校验通过 · ${candidate.uniModel} · Bearer 鉴权由桌面端原生层建连`,
+      });
     } else {
       setTest({ status: 'error', text: res.error || '连接失败' });
     }
@@ -104,7 +135,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onClose,
     const { ok, errors: fieldErrors } = validateAsrSettings(candidate);
     if (!ok) {
       setErrors(fieldErrors);
-      setTest({ status: 'error', text: '请先补全并修正凭证后再保存' });
+      setTest({ status: 'error', text: '请先补全并修正配置后再保存' });
       return;
     }
     onSave(candidate);
@@ -114,11 +145,13 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onClose,
     setDraft(normalizeAsrSettings(DEFAULT_ASR_SETTINGS));
     setErrors({});
     setShowSecret(false);
+    setShowUniKey(false);
     setTest({ status: 'idle', text: '尚未测试连接' });
     onToast('已恢复默认值，点击保存后生效');
   };
 
   const fieldCls = (key: keyof AsrFieldErrors) => `field${errors[key] ? ' has-err' : ''}`;
+  const testBtnLabel = test.status === 'testing' ? '测试中…' : '测试连接';
 
   return (
     <div className="settings" id="settings" role="presentation">
@@ -159,255 +192,407 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onClose,
               <span>音频转写方式</span>
             </div>
             <div className="engineGrid" role="radiogroup" aria-label="语音识别引擎">
-              <button
-                className={`engineCard${draft.engine === 'local' ? ' is-on' : ''}`}
-                type="button"
-                role="radio"
-                aria-checked={draft.engine === 'local'}
-                data-engine="local"
-                onClick={() => pickEngine('local')}
-              >
-                <span className="eIco">
-                  <Icon name="wave" />
-                </span>
-                <b>本地离线 ASR</b>
-                <small>零上传 · 低延迟 · 默认引擎</small>
-                <i className="radio"></i>
-              </button>
-              <button
-                className={`engineCard${draft.engine === 'tencent' ? ' is-on' : ''}`}
-                type="button"
-                role="radio"
-                aria-checked={draft.engine === 'tencent'}
-                data-engine="tencent"
-                onClick={() => pickEngine('tencent')}
-              >
-                <span className="eIco">
-                  <Icon name="cloud" />
-                </span>
-                <b>腾讯云 ASR</b>
-                <small>实时流式 · 大模型 · 高准确率</small>
-                <i className="radio"></i>
-              </button>
+              {ASR_ENGINES.map((item) => (
+                <button
+                  key={item.id}
+                  className={`engineCard${engine === item.id ? ' is-on' : ''}`}
+                  type="button"
+                  role="radio"
+                  aria-checked={engine === item.id}
+                  data-engine={item.id}
+                  title={`${item.label}：${item.desc}`}
+                  onClick={() => pickEngine(item.id)}
+                >
+                  <span className="eIco">
+                    <Icon name={ENGINE_ICON[item.id]} />
+                  </span>
+                  <b>{item.label}</b>
+                  <small>{item.id === 'local' ? '零上传 · 低延迟' : item.id === 'tencent' ? '实时流式 · 大模型' : 'u2-asr · 多语种'}</small>
+                  <i className="radio"></i>
+                </button>
+              ))}
             </div>
           </section>
 
-          <section className={`setSection cloudSec${locked ? ' is-off' : ''}`}>
-            <div className="setTitle">
-              <h3>腾讯云语音识别</h3>
-              <span className="setTag">实时语音识别 · WebSocket</span>
-            </div>
-            <p className="setHint">选择上方「腾讯云 ASR」后启用以下配置，音频将流式直连腾讯云完成转写。</p>
+          {engine === 'tencent' && (
+            <section className="setSection cloudSec" data-cloud="tencent">
+              <div className="setTitle">
+                <h3>腾讯云语音识别</h3>
+                <span className="setTag">实时语音识别 · WebSocket</span>
+              </div>
 
-            <div className="cloudBody" aria-disabled={locked}>
-              <div className="fieldGrid">
-                <label className={fieldCls('appId')}>
-                  <span>AppID</span>
-                  <input
-                    id="asrAppId"
-                    type="text"
-                    inputMode="numeric"
-                    placeholder="如 1259228442"
-                    autoComplete="off"
-                    disabled={locked}
-                    value={draft.appId}
-                    onChange={(e) => patch({ appId: e.target.value })}
-                  />
-                  {errors.appId && <em className="err">{errors.appId}</em>}
-                </label>
-
-                <label className="field">
-                  <span>地域</span>
-                  <select
-                    id="asrRegion"
-                    disabled={locked}
-                    value={draft.region}
-                    onChange={(e) => patch({ region: e.target.value })}
-                  >
-                    {ASR_REGIONS.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.label}（{r.id}）
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <label className={`${fieldCls('secretId')} wide`}>
-                  <span>SecretId</span>
-                  <input
-                    id="asrSecretId"
-                    type="text"
-                    placeholder="AKID 开头的子账号 SecretId"
-                    autoComplete="off"
-                    spellCheck={false}
-                    disabled={locked}
-                    value={draft.secretId}
-                    onChange={(e) => patch({ secretId: e.target.value })}
-                  />
-                  {errors.secretId && <em className="err">{errors.secretId}</em>}
-                </label>
-
-                <label className={`${fieldCls('secretKey')} wide`}>
-                  <span>
-                    SecretKey <em>仅保存在本机</em>
-                  </span>
-                  <div className="inputWrap">
+              <div className="cloudBody">
+                <div className="fieldGrid">
+                  <label className={fieldCls('appId')} data-field="appId">
+                    <span>AppID</span>
                     <input
-                      id="asrSecretKey"
-                      type={showSecret ? 'text' : 'password'}
-                      placeholder="子账号 SecretKey"
+                      id="asrAppId"
+                      type="text"
+                      inputMode="numeric"
+                      placeholder="如 1259228442"
+                      autoComplete="off"
+                      value={draft.appId}
+                      onChange={(e) => patch({ appId: e.target.value })}
+                    />
+                    {errors.appId && <em className="err">{errors.appId}</em>}
+                  </label>
+
+                  <label className="field">
+                    <span>地域</span>
+                    <select
+                      id="asrRegion"
+                      value={draft.region}
+                      onChange={(e) => patch({ region: e.target.value })}
+                    >
+                      {ASR_REGIONS.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.label}（{r.id}）
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className={`${fieldCls('secretId')} wide`} data-field="secretId">
+                    <span>SecretId</span>
+                    <input
+                      id="asrSecretId"
+                      type="text"
+                      placeholder="AKID 开头的子账号 SecretId"
                       autoComplete="off"
                       spellCheck={false}
-                      disabled={locked}
-                      value={draft.secretKey}
-                      onChange={(e) => patch({ secretKey: e.target.value })}
+                      value={draft.secretId}
+                      onChange={(e) => patch({ secretId: e.target.value })}
                     />
+                    {errors.secretId && <em className="err">{errors.secretId}</em>}
+                  </label>
+
+                  <label className={`${fieldCls('secretKey')} wide`} data-field="secretKey">
+                    <span>
+                      SecretKey <em>仅保存在本机</em>
+                    </span>
+                    <div className="inputWrap">
+                      <input
+                        id="asrSecretKey"
+                        type={showSecret ? 'text' : 'password'}
+                        placeholder="子账号 SecretKey"
+                        autoComplete="off"
+                        spellCheck={false}
+                        value={draft.secretKey}
+                        onChange={(e) => patch({ secretKey: e.target.value })}
+                      />
+                      <button
+                        type="button"
+                        id="toggleSecret"
+                        aria-label={showSecret ? '隐藏 SecretKey' : '显示 SecretKey'}
+                        onClick={() => setShowSecret((v) => !v)}
+                      >
+                        {showSecret ? '隐藏' : '显示'}
+                      </button>
+                    </div>
+                    {errors.secretKey && <em className="err">{errors.secretKey}</em>}
+                  </label>
+
+                  <label className="field wide">
+                    <span>识别模型</span>
+                    <select id="asrModel" value={draft.model} onChange={(e) => patch({ model: e.target.value })}>
+                      {ASR_MODELS.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.label} · {m.id}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className={fieldCls('hotwordId')} data-field="hotwordId">
+                    <span>
+                      热词表 ID <em>选填</em>
+                    </span>
+                    <input
+                      id="asrHotword"
+                      type="text"
+                      placeholder="提升专有名词识别"
+                      autoComplete="off"
+                      spellCheck={false}
+                      value={draft.hotwordId}
+                      onChange={(e) => patch({ hotwordId: e.target.value })}
+                    />
+                    {errors.hotwordId && <em className="err">{errors.hotwordId}</em>}
+                  </label>
+
+                  <label className={fieldCls('customizationId')} data-field="customizationId">
+                    <span>
+                      自学习模型 ID <em>选填</em>
+                    </span>
+                    <input
+                      id="asrCustom"
+                      type="text"
+                      placeholder="行业术语优化"
+                      autoComplete="off"
+                      spellCheck={false}
+                      value={draft.customizationId}
+                      onChange={(e) => patch({ customizationId: e.target.value })}
+                    />
+                    {errors.customizationId && <em className="err">{errors.customizationId}</em>}
+                  </label>
+                </div>
+
+                <div className="switches">
+                  <div className="switchRow">
+                    <div>
+                      <b>智能标点</b>
+                      <small>保留句读与问号，转写结果可直接阅读</small>
+                    </div>
                     <button
+                      className="switch"
                       type="button"
-                      id="toggleSecret"
-                      aria-label={showSecret ? '隐藏 SecretKey' : '显示 SecretKey'}
-                      onClick={() => setShowSecret((v) => !v)}
-                      disabled={locked}
+                      role="switch"
+                      aria-checked={draft.punctuation}
+                      aria-label="智能标点"
+                      onClick={() => patch({ punctuation: !draft.punctuation })}
                     >
-                      {showSecret ? '隐藏' : '显示'}
+                      <i></i>
                     </button>
                   </div>
-                  {errors.secretKey && <em className="err">{errors.secretKey}</em>}
-                </label>
-
-                <label className="field wide">
-                  <span>识别模型</span>
-                  <select
-                    id="asrModel"
-                    disabled={locked}
-                    value={draft.model}
-                    onChange={(e) => patch({ model: e.target.value })}
-                  >
-                    {ASR_MODELS.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.label} · {m.id}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <label className={`${fieldCls('hotwordId')}`}>
-                  <span>
-                    热词表 ID <em>选填</em>
-                  </span>
-                  <input
-                    id="asrHotword"
-                    type="text"
-                    placeholder="提升专有名词识别"
-                    autoComplete="off"
-                    spellCheck={false}
-                    disabled={locked}
-                    value={draft.hotwordId}
-                    onChange={(e) => patch({ hotwordId: e.target.value })}
-                  />
-                  {errors.hotwordId && <em className="err">{errors.hotwordId}</em>}
-                </label>
-
-                <label className={`${fieldCls('customizationId')}`}>
-                  <span>
-                    自学习模型 ID <em>选填</em>
-                  </span>
-                  <input
-                    id="asrCustom"
-                    type="text"
-                    placeholder="行业术语优化"
-                    autoComplete="off"
-                    spellCheck={false}
-                    disabled={locked}
-                    value={draft.customizationId}
-                    onChange={(e) => patch({ customizationId: e.target.value })}
-                  />
-                  {errors.customizationId && <em className="err">{errors.customizationId}</em>}
-                </label>
-              </div>
-
-              <div className="switches">
-                <div className="switchRow">
-                  <div>
-                    <b>智能标点</b>
-                    <small>保留句读与问号，转写结果可直接阅读</small>
+                  <div className="switchRow">
+                    <div>
+                      <b>语气词过滤</b>
+                      <small>过滤“嗯、那个”等口语停顿词</small>
+                    </div>
+                    <button
+                      className="switch"
+                      type="button"
+                      role="switch"
+                      aria-checked={draft.modalFilter}
+                      aria-label="语气词过滤"
+                      onClick={() => patch({ modalFilter: !draft.modalFilter })}
+                    >
+                      <i></i>
+                    </button>
                   </div>
-                  <button
-                    className="switch"
-                    type="button"
-                    role="switch"
-                    aria-checked={draft.punctuation}
-                    aria-label="智能标点"
-                    disabled={locked}
-                    onClick={() => patch({ punctuation: !draft.punctuation })}
-                  >
-                    <i></i>
-                  </button>
-                </div>
-                <div className="switchRow">
-                  <div>
-                    <b>语气词过滤</b>
-                    <small>过滤“嗯、那个”等口语停顿词</small>
+                  <div className="switchRow">
+                    <div>
+                      <b>说话人分离</b>
+                      <small>按发言人切分转写结果，辅助声纹绑定</small>
+                    </div>
+                    <button
+                      className="switch"
+                      type="button"
+                      role="switch"
+                      aria-checked={draft.speakerDiarization}
+                      aria-label="说话人分离"
+                      onClick={() => patch({ speakerDiarization: !draft.speakerDiarization })}
+                    >
+                      <i></i>
+                    </button>
                   </div>
-                  <button
-                    className="switch"
-                    type="button"
-                    role="switch"
-                    aria-checked={draft.modalFilter}
-                    aria-label="语气词过滤"
-                    disabled={locked}
-                    onClick={() => patch({ modalFilter: !draft.modalFilter })}
-                  >
-                    <i></i>
-                  </button>
-                </div>
-                <div className="switchRow">
-                  <div>
-                    <b>说话人分离</b>
-                    <small>按发言人切分转写结果，辅助声纹绑定</small>
-                  </div>
-                  <button
-                    className="switch"
-                    type="button"
-                    role="switch"
-                    aria-checked={draft.speakerDiarization}
-                    aria-label="说话人分离"
-                    disabled={locked}
-                    onClick={() => patch({ speakerDiarization: !draft.speakerDiarization })}
-                  >
-                    <i></i>
-                  </button>
                 </div>
               </div>
-            </div>
 
-            <p className="setNote">
-              <b>接入说明</b>
-              在腾讯云控制台 → 语音识别 → 密钥管理 创建子账号密钥（建议仅授予 QcloudASRFullAccess）。音频经 WSS
-              加密直连 <code>asr.cloud.tencent.com</code>，服务端不落盘。
-            </p>
+              <p className="setNote">
+                <b>接入说明</b>
+                在腾讯云控制台 → 语音识别 → 密钥管理 创建子账号密钥（建议仅授予 QcloudASRFullAccess）。音频经 WSS
+                加密直连 <code>asr.cloud.tencent.com</code>，服务端不落盘。
+              </p>
 
-            <div className="testRow">
-              <button
-                className="btn-ghost"
-                id="asrTestBtn"
-                type="button"
-                disabled={locked || test.status === 'testing'}
-                onClick={handleTest}
-              >
-                {test.status === 'testing' ? '测试中…' : '测试连接'}
-              </button>
-              <span
-                className={`testResult ${TEST_LABEL[test.status]}`}
-                id="asrTestResult"
-                role="status"
-                aria-live="polite"
-              >
-                <i></i>
-                {test.text}
-              </span>
-            </div>
-          </section>
+              <div className="testRow">
+                <button
+                  className="btn-ghost"
+                  id="asrTestBtn"
+                  type="button"
+                  disabled={test.status === 'testing'}
+                  onClick={handleTest}
+                >
+                  {testBtnLabel}
+                </button>
+                <span
+                  className={`testResult ${TEST_LABEL[test.status]}`}
+                  id="asrTestResult"
+                  role="status"
+                  aria-live="polite"
+                >
+                  <i></i>
+                  {test.text}
+                </span>
+              </div>
+            </section>
+          )}
+
+          {engine === 'unisound' && (
+            <section className="setSection cloudSec" data-cloud="unisound">
+              <div className="setTitle">
+                <h3>云知声语音识别</h3>
+                <span className="setTag">MaaS 实时转写 · a2t_realtime</span>
+              </div>
+
+              <div className="cloudBody">
+                <div className="fieldGrid">
+                  <label className={`${fieldCls('uniApiKey')} wide`} data-field="uniApiKey">
+                    <span>
+                      API Key <em>仅保存在本机</em>
+                    </span>
+                    <div className="inputWrap">
+                      <input
+                        id="uniApiKey"
+                        type={showUniKey ? 'text' : 'password'}
+                        placeholder="MaaS 控制台 → API Key 管理"
+                        autoComplete="off"
+                        spellCheck={false}
+                        value={draft.uniApiKey}
+                        onChange={(e) => patch({ uniApiKey: e.target.value })}
+                      />
+                      <button
+                        type="button"
+                        id="toggleUniKey"
+                        aria-label={showUniKey ? '隐藏 API Key' : '显示 API Key'}
+                        onClick={() => setShowUniKey((v) => !v)}
+                      >
+                        {showUniKey ? '隐藏' : '显示'}
+                      </button>
+                    </div>
+                    {errors.uniApiKey && <em className="err">{errors.uniApiKey}</em>}
+                  </label>
+
+                  <label className="field">
+                    <span>模型</span>
+                    <select id="uniModel" value={draft.uniModel} onChange={(e) => patch({ uniModel: e.target.value })}>
+                      {UNISOUND_MODELS.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className={fieldCls('uniLanguage')} data-field="uniLanguage">
+                    <span>语种</span>
+                    <select
+                      id="uniLanguage"
+                      value={draft.uniLanguage}
+                      onChange={(e) => patch({ uniLanguage: e.target.value })}
+                    >
+                      {UNISOUND_LANGUAGES.map((l) => (
+                        <option key={l.id} value={l.id}>
+                          {l.label}（{l.id}）
+                        </option>
+                      ))}
+                    </select>
+                    {errors.uniLanguage && <em className="err">{errors.uniLanguage}</em>}
+                  </label>
+
+                  <label className={`${fieldCls('uniContext')} wide`} data-field="uniContext">
+                    <span>
+                      上下文提示 <em>选填 · 最多 500 字</em>
+                    </span>
+                    <input
+                      id="uniContext"
+                      type="text"
+                      placeholder="如：产品名称是小云助手，参会方为 Q3 ERP 项目组"
+                      autoComplete="off"
+                      value={draft.uniContext}
+                      onChange={(e) => patch({ uniContext: e.target.value })}
+                    />
+                    {errors.uniContext && <em className="err">{errors.uniContext}</em>}
+                  </label>
+
+                  <label className={`${fieldCls('uniHotwords')} wide`} data-field="uniHotwords">
+                    <span>
+                      热词 <em>逗号分隔 · 每个不超过 5 个汉字或英文单词</em>
+                    </span>
+                    <input
+                      id="uniHotwords"
+                      type="text"
+                      placeholder="如：小云, 转写, ERP"
+                      autoComplete="off"
+                      spellCheck={false}
+                      value={draft.uniHotwords}
+                      onChange={(e) => patch({ uniHotwords: e.target.value })}
+                    />
+                    {errors.uniHotwords && <em className="err">{errors.uniHotwords}</em>}
+                  </label>
+                </div>
+
+                <div className="switches">
+                  <div className="switchRow">
+                    <div>
+                      <b>智能标点</b>
+                      <small>punctuation：保留句读与问号，转写结果可直接阅读</small>
+                    </div>
+                    <button
+                      className="switch"
+                      type="button"
+                      role="switch"
+                      aria-checked={draft.punctuation}
+                      aria-label="智能标点"
+                      onClick={() => patch({ punctuation: !draft.punctuation })}
+                    >
+                      <i></i>
+                    </button>
+                  </div>
+                  <div className="switchRow">
+                    <div>
+                      <b>数字规范化</b>
+                      <small>post_proc：把口语数字转为阿拉伯数字</small>
+                    </div>
+                    <button
+                      className="switch"
+                      type="button"
+                      role="switch"
+                      aria-checked={draft.uniPostProc}
+                      aria-label="数字规范化"
+                      onClick={() => patch({ uniPostProc: !draft.uniPostProc })}
+                    >
+                      <i></i>
+                    </button>
+                  </div>
+                  <div className="switchRow">
+                    <div>
+                      <b>说话人分离</b>
+                      <small>speaker_separate：按说话人切分转写，辅助声纹绑定</small>
+                    </div>
+                    <button
+                      className="switch"
+                      type="button"
+                      role="switch"
+                      aria-checked={draft.speakerDiarization}
+                      aria-label="说话人分离"
+                      onClick={() => patch({ speakerDiarization: !draft.speakerDiarization })}
+                    >
+                      <i></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <p className="setNote">
+                <b>接入说明</b>
+                在云知声 MaaS 控制台 → API Key 管理 创建密钥；握手时以 <code>Authorization: Bearer</code>{' '}
+                请求头鉴权，音频以 16 kHz PCM 二进制帧经 WSS 直连{' '}
+                <code>maas-api.unisound.com/v2/audio/asr/realtime</code>。若选择藏语 / 哈萨克语 / 蒙古语 /
+                维吾尔语，需关闭说话人分离。
+              </p>
+
+              <div className="testRow">
+                <button
+                  className="btn-ghost"
+                  id="uniTestBtn"
+                  type="button"
+                  disabled={test.status === 'testing'}
+                  onClick={handleTest}
+                >
+                  {testBtnLabel}
+                </button>
+                <span
+                  className={`testResult ${TEST_LABEL[test.status]}`}
+                  id="uniTestResult"
+                  role="status"
+                  aria-live="polite"
+                >
+                  <i></i>
+                  {test.text}
+                </span>
+              </div>
+            </section>
+          )}
 
           <section className="setSection">
             <div className="setTitle">

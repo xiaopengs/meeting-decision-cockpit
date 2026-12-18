@@ -12,10 +12,11 @@
 
 ## 3. 实时 ASR 与智能断句
 - **云端模式（已接入腾讯云实时语音识别）**：WebSocket v2 协议 `wss://asr.cloud.tencent.com/asr/v2/{appId}`，参数按字典序拼接后以 `SecretKey` 做 `HMAC-SHA1` 并 Base64 + URL 编码作为 `signature`；音频以 16 kHz / 16-bit / 单声道 PCM 二进制帧发送，结束时发送 `{"type":"end"}`，服务端返回 `slice_type` 0/1/2（开始/中间/定稿）与 `voice_text_str`。支持 `16k_zh` / `16k_zh_large` / `16k_zh_en` / `16k_en` 模型、热词表、自学习模型、智能标点、语气词过滤与说话人分离。
+- **云端模式（已接入云知声 MaaS 实时语音转写 `a2t_realtime`）**：WebSocket 直连 `wss://maas-api.unisound.com/v2/audio/asr/realtime?model=u2-asr`（可选 `trace_id`），握手头 `Authorization: Bearer {API Key}`。建连后必须先发文本帧 `{"type":"start","data":{…}}`（`start` 之前的音频会被丢弃），随后持续发送 16 kHz / 16-bit / 单声道 PCM 二进制帧，结束时发 `{"type":"end"}`，服务端持续返回 ResultVO（`base_resp` / `type` variable|fixed / `text` / `language` / `speaker` / `wordInfo` / `end`）；空闲时发 `{"type":"heartbeat"}` 保活。`data` 支持 `format`（pcm/opus/adpcm/speex/amr）、`sample`、`variable`、`punctuation`、`post_proc`、`speaker_separate`、`language`（24 种，含藏 / 哈 / 蒙 / 维）、`enable_auto_lang`、`context`（≤ 500 字，仅 zh-CN / en-US）、`hotwords`（≤ 500 条，每词 ≤ 5 个汉字或英文单词，仅 zh-CN / en-US）、`audio_environment`、`text_smoothing`；布尔字段以字符串传递。错误码约定：100001 鉴权或 start 失败、203001 参数错误、203002 空闲超时、203003 / 203004 服务或处理错误、203005 音频解码失败。
 - **本地引擎**：Sherpa-ONNX（Zipformer / SenseVoice）或 Whisper.cpp 本地推理，作为默认离线引擎与云端断线回退（超时 3 秒自动切换）。
 - **其他在线备选**：FunASR / Paraformer / 火山流式 ASR / Deepgram Nova-2（WebSocket，首字延迟 < 300ms）。
 - **三重定稿断句**：Silero VAD 静音 > 650ms、标点恢复模型输出句末标点、或说话人切换时锁定气泡。
-- **设置与密钥**：前端 `src/core/tencentAsr.js` 负责签名、连通性探测、流式会话与响应解析；设置面板 `SettingsPanel.tsx` 保存 AppID/地域/模型/开关到本机 `localStorage`（原型阶段）。生产版将 SecretKey 存入 Windows Credential Manager（或 Rust 侧完成签名建连），渲染进程不落盘明文密钥。
+- **设置与密钥**：`src/core/asrSettings.js` 统一定义三引擎（local / tencent / unisound）的默认值、归一化、校验与本地持久化；`src/core/tencentAsr.js` 负责签名、连通性探测、流式会话与响应解析；`src/core/unisoundAsr.js` 负责 Bearer 握手头、`start` 帧构造、PCM 流式会话（`sendPcm` / `heartbeat` / `end` / `close`）、ResultVO 解析与错误码提示；设置面板 `SettingsPanel.tsx` 保存凭证与开关到本机 `localStorage`（原型阶段）。由于浏览器 WebSocket 不能自定义 `Authorization` 请求头，云知声的 Bearer 握手（以及腾讯云签名建连）在桌面端由 Rust 原生层完成，前端模块通过可注入的 `connect(url, headers)` 传输层复用同一套协议逻辑；生产版把 API Key / SecretKey 存入 Windows Credential Manager，渲染进程不落盘明文密钥。
 
 ## 4. 声纹识别（Speaker Diarization）
 - 使用 **3D-Speaker (CAM++)** 或 **WeSpeaker (ECAPA-TDNN)** ONNX 模型在本地提取 192 维 L2 归一化声纹向量。

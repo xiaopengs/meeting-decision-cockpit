@@ -23,7 +23,7 @@ const SYMBOLS: Record<string, React.ReactNode> = {
   home: (<><path d="M4 11.2L12 4.5l8 6.7" /><path d="M6 9.8V19.5h12V9.8" /></>),
   activity: (<path d="M3 12h3.5l2.5-7 4 14 2.5-7H21" />),
   nodes: (<><circle cx="6" cy="7" r="2.4" /><circle cx="18" cy="6" r="2.4" /><circle cx="9" cy="18" r="2.4" /><path d="M8.1 8.3l7.8-1.6M7.6 9.2l1.2 6.5M16.7 7.9l-5.9 8.1" /></>),
-  cube: (<><path d="M12 3.2l8 4.4v8.8l-8 4.4-8-4.4V7.6l8-4.4z" /><path d="M12 12l8-4.4M12 12v8.8M12 12L4 7.6" /></>),
+  table: (<><rect x="3.5" y="5" width="17" height="14" rx="2.6" /><path d="M3.5 10h17M9.5 10v9" /></>),
   users: (<><circle cx="9" cy="8.2" r="3" /><path d="M3.2 19.5c.4-3 2.8-5 5.8-5s5.4 2 5.8 5" /><path d="M15.6 5.6a3 3 0 0 1 0 5.4M17.2 14.8c1.9.6 3.2 2.4 3.5 4.7" /></>),
   sliders: (<><path d="M4 7.5h9M17 7.5h3M4 16.5h3M11 16.5h9" /><circle cx="15" cy="7.5" r="2" /><circle cx="9" cy="16.5" r="2" /></>),
   cloud: (<path d="M7.2 18.5h9.6a4 4 0 0 0 .7-7.94A5.6 5.6 0 0 0 6.6 9.7 4.45 4.45 0 0 0 7.2 18.5z" />),
