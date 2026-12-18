@@ -6,11 +6,14 @@
 >
 > 无需安装任何环境，浏览器直接打开即可体验完整高保真交互原型。
 
+![会议决策驾驶舱 · 主工作台（实时流）](docs/screenshots/01-live-timeline.webp)
+
 ## 目录结构
 
 ```text
 meeting-decision-cockpit/
 ├── docs/
+│   ├── screenshots/              # 原型界面截图（本 README 引用）
 │   ├── PRD_UX_DESIGN.md          # 产品需求与 UX 交互设计规范
 │   ├── TECH_ARCHITECTURE.md      # Windows 技术架构与 AI 管线选型
 │   └── DATABASE_SCHEMA.sql       # SQLite + sqlite-vec 本地加密建表脚本
@@ -51,6 +54,25 @@ meeting-decision-cockpit/
 │   └── tencentAsr.test.mjs       # 腾讯云 ASR 签名/解析/探测/流式会话测试
 └── TEST_REPORT.md                # 自动化测试验证报告
 ```
+
+## 原型截图
+
+> 以下截图由 `prototype/meeting_decision_cockpit.html` 在 1440×900 视口下实际渲染截取；顶部为默认落地的「实时流」主工作台，其余视图如下。
+
+| 讲解策略 | 共识脑图 |
+| --- | --- |
+| ![讲解策略：我方观点与对方漏洞双栏卡片](docs/screenshots/02-strategy.webp) | ![共识脑图：议题根节点、分支与叶子结论](docs/screenshots/03-consensus-map.webp) |
+| 我方观点 / 对方漏洞双栏卡片，支持一键复制与「已讲」标记 | 以议题为根节点的共识树，可锁定共识并查看出处 |
+
+| 观点人立方 | 待办与责任人 |
+| --- | --- |
+| ![观点人立方：三维坐标、拖拽旋转与节点详情](docs/screenshots/04-opinion-cube.webp) | ![待办与责任人：勾选完成、回车新增](docs/screenshots/05-todos.webp) |
+| 立场 / 权重 / 紧迫度三维坐标，可拖拽旋转并点选发言人查看详情 | 勾选完成、回车新增，已完成数与待处理数实时联动 |
+
+| 决策推演弹窗 | 设置 · 腾讯云 ASR |
+| --- | --- |
+| ![决策推演弹窗：四维评分与下一步建议](docs/screenshots/06-decision-modal.webp) | ![设置抽屉：引擎切换、腾讯云凭证与测试连接结果](docs/screenshots/07-settings-asr.webp) |
+| 四维评分（锚定清晰度 / 漏洞覆盖 / 时间压迫 / 分工落地）与下一步建议 | 引擎切换、腾讯云凭证配置、转写选项与「测试连接」结果 |
 
 ## 设置面板与云端 ASR（腾讯云语音识别）
 
