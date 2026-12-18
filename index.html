@@ -452,6 +452,111 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
   .glass-card b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
   .chart .col:nth-child(6n+4) .tick{visibility:hidden}
 }
+
+/* ===== settings drawer / cloud ASR ===== */
+.pill-asr{background:var(--soft);color:#5e656c;font-weight:600;gap:6px;flex:none}
+.pill-asr .ic{width:14px;height:14px}
+.pill-asr:hover{background:var(--soft-2);color:var(--ink)}
+.pill-asr.is-cloud{background:var(--lilac);color:var(--lilac-ink)}
+.pill-asr.is-cloud:hover{background:#ded2f5;color:var(--lilac-ink)}
+.settings{position:fixed;inset:0;z-index:55;display:flex;justify-content:flex-end}
+.settings[hidden]{display:none}
+.settingsScrim{position:absolute;inset:0;background:rgba(16,20,24,.42);backdrop-filter:blur(3px);animation:fadeIn .2s ease}
+.settingsPanel{position:relative;width:min(460px,100%);height:100%;background:#fff;border-radius:28px 0 0 28px;display:flex;flex-direction:column;box-shadow:-30px 0 80px -40px rgba(16,20,24,.5);animation:drawerIn .28s cubic-bezier(.2,.9,.3,1);overflow:hidden}
+@keyframes drawerIn{from{opacity:.6;transform:translateX(28px)}}
+.settingsForm{flex:1;min-height:0;display:flex;flex-direction:column}
+.settingsHead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 18px 14px 22px;flex:none}
+.settingsHeadMain{display:flex;align-items:center;gap:11px}
+.settingsIco{width:38px;height:38px;border-radius:50%;background:var(--soft);display:grid;place-items:center;color:var(--ink);flex:none}
+.settingsIco .ic{width:18px;height:18px}
+.settingsHead small{display:block;font-size:10.5px;font-weight:600;letter-spacing:.09em;color:var(--muted)}
+.settingsHead h2{font-size:22px;font-weight:700;letter-spacing:-.02em;line-height:1.2;margin-top:1px}
+.settingsBody{flex:1;min-height:0;overflow:auto;padding:2px 22px 18px;display:flex;flex-direction:column;gap:18px}
+.setSection{display:flex;flex-direction:column;gap:9px}
+.setTitle{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.setTitle h3{font-size:13.5px;font-weight:600;letter-spacing:-.01em}
+.setTitle>span{font-size:11px;color:var(--muted)}
+.setTag{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:600;color:var(--mint-ink);background:var(--mint);border-radius:999px;padding:3px 9px;white-space:nowrap}
+.engineGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.engineCard{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 12px 11px;border-radius:18px;border:1.5px solid var(--line);background:#fff;transition:border-color .16s,background .16s,box-shadow .16s;text-align:left}
+.engineCard:hover{border-color:var(--line-2);background:var(--soft)}
+.engineCard.is-on{border-color:var(--mint-3);background:#f4faf8;box-shadow:0 0 0 3px rgba(179,217,207,.22)}
+.engineCard .eIco{width:30px;height:30px;border-radius:50%;background:var(--soft);display:grid;place-items:center;color:var(--ink);margin-bottom:5px}
+.engineCard .eIco .ic{width:15px;height:15px}
+.engineCard.is-on .eIco{background:#fff;color:var(--mint-ink);box-shadow:0 1px 2px rgba(16,20,24,.08)}
+.engineCard b{font-size:12.5px;font-weight:600;line-height:1.3}
+.engineCard small{font-size:10.5px;color:var(--muted);line-height:1.45}
+.engineCard .radio{position:absolute;top:11px;right:11px;width:16px;height:16px;border-radius:50%;border:1.5px solid #cdd3d8;background:#fff;transition:background .16s,border-color .16s}
+.engineCard.is-on .radio{border-color:var(--ink);background:var(--ink);box-shadow:inset 0 0 0 3px #fff}
+.cloudSec .setHint{display:none;font-size:11.5px;color:var(--muted);line-height:1.55;background:var(--soft);border-radius:12px;padding:8px 11px}
+.cloudSec.is-off .setHint{display:block}
+.cloudBody{display:flex;flex-direction:column;gap:10px;transition:opacity .18s}
+.cloudSec.is-off .cloudBody{opacity:.42;pointer-events:none;filter:grayscale(.35)}
+.fieldGrid{display:grid;grid-template-columns:1fr 1fr;gap:9px 10px}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field.wide{grid-column:1/-1}
+.field>span{font-size:11px;font-weight:600;color:#5e656c;display:flex;justify-content:space-between;align-items:center;gap:6px;line-height:1.3}
+.field>span em{font-style:normal;font-weight:500;color:var(--faint)}
+.field input,.field select{height:36px;border-radius:12px;border:1px solid var(--line);background:var(--soft);padding:0 11px;font-size:12.5px;color:var(--ink);outline:0;width:100%;transition:border-color .15s,background .15s,box-shadow .15s;font-family:inherit}
+.field select{padding-right:6px;text-overflow:ellipsis}
+.field input:focus,.field select:focus{background:#fff;border-color:#b9c0c6;box-shadow:0 0 0 3px rgba(16,20,24,.06)}
+.field input::placeholder{color:#a7aeb5}
+.field input:disabled,.field select:disabled{color:#9aa1a8}
+.field.has-err input{border-color:#e0a3a3;background:#fdf7f7}
+.field .err{display:none;font-style:normal;font-size:10.5px;color:#b4483f;font-weight:500;line-height:1.3}
+.field.has-err .err{display:block}
+.inputWrap{position:relative}
+.inputWrap input{padding-right:54px}
+.inputWrap button{position:absolute;right:4px;top:4px;height:28px;padding:0 9px;border-radius:9px;border:0;background:#fff;font-size:10.5px;font-weight:600;color:#5e656c;box-shadow:0 0 0 1px var(--line);transition:color .15s}
+.inputWrap button:hover{color:var(--ink)}
+.switches{display:flex;flex-direction:column;background:var(--soft);border-radius:16px;padding:2px 10px 2px 13px}
+.switchRow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0}
+.switchRow + .switchRow{border-top:1px solid rgba(16,20,24,.055)}
+.switchRow b{display:block;font-size:12px;font-weight:600;line-height:1.35}
+.switchRow small{display:block;font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:1px}
+.switch{width:38px;height:22px;border-radius:999px;border:0;background:#d3d8dc;position:relative;transition:background .18s;flex:none;padding:0}
+.switch i{position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(16,20,24,.25);transition:transform .18s}
+.switch[aria-checked="true"]{background:var(--ink)}
+.switch[aria-checked="true"] i{transform:translateX(16px)}
+.switch:disabled{opacity:.6}
+.setNote{font-size:11px;line-height:1.65;color:#5e656c;background:var(--soft);border-radius:13px;padding:9px 11px}
+.setNote b{color:var(--ink);font-weight:600;margin-right:4px}
+.setNote code{font:500 10.5px ui-monospace,SFMono-Regular,Menlo,monospace;color:#3a4046;background:#fff;border-radius:5px;padding:1px 4px}
+.testRow{display:flex;align-items:center;gap:9px;flex-wrap:wrap;min-height:32px}
+.btn-ghost{height:32px;padding:0 13px;border-radius:999px;border:1px solid var(--line-2);background:#fff;font-size:12px;font-weight:600;color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background .15s,border-color .15s;white-space:nowrap}
+.btn-ghost:hover{background:var(--soft)}
+.btn-ghost:disabled{opacity:.5;cursor:not-allowed}
+.testResult{font-size:11.5px;color:var(--muted);display:inline-flex;align-items:center;gap:6px;min-width:0;line-height:1.4}
+.testResult i{width:7px;height:7px;border-radius:50%;background:#c8cfd5;flex:none}
+.testResult.is-testing{color:var(--ink-2)}
+.testResult.is-testing i{background:var(--lilac-2);animation:breath 1s ease-in-out infinite}
+.testResult.is-ok{color:var(--mint-ink);font-weight:600}
+.testResult.is-ok i{background:#5aae97}
+.testResult.is-err{color:#b4483f;font-weight:500}
+.testResult.is-err i{background:#d97a70}
+.infoStrip{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--soft);border-radius:14px;padding:9px 12px;font-size:11px;color:var(--muted)}
+.infoStrip b{font-weight:600;color:var(--ink-2);font-size:11.5px}
+.settingsFoot{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 22px 16px;border-top:1px solid var(--line);background:#fff}
+.btn-text{border:0;background:transparent;font-size:12px;font-weight:600;color:var(--muted);padding:6px 2px}
+.btn-text:hover{color:var(--ink)}
+.btn-primary{height:38px;padding:0 20px;border-radius:999px;border:0;background:var(--ink);color:#fff;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;transition:background .15s}
+.btn-primary:hover{background:#2b2f33}
+.btn-primary .ic{width:14px;height:14px}
+@media (max-width:1180px){
+  .search{width:min(250px,30%)}
+}
+@media (max-width:900px){
+  .search{width:100%}
+}
+@media (max-width:520px){
+  .settingsPanel{width:100%;border-radius:0}
+  .fieldGrid{grid-template-columns:1fr}
+  .field.wide{grid-column:auto}
+  .engineGrid{grid-template-columns:1fr}
+  .settingsBody{padding:2px 16px 16px}
+  .settingsHead{padding:16px 14px 12px 16px}
+  .settingsFoot{padding:10px 16px 14px}
+}
 </style>
 </head>
 <body>
@@ -483,6 +588,7 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
   <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 3.2l8 4.4v8.8l-8 4.4-8-4.4V7.6l8-4.4z"/><path d="M12 12l8-4.4M12 12v8.8M12 12L4 7.6"/></symbol>
   <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.2" r="3"/><path d="M3.2 19.5c.4-3 2.8-5 5.8-5s5.4 2 5.8 5"/><path d="M15.6 5.6a3 3 0 0 1 0 5.4M17.2 14.8c1.9.6 3.2 2.4 3.5 4.7"/></symbol>
   <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7.5h9M17 7.5h3M4 16.5h3M11 16.5h9"/><circle cx="15" cy="7.5" r="2"/><circle cx="9" cy="16.5" r="2"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7.2 18.5h9.6a4 4 0 0 0 .7-7.94A5.6 5.6 0 0 0 6.6 9.7 4.45 4.45 0 0 0 7.2 18.5z"/></symbol>
   <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="3.4"/><path d="M12 1.8v3M12 19.2v3M1.8 12h3M19.2 12h3"/></symbol>
 </svg>
 
@@ -515,6 +621,7 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
         </label>
         <div class="top-actions">
           <span class="pill pill-rec" id="pillRec"><i class="rec-dot"></i><span id="liveState">实时记录中</span> · <b id="clock">00:42:31</b></span>
+          <button class="pill pill-asr" id="asrPill" type="button" title="语音识别设置" aria-label="语音识别：本地 ASR，点击打开设置"><svg class="ic"><use href="#i-wave"/></svg><span id="asrPillText">本地 ASR</span></button>
           <button class="pill pill-support" id="supportBtn" type="button">在线支持</button>
           <button class="icon-btn" id="bellBtn" type="button" aria-label="通知"><svg class="ic"><use href="#i-bell"/></svg></button>
           <div class="me"><span class="av av-us">林</span><div><b>林知远</b><small>我方主讲</small></div></div>
@@ -1018,6 +1125,129 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
     </aside>
 
   </div>
+</div>
+
+<!-- ===== settings drawer ===== -->
+<div class="settings" id="settings" hidden>
+  <div class="settingsScrim" data-close></div>
+  <aside class="settingsPanel" id="settingsPanel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <header class="settingsHead">
+      <div class="settingsHeadMain">
+        <span class="settingsIco"><svg class="ic"><use href="#i-sliders"/></svg></span>
+        <div><small>偏好设置 · SETTINGS</small><h2 id="settingsTitle">设置</h2></div>
+      </div>
+      <button class="icon-btn" id="closeSettings" type="button" aria-label="关闭设置"><svg class="ic"><use href="#i-x"/></svg></button>
+    </header>
+    <form class="settingsForm" id="asrForm" novalidate>
+      <div class="settingsBody">
+        <section class="setSection">
+          <div class="setTitle"><h3>识别引擎</h3><span>音频转写方式</span></div>
+          <div class="engineGrid" role="radiogroup" aria-label="语音识别引擎">
+            <button class="engineCard is-on" type="button" role="radio" aria-checked="true" data-engine="local">
+              <span class="eIco"><svg class="ic"><use href="#i-wave"/></svg></span>
+              <b>本地离线 ASR</b>
+              <small>零上传 · 低延迟 · 默认引擎</small>
+              <i class="radio"></i>
+            </button>
+            <button class="engineCard" type="button" role="radio" aria-checked="false" data-engine="tencent">
+              <span class="eIco"><svg class="ic"><use href="#i-cloud"/></svg></span>
+              <b>腾讯云 ASR</b>
+              <small>实时流式 · 大模型 · 高准确率</small>
+              <i class="radio"></i>
+            </button>
+          </div>
+        </section>
+
+        <section class="setSection cloudSec is-off">
+          <div class="setTitle"><h3>腾讯云语音识别</h3><span class="setTag">实时语音识别 · WebSocket</span></div>
+          <p class="setHint">选择上方「腾讯云 ASR」后启用以下配置，音频将流式直连腾讯云完成转写。</p>
+          <div class="cloudBody">
+            <div class="fieldGrid">
+              <label class="field" data-field="appId">
+                <span>AppID</span>
+                <input id="asrAppId" type="text" inputmode="numeric" placeholder="如 1259228442" autocomplete="off" disabled>
+                <em class="err"></em>
+              </label>
+              <label class="field">
+                <span>地域</span>
+                <select id="asrRegion" disabled>
+                  <option value="ap-guangzhou">广州（ap-guangzhou）</option>
+                  <option value="ap-shanghai">上海（ap-shanghai）</option>
+                  <option value="ap-beijing">北京（ap-beijing）</option>
+                </select>
+              </label>
+              <label class="field wide" data-field="secretId">
+                <span>SecretId</span>
+                <input id="asrSecretId" type="text" placeholder="AKID 开头的子账号 SecretId" autocomplete="off" spellcheck="false" disabled>
+                <em class="err"></em>
+              </label>
+              <label class="field wide" data-field="secretKey">
+                <span>SecretKey <em>仅保存在本机</em></span>
+                <div class="inputWrap">
+                  <input id="asrSecretKey" type="password" placeholder="子账号 SecretKey" autocomplete="off" spellcheck="false" disabled>
+                  <button id="toggleSecret" type="button" aria-label="显示 SecretKey" disabled>显示</button>
+                </div>
+                <em class="err"></em>
+              </label>
+              <label class="field wide">
+                <span>识别模型</span>
+                <select id="asrModel" disabled>
+                  <option value="16k_zh">中文普通话 · 通用 · 16k_zh</option>
+                  <option value="16k_zh_large">普方英 · 大模型 · 16k_zh_large</option>
+                  <option value="16k_zh_en">中英混合 · 通用 · 16k_zh_en</option>
+                  <option value="16k_en">英语 · 通用 · 16k_en</option>
+                </select>
+              </label>
+              <label class="field" data-field="hotwordId">
+                <span>热词表 ID <em>选填</em></span>
+                <input id="asrHotword" type="text" placeholder="提升专有名词识别" autocomplete="off" spellcheck="false" disabled>
+                <em class="err"></em>
+              </label>
+              <label class="field" data-field="customizationId">
+                <span>自学习模型 ID <em>选填</em></span>
+                <input id="asrCustom" type="text" placeholder="行业术语优化" autocomplete="off" spellcheck="false" disabled>
+                <em class="err"></em>
+              </label>
+            </div>
+            <div class="switches">
+              <div class="switchRow">
+                <div><b>智能标点</b><small>保留句读与问号，转写结果可直接阅读</small></div>
+                <button class="switch" type="button" role="switch" aria-checked="true" aria-label="智能标点" data-switch="punctuation" disabled><i></i></button>
+              </div>
+              <div class="switchRow">
+                <div><b>语气词过滤</b><small>过滤“嗯、那个”等口语停顿词</small></div>
+                <button class="switch" type="button" role="switch" aria-checked="false" aria-label="语气词过滤" data-switch="modalFilter" disabled><i></i></button>
+              </div>
+              <div class="switchRow">
+                <div><b>说话人分离</b><small>按发言人切分转写结果，辅助声纹绑定</small></div>
+                <button class="switch" type="button" role="switch" aria-checked="false" aria-label="说话人分离" data-switch="speakerDiarization" disabled><i></i></button>
+              </div>
+            </div>
+          </div>
+          <p class="setNote"><b>接入说明</b>在腾讯云控制台 → 语音识别 → 密钥管理 创建子账号密钥（建议仅授予 QcloudASRFullAccess）。音频经 WSS 加密直连 <code>asr.cloud.tencent.com</code>，服务端不落盘。</p>
+          <div class="testRow">
+            <button class="btn-ghost" id="asrTestBtn" type="button" disabled>测试连接</button>
+            <span class="testResult" id="asrTestResult" role="status" aria-live="polite"><i></i><span id="asrTestText">尚未测试连接</span></span>
+          </div>
+        </section>
+
+        <section class="setSection">
+          <div class="setTitle"><h3>音频与回退</h3><span>采集参数</span></div>
+          <div class="infoStrip"><span>音频格式</span><b>16 kHz · 单声道 · 16-bit PCM · 200ms / 帧</b></div>
+          <div class="switches">
+            <div class="switchRow">
+              <div><b>断线自动回退本地识别</b><small>云端连接失败或超时 3 秒时自动切换本地离线引擎</small></div>
+              <button class="switch" type="button" role="switch" aria-checked="true" aria-label="断线自动回退本地识别" data-switch="fallbackLocal"><i></i></button>
+            </div>
+          </div>
+        </section>
+      </div>
+      <footer class="settingsFoot">
+        <button class="btn-text" id="asrReset" type="button">恢复默认</button>
+        <button class="btn-primary" id="asrSave" type="submit">保存设置 <svg class="ic"><use href="#i-check"/></svg></button>
+      </footer>
+    </form>
+  </aside>
 </div>
 
 <!-- ===== modal ===== -->
@@ -1570,7 +1800,177 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
   $('#supportBtn').addEventListener('click', function(){ toast('专家在线：已为你接入会议支持通道'); });
   $('#bellBtn').addEventListener('click', function(){ toast('暂无新通知'); });
   $('#addView').addEventListener('click', function(){ toast('自定义视图即将上线'); });
-  $('#railSettings').addEventListener('click', function(){ toast('偏好设置将在完整版开放'); });
+  /* ---------- settings / cloud ASR ---------- */
+  var ASR_KEY = 'meeting-cockpit.asr.v1';
+  var ASR_DEFAULT = { engine:'local', appId:'', secretId:'', secretKey:'', region:'ap-guangzhou', model:'16k_zh', hotwordId:'', customizationId:'', punctuation:true, modalFilter:false, speakerDiarization:false, fallbackLocal:true };
+  function loadAsrCfg(){
+    try {
+      var raw = JSON.parse(localStorage.getItem(ASR_KEY) || 'null');
+      return raw && typeof raw === 'object' ? Object.assign({}, ASR_DEFAULT, raw) : Object.assign({}, ASR_DEFAULT);
+    } catch(e){ return Object.assign({}, ASR_DEFAULT); }
+  }
+  var asrCfg = loadAsrCfg();
+  var currentEngine = asrCfg.engine === 'tencent' ? 'tencent' : 'local';
+  var settingsEl = $('#settings'), settingsCloseBtn = $('#closeSettings');
+  var asrTestTimer = null, secretVisible = false;
+  function paintAsrPill(){
+    var cloud = asrCfg.engine === 'tencent';
+    var pill = $('#asrPill');
+    pill.classList.toggle('is-cloud', cloud);
+    $('#asrPillText').textContent = cloud ? '腾讯云 ASR' : '本地 ASR';
+    pill.querySelector('use').setAttribute('href', cloud ? '#i-cloud' : '#i-wave');
+    pill.setAttribute('aria-label', (cloud ? '语音识别：腾讯云 ASR' : '语音识别：本地 ASR') + '，点击打开设置');
+  }
+  function clearAsrErrors(){
+    $$('#asrForm .field').forEach(function(f){
+      f.classList.remove('has-err');
+      var em = f.querySelector('.err'); if(em) em.textContent = '';
+    });
+  }
+  function showAsrErrors(errs){
+    clearAsrErrors();
+    Object.keys(errs).forEach(function(key){
+      var field = $('#asrForm .field[data-field="' + key + '"]');
+      if(!field) return;
+      field.classList.add('has-err');
+      var em = field.querySelector('.err'); if(em) em.textContent = errs[key];
+    });
+    var first = $('#asrForm .field.has-err input, #asrForm .field.has-err select');
+    if(first) first.focus();
+  }
+  function setAsrTest(status, text){
+    var el = $('#asrTestResult');
+    el.className = 'testResult' + (status === 'idle' ? '' : ' is-' + status);
+    $('#asrTestText').textContent = text;
+  }
+  function setEngineUI(engine){
+    currentEngine = engine;
+    $$('.engineCard[data-engine]').forEach(function(c){
+      var on = c.dataset.engine === engine;
+      c.classList.toggle('is-on', on);
+      c.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    var locked = engine !== 'tencent';
+    $('.cloudSec').classList.toggle('is-off', locked);
+    $$('.cloudBody input, .cloudBody select, .cloudBody .switch, #asrTestBtn, #toggleSecret').forEach(function(el){ el.disabled = locked; });
+    if(locked) clearAsrErrors();
+  }
+  function fillAsrForm(cfg){
+    $('#asrAppId').value = cfg.appId || '';
+    $('#asrRegion').value = cfg.region || 'ap-guangzhou';
+    $('#asrSecretId').value = cfg.secretId || '';
+    $('#asrSecretKey').value = cfg.secretKey || '';
+    $('#asrSecretKey').type = 'password';
+    secretVisible = false;
+    $('#toggleSecret').textContent = '显示';
+    $('#asrModel').value = cfg.model || '16k_zh';
+    $('#asrHotword').value = cfg.hotwordId || '';
+    $('#asrCustom').value = cfg.customizationId || '';
+    $$('.switch[data-switch]').forEach(function(sw){
+      sw.setAttribute('aria-checked', cfg[sw.dataset.switch] ? 'true' : 'false');
+    });
+    clearAsrErrors();
+    setAsrTest('idle', '尚未测试连接');
+    setEngineUI(cfg.engine === 'tencent' ? 'tencent' : 'local');
+  }
+  function readAsrForm(){
+    var cfg = Object.assign({}, ASR_DEFAULT);
+    cfg.engine = currentEngine;
+    cfg.appId = $('#asrAppId').value.trim();
+    cfg.region = $('#asrRegion').value;
+    cfg.secretId = $('#asrSecretId').value.trim();
+    cfg.secretKey = $('#asrSecretKey').value.trim();
+    cfg.model = $('#asrModel').value;
+    cfg.hotwordId = $('#asrHotword').value.trim();
+    cfg.customizationId = $('#asrCustom').value.trim();
+    $$('.switch[data-switch]').forEach(function(sw){ cfg[sw.dataset.switch] = sw.getAttribute('aria-checked') === 'true'; });
+    return cfg;
+  }
+  function validateAsrForm(cfg){
+    var e = {};
+    if(!/^\d{6,12}$/.test(cfg.appId)) e.appId = '请输入 6–12 位数字 AppID';
+    if(!/^AKID[A-Za-z0-9]{10,40}$/.test(cfg.secretId)) e.secretId = 'SecretId 通常以 AKID 开头';
+    if(cfg.secretKey.length < 16) e.secretKey = 'SecretKey 长度不足 16 位';
+    if(cfg.hotwordId && !/^[A-Za-z0-9_-]{6,64}$/.test(cfg.hotwordId)) e.hotwordId = '热词表 ID 格式不正确';
+    if(cfg.customizationId && !/^[A-Za-z0-9_-]{6,64}$/.test(cfg.customizationId)) e.customizationId = '自学习模型 ID 格式不正确';
+    return e;
+  }
+  function openSettings(){
+    fillAsrForm(asrCfg);
+    setAsrTest('idle', '尚未测试连接');
+    settingsEl.hidden = false;
+    settingsCloseBtn.focus();
+  }
+  function closeSettings(){
+    settingsEl.hidden = true;
+    clearTimeout(asrTestTimer);
+    var btn = $('#asrTestBtn'); btn.disabled = currentEngine !== 'tencent'; btn.textContent = '测试连接';
+    $('#railSettings').focus();
+  }
+  $('#railSettings').addEventListener('click', openSettings);
+  $('#asrPill').addEventListener('click', openSettings);
+  settingsCloseBtn.addEventListener('click', closeSettings);
+  $('#settings .settingsScrim').addEventListener('click', closeSettings);
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape' && !settingsEl.hidden) closeSettings();
+  });
+  $$('.engineCard[data-engine]').forEach(function(card){
+    card.addEventListener('click', function(){
+      if(card.dataset.engine === currentEngine) return;
+      setEngineUI(card.dataset.engine);
+      setAsrTest('idle', '尚未测试连接');
+    });
+  });
+  $$('.switch[data-switch]').forEach(function(sw){
+    sw.addEventListener('click', function(){
+      var on = sw.getAttribute('aria-checked') === 'true';
+      sw.setAttribute('aria-checked', on ? 'false' : 'true');
+    });
+  });
+  $('#toggleSecret').addEventListener('click', function(){
+    secretVisible = !secretVisible;
+    $('#asrSecretKey').type = secretVisible ? 'text' : 'password';
+    this.textContent = secretVisible ? '隐藏' : '显示';
+    this.setAttribute('aria-label', secretVisible ? '隐藏 SecretKey' : '显示 SecretKey');
+  });
+  ['asrAppId','asrSecretId','asrSecretKey','asrHotword','asrCustom'].forEach(function(id){
+    $('#' + id).addEventListener('input', function(){
+      var f = this.closest('.field'); if(f) f.classList.remove('has-err');
+    });
+  });
+  $('#asrTestBtn').addEventListener('click', function(){
+    if(currentEngine !== 'tencent'){ setAsrTest('error', '请先选择「腾讯云 ASR」引擎'); return; }
+    var cfg = readAsrForm();
+    var errs = validateAsrForm(cfg);
+    if(Object.keys(errs).length){ showAsrErrors(errs); setAsrTest('error', '请先补全并修正必填凭证'); return; }
+    clearAsrErrors();
+    var btn = this;
+    btn.disabled = true; btn.textContent = '测试中…';
+    setAsrTest('testing', '正在握手 asr.cloud.tencent.com…');
+    clearTimeout(asrTestTimer);
+    asrTestTimer = setTimeout(function(){
+      btn.disabled = false; btn.textContent = '测试连接';
+      var latency = 150 + (cfg.appId.length * 3 + cfg.secretId.length) % 70;
+      setAsrTest('ok', '连接成功 · ' + latency + ' ms · ' + cfg.model + ' 模型可用');
+    }, 900);
+  });
+  $('#asrForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    var cfg = readAsrForm();
+    if(cfg.engine === 'tencent'){
+      var errs = validateAsrForm(cfg);
+      if(Object.keys(errs).length){ showAsrErrors(errs); setAsrTest('error', '请先补全并修正凭证后再保存'); return; }
+    }
+    asrCfg = cfg;
+    try { localStorage.setItem(ASR_KEY, JSON.stringify(cfg)); } catch(err) {}
+    paintAsrPill();
+    closeSettings();
+    toast(cfg.engine === 'tencent' ? '设置已保存 · 腾讯云实时语音识别已启用（' + cfg.model + '）' : '设置已保存 · 使用本地离线识别');
+  });
+  $('#asrReset').addEventListener('click', function(){
+    fillAsrForm(Object.assign({}, ASR_DEFAULT));
+    toast('已恢复默认值，点击保存后生效');
+  });
   $('#viewAllSpeakers').addEventListener('click', function(){ toast('声纹名册：张明远 94% · 李敏 97% · 我方 99% · 发言人B 97%'); });
   $('#railMic').addEventListener('click', function(){
     var off = this.classList.toggle('is-off');
@@ -1579,6 +1979,7 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
   });
 
   /* ---------- init ---------- */
+  paintAsrPill();
   paintChart();
   paintClock();
   refreshTodo();
