@@ -186,7 +186,8 @@ test('Project Integrity: 校验原型 HTML、设计文档与 Tauri Rust 核心�
     path.join(projectRoot, 'prototype/meeting_decision_cockpit.html'),
     'utf-8'
   );
-  assert.ok(protoHtml.includes('观点人立方图'));
-  assert.ok(protoHtml.includes('人物 X 档案'));
-  assert.ok(protoHtml.includes('对方讲解漏洞与逻辑预警'));
+  assert.ok(protoHtml.includes('现场节奏'));
+  assert.ok(protoHtml.includes('观点人立方'));
+  assert.ok(protoHtml.includes('共识脑图'));
+  assert.ok(protoHtml.includes('待办与责任人'));
 });

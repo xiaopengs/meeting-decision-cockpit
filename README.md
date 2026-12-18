@@ -17,10 +17,24 @@ meeting-decision-cockpit/
 ├── prototype/
 │   └── meeting_decision_cockpit.html  # 独立可交互高保真原型（双击浏览器直接打开）
 ├── src/                          # React 18 + TypeScript 前端应用
+│   ├── App.tsx / main.tsx        # 应用入口
 │   ├── types/meeting.ts          # 领域数据模型
-│   ├── core/decisionEngine.ts    # 核心算法引擎（智能断句/声纹匹配/导图锁合并/3D立方投影）
+│   ├── core/decisionEngine.js    # 核心算法引擎（智能断句/声纹匹配/导图锁合并/3D立方投影）
 │   ├── hooks/useMeetingStream.ts # Tauri 2.0 流式字幕监听与双模式降级 Hook
-│   └── components/MeetingCockpit.tsx  # 桌面驾驶舱主界面组件
+│   └── cockpit/                  # 会议决策驾驶舱工作台（按定稿 v1 原型 1:1 迁移为 React 组件）
+│       ├── MeetingCockpit.tsx    # 主界面状态与布局（顶栏/导航/三栏网格/全局搜索/快捷键/Toast）
+│       ├── LivePanel.tsx         # 实时流：发言强度时间轴、悬停原话、点击回看、发言人过滤
+│       ├── StrategyPanel.tsx     # 讲解策略：我方观点 / 对方漏洞，一键复制与已讲标记
+│       ├── MapPanel.tsx          # 共识脑图：节点选中、出处说明、锁定/取消共识、连线实时绘制
+│       ├── CubePanel.tsx         # 观点人立方：3D 透视投影、拖拽旋转、节点坐标详情
+│       ├── TodoPanel.tsx         # 待办与责任人：勾选完成、回车新增
+│       ├── BottomCards.tsx       # 底部卡片：发言分布联动过滤、防录屏保护、接下来
+│       ├── SidePanel.tsx         # 右栏：声纹绑定槽、关键洞察手风琴、决策准备度
+│       ├── InsightModal.tsx      # 决策推演弹窗（四维评分，ESC/遮罩关闭）
+│       ├── data.ts               # 原型演示数据与类型定义
+│       ├── icons.tsx             # 内联 SVG 图标精灵
+│       ├── clipboard.ts          # 剪贴板复制（含降级实现）
+│       └── cockpit.css           # 完整视觉样式与响应式断点
 ├── src-tauri/                    # Tauri 2.0 + Rust Windows 原生后端
 │   ├── Cargo.toml
 │   ├── tauri.conf.json
@@ -38,21 +52,28 @@ meeting-decision-cockpit/
 ## 快速开始
 
 ### 1. 直接体验高保真交互原型（无需环境）
-直接用 Chrome / Edge 双击打开 `prototype/meeting_decision_cockpit.html`。
+直接用 Chrome / Edge 双击打开 `prototype/meeting_decision_cockpit.html`，或访问在线版 <https://xiaopengs.github.io/meeting-decision-cockpit/>。
 
-### 2. 运行核心业务逻辑自动化测试（Node 18+）
+### 2. 本地运行 React 版驾驶舱工作台（Node 18+）
+```bash
+npm install
+npm run dev      # http://localhost:1420
+npm run build    # 类型检查 + 产物构建到 dist/
+```
+
+### 3. 运行核心业务逻辑自动化测试（Node 18+）
 ```bash
 npm test
 ```
 
-### 3. 在 Windows 10/11 本机启动完整桌面应用
+### 4. 在 Windows 10/11 本机启动完整桌面应用
 前置环境：Node.js 18+、Rust (MSVC toolchain)、WebView2 Runtime（Win10/11 已内置）。
 ```bash
 npm install
 npm run tauri dev
 ```
 
-### 4. 运行 Rust 后端单元测试（Windows / Rust 环境）
+### 5. 运行 Rust 后端单元测试（Windows / Rust 环境）
 ```bash
 cd src-tauri && cargo test
 ```
