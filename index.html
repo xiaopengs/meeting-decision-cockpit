@@ -1,1716 +1,1591 @@
 <!DOCTYPE html>
-<html lang="zh-CN" class="dark">
+<html lang="zh-CN">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>会议决策驾驶舱 · Windows 桌面端 UX 交互原型</title>
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'sans-serif'],
-            mono: ['JetBrains Mono', 'Consolas', 'monospace']
-          }
-        }
-      }
-    };
-  </script>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: 'Inter', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
-      overflow-x: hidden;
-    }
-    /* Custom subtle scrollbars for Windows desktop feel */
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 999px; }
-    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.45); }
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>会议决策驾驶舱 · Meeting Decision Cockpit</title>
+<meta name="description" content="会议决策驾驶舱——实时字幕声纹识别、讲解策略、共识脑图与观点人立方的高保真交互原型。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#e4e7ea;
+  --app:#eef0f2;
+  --card:#ffffff;
+  --soft:#f3f5f6;
+  --soft-2:#e9ecef;
+  --ink:#111315;
+  --ink-2:#3a4046;
+  --muted:#848b92;
+  --faint:#b7bdc3;
+  --line:#e7eaed;
+  --line-2:#dde1e5;
+  --mint:#d9ebe5;
+  --mint-2:#b3d9cf;
+  --mint-3:#8fc3b6;
+  --mint-ink:#27584e;
+  --lilac:#e7def8;
+  --lilac-2:#bfa9ea;
+  --lilac-ink:#5a3fa6;
+  --pink:#f7e1e9;
+  --pink-2:#e8b8ca;
+  --pink-ink:#8f3a5c;
+  --red:#e2574a;
+  --font:"DM Sans","SF Pro Display","Segoe UI","PingFang SC","HarmonyOS Sans SC","MiSans","Microsoft YaHei",system-ui,sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 13.5px/1.55 var(--font);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+button{font:inherit;color:inherit;cursor:pointer;text-align:left}
+input{font:inherit}
+h1,h2,h3,p,ul,blockquote{margin:0}
+ul{padding:0;list-style:none}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+.ic--fill{fill:currentColor;stroke:none}
+::selection{background:var(--mint-2)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:8px}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-thumb{background:#cdd3d8;border-radius:999px}
+::-webkit-scrollbar-track{background:transparent}
 
-    @keyframes pulseRing {
-      0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.7); }
-      70% { box-shadow: 0 0 0 10px rgba(59, 130, 246, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
-    }
-    .flash-highlight {
-      animation: pulseRing 1.2s ease-out 2;
-      border-color: #f59e0b !important;
-      background-color: rgba(245, 158, 11, 0.14) !important;
-    }
-    @keyframes recDot {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.35; transform: scale(0.8); }
-    }
-    .rec-dot { animation: recDot 1.4s ease-in-out infinite; }
-    .cube-canvas { cursor: grab; touch-action: none; }
-    .cube-canvas:active { cursor: grabbing; }
-  </style>
+/* ===== shell ===== */
+.stage{height:100vh;padding:12px}
+.app{height:100%;background:var(--app);border:1px solid #d5d9dd;border-radius:36px;padding:9px;display:grid;grid-template-columns:54px minmax(0,1fr) 296px;gap:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.75), 0 26px 60px -38px rgba(16,20,24,.5);overflow:hidden}
+
+/* ===== rail ===== */
+.rail{display:flex;flex-direction:column;align-items:center;gap:5px;padding:6px 0 4px;min-height:0}
+.rail-logo{width:38px;height:38px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;border:0;margin-bottom:10px;flex:none}
+.rail-logo .ic{width:18px;height:18px}
+.rail-btn{width:38px;height:38px;border-radius:50%;border:0;background:transparent;color:#7b8288;display:grid;place-items:center;transition:background .18s,color .18s;flex:none}
+.rail-btn:hover{background:#e0e4e7;color:var(--ink)}
+.rail-btn.is-active{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(16,20,24,.08), 0 0 0 1px rgba(16,20,24,.04)}
+.rail-foot{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:9px;flex:none}
+.rail-mic{width:36px;height:36px;border-radius:50%;border:0;background:var(--ink);color:#fff;display:grid;place-items:center;transition:background .15s,color .15s}
+.rail-mic:hover{background:#2b2f33}
+.rail-mic.is-off{background:#fff;color:var(--ink);box-shadow:0 0 0 1px var(--line-2)}
+
+/* ===== main panel ===== */
+.main{background:var(--card);border-radius:28px;padding:14px 16px 16px;display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0;overflow:hidden;box-shadow:0 0 0 1px rgba(16,20,24,.03), 0 16px 40px -34px rgba(16,20,24,.35)}
+
+/* topbar */
+.topbar{display:flex;align-items:center;gap:8px;flex:none;min-height:38px}
+.search{display:flex;align-items:center;gap:8px;height:38px;padding:0 8px 0 14px;border-radius:999px;background:var(--soft);color:var(--muted);width:min(340px,36%);flex:none;transition:background .15s,box-shadow .15s}
+.search:focus-within{background:#fff;box-shadow:0 0 0 1px var(--line-2)}
+.search .ic{width:16px;height:16px}
+.search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font-size:13px}
+.search input::placeholder{color:#9aa1a8}
+.search input::-webkit-search-cancel-button{-webkit-appearance:none}
+.search kbd{font:500 10.5px/1 var(--font);color:#8a9198;background:#fff;border:1px solid var(--line);border-radius:7px;padding:4px 6px}
+.top-actions{margin-left:auto;display:flex;align-items:center;gap:8px;min-width:0}
+.pill{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 13px;border-radius:999px;font-size:12.5px;font-weight:500;white-space:nowrap;border:0}
+.pill-rec{background:var(--soft);color:var(--ink-2);font-variant-numeric:tabular-nums}
+.pill-rec b{font-weight:600;color:var(--ink);letter-spacing:.01em}
+.pill-rec.is-paused{color:#9aa1a8}
+.pill-rec.is-paused b{color:#9aa1a8}
+.rec-dot{width:7px;height:7px;border-radius:50%;background:var(--ink);flex:none;animation:breath 2s ease-in-out infinite}
+.pill-rec.is-paused .rec-dot{animation:none;opacity:.35}
+@keyframes breath{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.8)}}
+.pill-support{background:var(--mint);color:var(--mint-ink);font-weight:600}
+.pill-support:hover{background:var(--mint-2)}
+.icon-btn{width:34px;height:34px;border-radius:50%;border:0;background:transparent;color:#6a7177;display:grid;place-items:center;transition:background .15s;flex:none}
+.icon-btn:hover{background:var(--soft);color:var(--ink)}
+.me{display:flex;align-items:center;gap:8px;padding-left:4px;flex:none}
+.me b{display:block;font-size:12.5px;line-height:1.25;font-weight:600}
+.me small{display:block;font-size:11px;color:var(--muted);line-height:1.25}
+
+/* avatars */
+.av{width:26px;height:26px;border-radius:50%;display:inline-grid;place-items:center;font-size:11px;font-weight:700;flex:none;border:2px solid #fff;letter-spacing:0;line-height:1}
+.av-us{background:var(--ink);color:#fff}
+.av-zhang{background:#c3c9cf;color:#2a2f34}
+.av-li{background:var(--mint-2);color:#1f4a41}
+.av-b{background:var(--lilac-2);color:#3e2b72}
+.av[data-who]{cursor:pointer;transition:transform .15s,box-shadow .15s}
+.av[data-who]:hover{transform:translateY(-2px)}
+.av[data-who].is-on{box-shadow:0 0 0 2px var(--ink)}
+
+/* headrow */
+.headrow{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex:none;padding:2px 4px 0}
+.eyebrow{font-size:11.5px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-weight:700}
+.metrics{display:flex;gap:22px;padding-bottom:3px;flex:none}
+.metric{display:flex;align-items:center;gap:10px}
+.metric-ic{width:36px;height:36px;border-radius:50%;background:var(--soft);display:grid;place-items:center;color:var(--ink);flex:none}
+.metric-ic .ic{width:17px;height:17px}
+.metric small{display:block;font-size:11.5px;color:var(--muted);line-height:1.3}
+.metric b{display:block;font-size:21px;font-weight:600;letter-spacing:-.02em;line-height:1.15;font-variant-numeric:tabular-nums}
+
+/* tabs */
+.tabs{display:flex;align-items:center;gap:6px;flex:none;min-width:0}
+.tab{height:34px;padding:0 14px;border-radius:999px;border:0;background:var(--soft);color:#5e656c;font-size:13px;font-weight:500;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;transition:background .16s,color .16s}
+.tab:hover{background:var(--soft-2);color:var(--ink)}
+.tab.is-active{background:var(--mint);color:var(--mint-ink);font-weight:600}
+.tab-dot{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.55;flex:none}
+.tab-add{width:34px;height:34px;border-radius:50%;border:0;background:var(--soft);color:#6a7177;display:grid;place-items:center;flex:none;transition:background .15s}
+.tab-add:hover{background:var(--soft-2);color:var(--ink)}
+.tabs-gap{flex:1}
+.seg{display:flex;align-items:center;gap:2px;background:var(--soft);border-radius:999px;padding:3px;flex:none}
+.seg button{height:28px;padding:0 10px;border-radius:999px;border:0;background:transparent;color:var(--muted);font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;text-align:center}
+.seg button.is-on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(16,20,24,.1), 0 0 0 1px rgba(16,20,24,.03)}
+
+/* hero / panels */
+.hero{position:relative;flex:1;min-height:0;display:flex}
+.panel{display:none;flex:1;min-width:0;min-height:0}
+.panel.is-active{display:flex;flex-direction:column;animation:panelIn .26s ease both}
+@keyframes panelIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* ===== live ===== */
+.liveCard{flex:1;min-height:0;background:var(--mint);border-radius:24px;padding:14px 18px 14px;display:flex;flex-direction:column;gap:8px;position:relative;overflow:hidden}
+.liveHead{display:flex;align-items:flex-start;gap:12px;justify-content:space-between;flex:none}
+.liveHead h2{font-size:19px;font-weight:600;letter-spacing:-.01em;line-height:1.25}
+.liveHead p{font-size:11.5px;color:#5f7d76;margin-top:2px}
+.liveTools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.who-chip{height:28px;padding:0 10px;border-radius:999px;border:0;background:rgba(255,255,255,.55);color:#27584e;font-size:12px;font-weight:500;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:background .15s,color .15s}
+.who-chip i{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+.who-chip:hover{background:rgba(255,255,255,.88)}
+.who-chip.is-on{background:var(--ink);color:#fff}
+.round-btn{width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,255,255,.62);color:#1d3f38;display:grid;place-items:center;transition:background .15s;flex:none}
+.round-btn:hover{background:#fff}
+.round-btn .ic{width:15px;height:15px}
+.chartWrap{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
+.chart{flex:1;min-height:100px;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;align-items:stretch;padding:2px 2px 0;overflow:hidden}
+.col{display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;gap:4px;background:transparent;border:0;border-radius:12px;padding:6px 3px 4px;min-width:0;height:100%;cursor:pointer;transition:background .15s}
+.col:hover{background:rgba(255,255,255,.5)}
+.col.is-sel{background:#fff;box-shadow:0 1px 2px rgba(16,20,24,.08), 0 0 0 1px rgba(16,20,24,.04)}
+.col.is-new{animation:colIn .5s ease both}
+@keyframes colIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.blk{display:block;border-radius:7px;height:var(--h,20px);width:100%;flex:none;transition:opacity .2s,transform .2s}
+.col:hover .blk{transform:translateY(-2px)}
+.blk.us{background:#15171a}
+.blk.zhang{background:#c3c9cf}
+.blk.li{background:#8dbdb0}
+.blk.b{background:#c4b1e9}
+.chart[data-filter="us"] .blk:not(.us),
+.chart[data-filter="zhang"] .blk:not(.zhang),
+.chart[data-filter="li"] .blk:not(.li),
+.chart[data-filter="b"] .blk:not(.b){opacity:.13}
+.tick{flex:none;height:16px;font-size:10.5px;color:#64847c;text-align:center;font-variant-numeric:tabular-nums;line-height:16px;letter-spacing:.01em;overflow:hidden;white-space:nowrap}
+.chartTip{position:absolute;top:0;left:0;transform:translateX(-50%);width:max-content;max-width:280px;background:var(--ink);color:#f2f4f5;font-size:11.5px;line-height:1.45;padding:6px 10px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .14s;z-index:6}
+.chartTip.is-on{opacity:1}
+.liveFoot{display:flex;gap:8px;flex:none;min-width:0}
+.glass-card{flex:1;min-width:0;background:rgba(255,255,255,.62);border-radius:14px;padding:7px 12px 8px;overflow:hidden}
+.glass-card small{display:block;font-size:10.5px;font-weight:600;letter-spacing:.04em;color:#5f7d76;margin-bottom:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.glass-card b{display:block;font-size:12.5px;font-weight:600;color:#17332d;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ===== strategy ===== */
+.stratGrid{flex:1;min-height:0;display:grid;grid-template-columns:1.08fr 1fr;gap:12px}
+.stratCol{background:var(--soft);border-radius:22px;padding:12px;display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto}
+.colHead{display:flex;align-items:center;gap:8px;justify-content:space-between;flex:none;padding:0 2px}
+.colHead h2{font-size:14px;font-weight:600;letter-spacing:-.005em}
+.chip{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap;flex:none}
+.chip-mint{background:var(--mint);color:var(--mint-ink)}
+.chip-pink{background:var(--pink);color:var(--pink-ink)}
+.stratCard{background:#fff;border-radius:16px;padding:10px 12px 11px;display:flex;flex-direction:column;gap:6px;box-shadow:0 1px 2px rgba(16,20,24,.04), 0 0 0 1px rgba(16,20,24,.03);transition:opacity .2s}
+.stratTop{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.stratTop .sp{flex:1}
+.tag{display:inline-flex;align-items:center;height:21px;padding:0 8px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap}
+.tag-mint{background:var(--mint);color:var(--mint-ink)}
+.tag-lilac{background:var(--lilac);color:var(--lilac-ink)}
+.tag-pink{background:var(--pink);color:var(--pink-ink)}
+.tag-gray{background:var(--soft-2);color:var(--ink-2)}
+.mini{height:24px;padding:0 9px;border-radius:999px;border:0;background:var(--soft);color:var(--ink-2);font-size:11.5px;font-weight:500;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;transition:background .15s,color .15s}
+.mini:hover{background:var(--soft-2)}
+.mini .ic{width:12px;height:12px}
+.mini.is-ok{background:var(--ink);color:#fff}
+.mini[hidden]{display:none}
+.stratMain{font-size:13.5px;font-weight:600;line-height:1.42;color:var(--ink);letter-spacing:-.005em}
+.stratSub{font-size:12px;color:#6b7278;line-height:1.6}
+.stratCard blockquote{font-size:12px;line-height:1.55;color:var(--ink-2);background:var(--soft);border-radius:10px;padding:7px 10px}
+.stratCard.is-done{opacity:.5}
+.stratCard.is-done .stratMain{text-decoration:line-through;text-decoration-color:rgba(17,19,21,.35)}
+.stratCard.is-hidden,.todo.is-hidden,.insight.is-hidden{display:none}
+
+/* ===== map ===== */
+.mapCard{flex:1;min-height:0;background:var(--soft);border-radius:22px;padding:14px 16px 12px;display:flex;flex-direction:column;gap:6px}
+.mapHead{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex:none}
+.mapHead h2{font-size:19px;font-weight:600;line-height:1.25;letter-spacing:-.01em}
+.mapHead p{font-size:11.5px;color:var(--muted);margin-top:2px}
+.mapNote{flex:none;width:min(320px,46%);background:#fff;border-radius:14px;padding:8px 12px;box-shadow:0 1px 2px rgba(16,20,24,.05), 0 0 0 1px rgba(16,20,24,.04);display:flex;flex-direction:column;gap:4px}
+.noteRow{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:24px}
+.mapNote b{font-size:12px;font-weight:600;line-height:1.3;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.mapNote p{font-size:11.5px;color:var(--muted);line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:16px}
+.mapCanvas{position:relative;flex:1;min-height:0;display:flex;align-items:center;gap:30px;padding:2px 4px 2px 2px;justify-content:center}
+.mapGroups{flex:1;min-width:0;align-self:stretch;display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:4px 0;max-width:700px}
+.mapGroup{display:flex;align-items:center;gap:18px;flex:1;min-height:0}
+.leafs{flex:1;max-width:360px;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:5px}
+.node{position:relative;z-index:1;border:0;font:inherit;display:flex;flex-direction:column;justify-content:center;gap:1px;flex:none;transition:box-shadow .16s, transform .16s}
+.node b{font-size:12.5px;font-weight:600;line-height:1.3}
+.node small{font-size:10.5px;opacity:.72;line-height:1.3}
+.node.root{width:164px;background:var(--ink);color:#f4f5f6;border-radius:18px;padding:12px 14px;align-self:center;box-shadow:0 12px 24px -14px rgba(16,20,24,.5)}
+.node.root b{font-size:13.5px}
+.node-k{font-size:10px;letter-spacing:.08em;opacity:.55;font-weight:600}
+.node.branch{width:158px;border-radius:15px;padding:9px 12px;background:#fff;box-shadow:0 0 0 1px rgba(16,20,24,.05)}
+.node.branch.mint{background:var(--mint)}
+.node.branch.lilac{background:var(--lilac)}
+.node.branch.pink{background:var(--pink)}
+.node.leaf{flex-direction:row;align-items:center;justify-content:space-between;gap:8px;width:100%;background:#fff;border-radius:12px;padding:6px 10px 6px 12px;min-height:31px;box-shadow:0 0 0 1px rgba(16,20,24,.04);font-size:12px}
+.node.leaf span{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.node.leaf small{flex:none;font-variant-numeric:tabular-nums}
+.node.leaf .leaf-lock{opacity:0;transition:opacity .15s;flex:none;display:grid;place-items:center}
+.node.leaf .leaf-lock .ic{width:13px;height:13px}
+.node.leaf.is-locked{background:#eef6f3}
+.node.leaf.is-locked .leaf-lock{opacity:.85}
+.node:hover{transform:translateY(-1px)}
+.node.is-sel{outline:2px solid var(--ink);outline-offset:2px}
+.mapLines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+
+/* ===== cube ===== */
+.cubeCard{flex:1;min-height:0;background:#101214;color:#eef1f3;border-radius:24px;padding:16px 22px;display:flex;align-items:stretch;gap:14px;position:relative;overflow:hidden}
+.cubeCard::before{content:"";position:absolute;inset:0;background:radial-gradient(60% 90% at 70% 30%, rgba(143,195,182,.16), transparent 62%), radial-gradient(40% 60% at 16% 92%, rgba(191,169,234,.12), transparent 72%);pointer-events:none}
+.cubeIntro{width:180px;flex:none;display:flex;flex-direction:column;gap:8px;position:relative;z-index:1;min-height:0}
+.cubeIntro h2{font-size:19px;font-weight:600;letter-spacing:-.01em}
+.cubeIntro p{font-size:11.5px;color:#9aa2a9;line-height:1.55}
+.axisList{display:flex;flex-direction:column;gap:4px;margin-top:2px;font-size:11.5px;color:#b8c0c6}
+.axisList span{display:flex;gap:6px;align-items:baseline}
+.axisList b{flex:none;width:40px;color:#7d858c;font-weight:600;font-size:10.5px;letter-spacing:.04em}
+.ghost-btn{margin-top:auto;align-self:flex-start;height:30px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.04);color:#dfe4e8;font-size:12px;display:inline-flex;align-items:center;gap:6px;transition:background .15s}
+.ghost-btn:hover{background:rgba(255,255,255,.11)}
+.ghost-btn .ic{width:13px;height:13px}
+.cubeStage{flex:1;min-width:0;min-height:0;position:relative;z-index:1;cursor:grab;touch-action:none;display:flex}
+.cubeStage:active{cursor:grabbing}
+#cubeSvg{width:100%;height:100%;display:block;user-select:none}
+.cubeSide{width:150px;flex:none;display:flex;flex-direction:column;justify-content:center;gap:8px;position:relative;z-index:1}
+.leg{display:flex;align-items:center;gap:8px;font-size:12px;color:#cfd5da;white-space:nowrap}
+.leg i{width:8px;height:8px;border-radius:50%;flex:none}
+.leg small{margin-left:auto;color:#7d858c;font-size:11px;font-variant-numeric:tabular-nums}
+#cubeInfo{margin-top:6px;font-size:11.5px;color:#9aa2a9;line-height:1.55}
+
+/* ===== todo ===== */
+.todoCard{flex:1;min-height:0;background:var(--soft);border-radius:22px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.todoList{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px;padding-right:2px}
+.todo{flex:none}
+.todo label{display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:11px 14px;cursor:pointer;box-shadow:0 0 0 1px rgba(16,20,24,.04);transition:background .15s}
+.todo input{position:absolute;opacity:0;pointer-events:none;width:0;height:0}
+.todo .box{width:20px;height:20px;border-radius:7px;background:var(--soft);box-shadow:inset 0 0 0 1.5px #cfd4d9;display:grid;place-items:center;flex:none;transition:.15s}
+.todo .box .ic{width:12px;height:12px;color:#fff;stroke-width:2.6;opacity:0}
+.todo.is-done .box{background:var(--ink);box-shadow:none}
+.todo.is-done .box .ic{opacity:1}
+.todo-tx{flex:1;min-width:0}
+.todo-tx b{display:block;font-size:13px;font-weight:600;line-height:1.35}
+.todo-tx small{display:block;font-size:11px;color:var(--muted);line-height:1.35;margin-top:1px}
+.todo.is-done .todo-tx b{text-decoration:line-through;color:#939aa1}
+.todo.is-done .av{opacity:.5}
+.todo.is-pulse label{animation:pulseBg 1.1s ease 2}
+@keyframes pulseBg{50%{background:#f0faf6;box-shadow:0 0 0 2px var(--mint-2)}}
+.todoForm{display:flex;align-items:center;gap:6px;background:#fff;border-radius:999px;padding:4px 4px 4px 14px;box-shadow:0 0 0 1px rgba(16,20,24,.05);flex:none}
+.todoForm input{flex:1;border:0;outline:0;background:transparent;font-size:12.5px;min-width:0;padding:6px 0}
+.todoForm button{width:32px;height:32px;border-radius:50%;border:0;background:var(--ink);color:#fff;display:grid;place-items:center;flex:none;transition:background .15s}
+.todoForm button:hover{background:#2b2f33}
+.todoForm button .ic{width:14px;height:14px}
+
+/* ===== bottom cards ===== */
+.bottom{display:grid;grid-template-columns:1.05fr 1fr .92fr;gap:10px;height:clamp(172px,21vh,192px);flex:none;min-width:0}
+.card{background:var(--soft);border-radius:20px;padding:12px 14px;min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.cardHead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex:none}
+.cardHead h3{font-size:14px;font-weight:600;letter-spacing:-.005em}
+.cardHead small{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shareBody{flex:1;min-height:0;display:flex;gap:6px;align-items:stretch;padding-top:6px}
+.shareCol{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;border:0;background:transparent;border-radius:12px;padding:4px 2px;transition:background .15s}
+.shareCol:hover{background:#eceff1}
+.shareCol.is-on{background:#fff;box-shadow:0 1px 2px rgba(16,20,24,.06), 0 0 0 1px rgba(16,20,24,.04)}
+.sharePct{font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2;flex:none}
+.shareTrack{flex:1;min-height:20px;width:22px;border-radius:999px;background:#e6e9ec;display:flex;align-items:flex-end;overflow:hidden}
+.shareFill{width:100%;border-radius:999px;display:block;transition:height .35s}
+.shareWho{display:flex;align-items:center;gap:4px;font-size:10.5px;color:var(--muted);white-space:nowrap;flex:none}
+.shareWho .av{width:18px;height:18px;font-size:8.5px;border-width:1.5px}
+.protectCard{background:transparent;padding:0;gap:5px}
+.ptA{flex:1;background:var(--mint);border-radius:18px;padding:9px 13px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;min-height:0}
+.ptB{flex:1.05;background:var(--ink);color:#eef1f3;border-radius:18px;padding:9px 13px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;min-height:0}
+.pRow{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;font-weight:600;position:relative;z-index:1}
+.ptA .pRow{color:#2a5c52}
+.ptB .pRow{color:#9aa2a9;font-weight:500}
+.pStat{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:999px;font-size:10.5px;font-weight:600;background:rgba(255,255,255,.55);color:#234f46;flex:none;white-space:nowrap}
+.pStat.dark{background:rgba(255,255,255,.1);color:#dfe4e8}
+.pBig{display:flex;align-items:baseline;gap:6px;position:relative;z-index:1}
+.pBig b{font-size:24px;font-weight:600;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums}
+.ptA .pBig b{color:#173a33}
+.ptA .pBig span{font-size:10.5px;color:rgba(23,58,51,.62)}
+.ptB .pBig b{color:#f4f6f7}
+.ptB .pBig span{font-size:10.5px;color:#8b939a}
+.miniChart{position:absolute;right:10px;bottom:8px;width:90px;height:36px;z-index:0}
+.areaChart{position:absolute;right:0;bottom:0;width:64%;height:66%;opacity:.55;z-index:0}
+.nextCard{background:var(--soft);gap:8px}
+.nextInner{flex:1;min-height:0;background:#fff;border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;box-shadow:0 0 0 1px rgba(16,20,24,.04)}
+.nextTop{display:flex;align-items:center;gap:10px;min-height:0}
+.orb{width:44px;height:44px;border-radius:50%;position:relative;flex:none;overflow:hidden;background:conic-gradient(from 220deg,#d5c6f3,#b7dcd2,#f4dde6,#c4b1e9,#d5c6f3)}
+.orb::before{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 32% 28%, rgba(255,255,255,.95) 0 10%, transparent 46%),radial-gradient(circle at 70% 74%, rgba(58,60,130,.5), transparent 56%),radial-gradient(circle at 42% 86%, rgba(47,111,99,.45), transparent 50%);filter:blur(1px)}
+.orb::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset -5px -7px 12px rgba(30,40,70,.22), inset 4px 4px 8px rgba(255,255,255,.55)}
+.nextTop b{font-size:12.5px;font-weight:600;line-height:1.4;display:block}
+.nextTop small{display:block;font-size:11px;color:var(--muted);margin-top:1px}
+.nextBtn{margin-top:auto;height:32px;border-radius:999px;border:0;background:var(--ink);color:#fff;font-size:12px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 12px;transition:background .15s;flex:none}
+.nextBtn:hover{background:#2b2f33}
+.nextBtn .ic{width:13px;height:13px}
+
+/* ===== side ===== */
+.side{display:flex;flex-direction:column;gap:10px;padding:5px 1px 4px 12px;min-height:0;min-width:0}
+.side-card{background:#fff;border-radius:22px;padding:12px;box-shadow:0 0 0 1px rgba(16,20,24,.03), 0 14px 30px -28px rgba(16,20,24,.35);min-width:0}
+.profileCard{display:flex;flex-direction:column;gap:8px;flex:none}
+.slot{position:relative;flex:none;height:100px;border-radius:18px;background:#f7f8f9;border:1.5px dashed #cfd4d9;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;transition:background .15s,border-color .15s;padding:6px}
+.slot:hover{background:#fdfefe;border-color:#aeb5bb}
+.slot svg.person{width:62px;height:50px;fill:#eef0f2;stroke:#c7cdd3;stroke-width:1.6}
+.slot .cam{position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:50%;background:#fff;display:grid;place-items:center;color:#5c6369;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.slot .cam .ic{width:14px;height:14px}
+.slotSampling{display:none;flex-direction:column;align-items:center;gap:6px}
+.bars{display:flex;align-items:center;gap:3px;height:22px}
+.bars i{width:3.5px;border-radius:3px;background:var(--mint-3);animation:bars 0.9s ease-in-out infinite}
+.bars i:nth-child(2){animation-delay:.1s}
+.bars i:nth-child(3){animation-delay:.2s}
+.bars i:nth-child(4){animation-delay:.3s}
+.bars i:nth-child(5){animation-delay:.15s}
+.bars i:nth-child(6){animation-delay:.05s}
+.bars i:nth-child(7){animation-delay:.25s}
+@keyframes bars{0%,100%{height:6px}50%{height:20px}}
+.slotSampling span{font-size:11px;color:var(--mint-ink);font-weight:600}
+.slot.is-sampling{border-style:solid;border-color:var(--mint-2);background:#fff}
+.slot.is-sampling .slotIdle{display:none}
+.slot.is-sampling .slotSampling{display:flex}
+.slot.is-bound{border-style:solid;border-color:var(--mint-2);background:#f6fbf9}
+.profileMeta{text-align:center;line-height:1.3}
+.profileMeta b{display:block;font-size:12.5px;font-weight:600}
+.profileMeta small{display:block;font-size:11px;color:var(--muted);margin-top:1px}
+.profileRow{display:flex;align-items:center;gap:8px;margin-top:1px;min-width:0}
+.avStack{display:flex;flex:none}
+.avStack .av + .av{margin-left:-7px}
+.profileRowTxt{font-size:11.5px;color:var(--muted);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.insightCard{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:2px;padding:12px 10px 8px 12px}
+.insightCard header{display:flex;align-items:center;gap:6px;padding:0 2px 4px;flex:none}
+.insightCard h3{font-size:14px;font-weight:600}
+.count{font-size:11px;color:var(--muted);font-weight:600;background:var(--soft);border-radius:999px;padding:1px 8px}
+.insights{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:1px;padding-right:2px}
+.insightBtn{width:100%;display:flex;align-items:center;gap:9px;background:transparent;border:0;border-radius:12px;padding:6px 6px;transition:background .15s}
+.insightBtn:hover{background:var(--soft)}
+.insight.is-open .insightBtn{background:var(--soft)}
+.in-dot{width:9px;height:9px;border-radius:50%;flex:none;display:block}
+.dot-black{background:var(--ink)}
+.dot-mint{background:var(--mint-3)}
+.dot-lilac{background:var(--lilac-2)}
+.dot-pink{background:var(--pink-2)}
+.dot-gray{background:#c8cfd5}
+.in-tx{flex:1;min-width:0}
+.in-tx b{display:block;font-size:12.5px;font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.in-tx small{display:block;font-size:10.5px;color:var(--muted);margin-top:1px}
+.in-chev{color:#a9b0b6;flex:none;transition:transform .2s}
+.in-chev .ic{width:14px;height:14px}
+.insight.is-open .in-chev{transform:rotate(90deg)}
+.in-detail{display:grid;grid-template-rows:0fr;transition:grid-template-rows .25s ease}
+.in-detail-in{overflow:hidden;font-size:11.5px;line-height:1.55;color:#5e656c;padding:0 8px 0 24px}
+.in-detail-in p{padding-bottom:8px;padding-top:2px}
+.insight.is-open .in-detail{grid-template-rows:1fr}
+.side-black{margin-top:auto;flex:none;background:#101214;color:#eef1f3;border-radius:22px;padding:13px 14px 12px;display:flex;flex-direction:column;gap:8px;position:relative;overflow:hidden;box-shadow:0 18px 30px -22px rgba(16,20,24,.6)}
+.side-black::before{content:"";position:absolute;right:-30px;top:-40px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle, rgba(143,195,182,.22), transparent 65%);pointer-events:none}
+.sbTop{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#9aa2a9;position:relative}
+.sbTag{display:inline-flex;height:20px;align-items:center;padding:0 8px;border-radius:999px;background:rgba(255,255,255,.08);font-size:10.5px;color:#d5dbe0}
+.sbNum{display:flex;align-items:baseline;gap:4px;position:relative}
+.sbNum b{font-size:40px;font-weight:600;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.sbNum span{font-size:13px;color:#8b939a;font-weight:500}
+.sbBar{height:6px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden;position:relative;flex:none}
+.sbBar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#b3d9cf,#e7def8);width:85%}
+.sbNote{font-size:11px;color:#9aa2a9;line-height:1.5;position:relative}
+.sbNote b{color:#dfe4e8;font-weight:600}
+.sbBtn{height:34px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#f1f4f6;font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;width:100%;transition:background .15s;position:relative;flex:none}
+.sbBtn:hover{background:rgba(255,255,255,.13)}
+.sbBtn .ic{width:14px;height:14px}
+
+/* ===== modal / toast ===== */
+.modal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px}
+.modal[hidden]{display:none}
+.modalScrim{position:absolute;inset:0;background:rgba(16,20,24,.42);backdrop-filter:blur(3px);animation:fadeIn .2s ease}
+@keyframes fadeIn{from{opacity:0}}
+.modalCard{position:relative;width:min(480px,100%);background:#fff;border-radius:26px;padding:20px 22px;display:flex;flex-direction:column;gap:14px;box-shadow:0 30px 80px -30px rgba(16,20,24,.55);animation:popIn .26s cubic-bezier(.2,.9,.3,1.08)}
+@keyframes popIn{from{opacity:0;transform:translateY(10px) scale(.97)}}
+.modalCard header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.modalCard header small{font-size:11px;font-weight:600;letter-spacing:.08em;color:var(--muted);display:block}
+.modalCard h3{font-size:23px;font-weight:700;letter-spacing:-.02em;line-height:1.2;margin-top:3px}
+.scores{display:flex;flex-direction:column;gap:9px}
+.scoreRow{display:grid;grid-template-columns:86px 1fr 30px;align-items:center;gap:10px;font-size:12.5px}
+.scoreRow span:first-child{color:#555c63}
+.scoreRow i{height:7px;border-radius:999px;background:var(--soft-2);position:relative;overflow:hidden;display:block}
+.scoreRow i b{position:absolute;inset:0 auto 0 0;border-radius:999px;background:var(--ink)}
+.scoreRow:nth-child(2) i b{background:#7fb8aa}
+.scoreRow:nth-child(3) i b{background:#a58fd6}
+.scoreRow:nth-child(4) i b{background:#e0a4bc}
+.scoreRow em{font-style:normal;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.modalNote{font-size:12.5px;line-height:1.65;color:#4c535a;background:var(--soft);border-radius:14px;padding:10px 12px}
+.modalNote b{font-weight:600;color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);background:var(--ink);color:#fff;font-size:12.5px;font-weight:500;padding:9px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:60;box-shadow:0 12px 30px -12px rgba(0,0,0,.5);max-width:82vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toast.is-on{opacity:1;transform:translate(-50%,0)}
+
+/* ===== responsive ===== */
+@media (max-width:1180px){
+  .stage{height:auto;min-height:100vh}
+  .app{height:auto;grid-template-columns:54px minmax(0,1fr);grid-template-rows:auto auto}
+  .main{min-height:640px}
+  .side{grid-column:1/-1;display:grid;grid-template-columns:1.1fr 1.2fr 1fr;gap:10px;padding:10px 2px 4px;align-items:start}
+  .insightCard{min-height:200px}
+  .side-black{margin-top:0}
+}
+@media (max-width:900px){
+  .stage{padding:6px}
+  .app{grid-template-columns:minmax(0,1fr);border-radius:28px}
+  .rail{display:none}
+  .metrics{display:none}
+  .topbar{flex-wrap:wrap}
+  .search{width:100%;order:2}
+  .top-actions{order:1;width:100%}
+  .tabs{overflow-x:auto;padding-bottom:2px}
+  .main{padding:12px;border-radius:24px;min-height:0}
+  .hero{min-height:420px}
+  .stratGrid{grid-template-columns:1fr}
+  .bottom{grid-template-columns:1fr;height:auto}
+  .card{min-height:176px}
+  .side{grid-template-columns:1fr}
+  .mapGroups{max-width:none}
+  .cubeIntro{width:150px}
+  .hero{min-height:470px}
+  .liveCard{padding:12px 12px}
+  .liveHead{flex-direction:column;gap:6px}
+  .liveTools{justify-content:flex-start}
+  .chart{gap:3px}
+  .col{padding:4px 1px 4px;border-radius:8px}
+  .blk{border-radius:4px}
+  .liveFoot{flex-direction:column}
+  .glass-card b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .chart .col:nth-child(6n+4) .tick{visibility:hidden}
+}
+</style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col select-none">
+<body>
 
-  <!-- Windows 11 Desktop Titlebar -->
-  <header class="h-11 bg-slate-900/95 border-b border-slate-800 px-3 flex items-center justify-between gap-2 shrink-0 z-30">
-    <div class="flex items-center gap-2.5 min-w-0">
-      <div class="w-6 h-6 rounded-md bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-sm shrink-0">
-        <i data-lucide="radar" class="w-3.5 h-3.5 text-white"></i>
-      </div>
-      <span class="text-xs font-semibold tracking-wide text-slate-100 truncate">会议决策驾驶舱</span>
-      <span class="hidden sm:inline text-slate-600">|</span>
-      <span id="meetingTitleDisplay" class="hidden sm:inline text-xs text-slate-400 truncate max-w-[200px] lg:max-w-xs">Q3 ERP 重构项目商务与技术终审会</span>
+<!-- icon sprite -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20.2 20.2l-3.6-3.6"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7.5-2.5 7.5h17S18 15 18 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18v3"/></symbol>
+  <symbol id="i-mic-off" viewBox="0 0 24 24"><path d="M9 9v2a3 3 0 0 0 5.2 2M15 11V6a3 3 0 0 0-5.5-1.7"/><path d="M5.5 11.5a6.5 6.5 0 0 0 10.4 5.2M18.5 11.5c0 1-.2 2-.6 2.8"/><path d="M12 18v3M4 4l16 16"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.4v13.2L19 12 8 5.4z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="7" y="5" width="3.6" height="14" rx="1.3"/><rect x="13.4" y="5" width="3.6" height="14" rx="1.3"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-wave" viewBox="0 0 24 24"><path d="M4 10.5v3M8 7.5v9M12 4.5v15M16 8v8M20 10.5v3"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 2.8v5.7c0 4.4-2.8 7.4-7 9.1-4.2-1.7-7-4.7-7-9.1V5.8L12 3z"/><path d="M9 11.8l2.1 2.1 3.9-4"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5.5" y="10.8" width="13" height="9" rx="2.6"/><path d="M8.5 10.8V8a3.5 3.5 0 0 1 7 0v2.8"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2.6"/><path d="M5 15V7.4A2.4 2.4 0 0 1 7.4 5H15"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.6l4.4 4.4L19 7.4"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></symbol>
+  <symbol id="i-arrow-ur" viewBox="0 0 24 24"><path d="M7 17L17 7M9.5 7H17v7.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5h3.2L8.6 6.5h6.8l1.4 2H20V19H4z"/><circle cx="12" cy="13.5" r="3"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M3.5 11.2L20 4.5l-5.4 15-3.4-6-7.7-2.3z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5V8H16"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.2L12 4.5l8 6.7"/><path d="M6 9.8V19.5h12V9.8"/></symbol>
+  <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h3.5l2.5-7 4 14 2.5-7H21"/></symbol>
+  <symbol id="i-nodes" viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.4"/><circle cx="18" cy="6" r="2.4"/><circle cx="9" cy="18" r="2.4"/><path d="M8.1 8.3l7.8-1.6M7.6 9.2l1.2 6.5M16.7 7.9l-5.9 8.1"/></symbol>
+  <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 3.2l8 4.4v8.8l-8 4.4-8-4.4V7.6l8-4.4z"/><path d="M12 12l8-4.4M12 12v8.8M12 12L4 7.6"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.2" r="3"/><path d="M3.2 19.5c.4-3 2.8-5 5.8-5s5.4 2 5.8 5"/><path d="M15.6 5.6a3 3 0 0 1 0 5.4M17.2 14.8c1.9.6 3.2 2.4 3.5 4.7"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7.5h9M17 7.5h3M4 16.5h3M11 16.5h9"/><circle cx="15" cy="7.5" r="2"/><circle cx="9" cy="16.5" r="2"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="3.4"/><path d="M12 1.8v3M12 19.2v3M1.8 12h3M19.2 12h3"/></symbol>
+</svg>
 
-      <!-- Live Recording Status Pill -->
-      <button id="btnToggleRec" class="ml-1 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-300 hover:bg-rose-500/25 transition text-[11px] font-medium shrink-0" title="点击暂停或恢复双轨内录">
-        <span id="recIndicator" class="w-2 h-2 rounded-full bg-rose-500 rec-dot"></span>
-        <span id="recLabel">双轨内录中</span>
-        <span id="recTimer" class="font-mono text-[10px] text-rose-200/90 ml-0.5">00:14:28</span>
-      </button>
+<div class="stage">
+  <div class="app">
 
-      <!-- Privacy Shield Toggle -->
-      <button id="btnPrivacy" class="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/25 transition text-[11px] font-medium shrink-0" title="Windows WDA_EXCLUDEFROMCAPTURE 防共享屏幕捕获">
-        <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
-        <span id="privacyLabel">防录屏保护已开启</span>
-      </button>
-    </div>
-
-    <!-- Right Titlebar Actions -->
-    <div class="flex items-center gap-1.5 shrink-0">
-      <button id="btnStrategyModal" class="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 transition">
-        <i data-lucide="target" class="w-3.5 h-3.5 text-blue-400"></i>
-        <span class="hidden lg:inline">我方战略锚点</span>
-      </button>
-      <button id="btnOpenXFiles" class="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/40 text-xs text-indigo-200 font-medium transition">
-        <i data-lucide="fingerprint" class="w-3.5 h-3.5 text-indigo-300"></i>
-        <span>人物 X 档案</span>
-        <span id="xfilePendingBadge" class="px-1.5 py-0.2 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">2</span>
-      </button>
-      <button id="btnBossKey" class="hidden sm:flex items-center justify-center w-7 h-7 rounded-md hover:bg-slate-800 text-slate-400 hover:text-slate-200 transition" title="老板键：快速遮蔽敏感决策面板 (Ctrl+Shift+H)">
-        <i data-lucide="eye-off" class="w-3.5 h-3.5"></i>
-      </button>
-      <!-- Simulated Windows Window Controls -->
-      <div class="hidden md:flex items-center ml-1 pl-2 border-l border-slate-800 gap-0.5 text-slate-400">
-        <button id="btnMinSim" class="w-7 h-7 rounded hover:bg-slate-800 flex items-center justify-center transition" title="切换轻量浮窗提示模式">
-          <i data-lucide="minus" class="w-3.5 h-3.5"></i>
-        </button>
-        <button id="btnMaxSim" class="w-7 h-7 rounded hover:bg-slate-800 flex items-center justify-center transition" title="适配当前窗口">
-          <i data-lucide="square" class="w-3 h-3"></i>
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <!-- Boss Key Privacy Overlay (Hidden by default) -->
-  <div id="bossKeyOverlay" class="hidden fixed inset-0 top-11 z-50 bg-slate-950/98 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center">
-    <div class="w-12 h-12 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center mb-4">
-      <i data-lucide="eye-off" class="w-6 h-6 text-slate-400"></i>
-    </div>
-    <h2 class="text-lg font-semibold text-slate-200 mb-1">隐私隐身模式已激活</h2>
-    <p class="text-xs text-slate-400 max-w-sm mb-5">后台仍在持续进行 WASAPI 双轨内录与声纹转写，所有敏感策略与人物档案已隐藏。</p>
-    <button id="btnExitBossKey" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-medium text-white transition">
-      恢复驾驶舱视图 (Ctrl + Shift + H)
-    </button>
-  </div>
-
-  <!-- Main Workspace Container -->
-  <main class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
-
-    <!-- LEFT VERTICAL RAIL: Real-time Subtitles & Voiceprint Diarization -->
-    <aside class="w-full lg:w-[320px] xl:w-[360px] shrink-0 bg-slate-900/60 border-b lg:border-b-0 lg:border-r border-slate-800 flex flex-col max-h-[42vh] lg:max-h-none lg:h-[calc(100vh-2.75rem)]">
-      <!-- Rail Header -->
-      <div class="p-3 border-b border-slate-800/90 space-y-2 shrink-0">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-2">
-            <i data-lucide="captions" class="w-4 h-4 text-blue-400"></i>
-            <h2 class="text-xs font-semibold text-slate-100">实时字幕与声纹识别</h2>
-          </div>
-          <button id="btnSimulateSpeech" class="flex items-center gap-1 px-2 py-1 rounded bg-blue-500/15 hover:bg-blue-500/25 border border-blue-500/30 text-[11px] text-blue-300 transition" title="模拟注入下一句实时会议发言">
-            <i data-lucide="play" class="w-3 h-3"></i>
-            <span>模拟下一句发言</span>
-          </button>
-        </div>
-
-        <!-- Filter & Search -->
-        <div class="flex items-center gap-1.5">
-          <div class="relative flex-1">
-            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
-            <input id="transcriptSearch" type="text" placeholder="搜索原话或说话人..." class="w-full bg-slate-950/80 border border-slate-800 rounded-md pl-8 pr-2.5 py-1 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-blue-500/60" />
-          </div>
-          <select id="transcriptFilter" class="bg-slate-950/80 border border-slate-800 rounded-md px-2 py-1 text-xs text-slate-300 focus:outline-none focus:border-blue-500/60">
-            <option value="all">全部发言</option>
-            <option value="me">仅看我方</option>
-            <option value="flaw">漏洞原话</option>
-            <option value="unbound">待绑定声纹</option>
-          </select>
-        </div>
-      </div>
-
-      <!-- Transcript Stream -->
-      <div id="transcriptList" class="flex-1 overflow-y-auto p-3 space-y-2.5 relative select-text">
-        <!-- Populated by JS -->
-      </div>
-
-      <!-- Interim Streaming Bubble & Jump to Latest -->
-      <div class="p-2.5 border-t border-slate-800/90 bg-slate-900/90 shrink-0 space-y-2">
-        <div id="interimBox" class="rounded-lg border border-dashed border-slate-700 bg-slate-950/60 px-3 py-2">
-          <div class="flex items-center justify-between text-[10px] text-slate-400 mb-1">
-            <span class="flex items-center gap-1.5">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-              <span id="interimSpeaker">张明远 · 声纹实时匹配中 (94%)</span>
-            </span>
-            <span class="font-mono text-slate-500">草稿态 · 自动断句</span>
-          </div>
-          <p id="interimText" class="text-xs text-slate-400 italic leading-relaxed">
-            关于三期的数据迁移工作量，我们这边希望还是能打包进首期预算里...
-          </p>
-        </div>
+    <!-- ===== rail ===== -->
+    <aside class="rail" aria-label="功能导航">
+      <button class="rail-logo" type="button" aria-label="会议决策驾驶舱"><svg class="ic"><use href="#i-mic"/></svg></button>
+      <button class="rail-btn is-active" data-go="live" type="button" aria-label="实时流" title="实时流"><svg class="ic"><use href="#i-home"/></svg></button>
+      <button class="rail-btn" data-go="strategy" type="button" aria-label="讲解策略" title="讲解策略"><svg class="ic"><use href="#i-activity"/></svg></button>
+      <button class="rail-btn" data-go="map" type="button" aria-label="共识脑图" title="共识脑图"><svg class="ic"><use href="#i-nodes"/></svg></button>
+      <button class="rail-btn" data-go="cube" type="button" aria-label="观点人立方" title="观点人立方"><svg class="ic"><use href="#i-cube"/></svg></button>
+      <button class="rail-btn" data-go="todo" type="button" aria-label="待办" title="待办"><svg class="ic"><use href="#i-users"/></svg></button>
+      <button class="rail-btn" id="railSettings" type="button" aria-label="设置" title="设置"><svg class="ic"><use href="#i-sliders"/></svg></button>
+      <div class="rail-foot">
+        <button class="rail-mic" id="railMic" type="button" aria-label="麦克风开关" title="麦克风"><svg class="ic"><use href="#i-mic"/></svg></button>
+        <span class="av av-us">林</span>
       </div>
     </aside>
 
-    <!-- RIGHT WORKSPACE PANEL -->
-    <section class="flex-1 flex flex-col min-w-0 lg:h-[calc(100vh-2.75rem)] overflow-y-auto lg:overflow-hidden bg-slate-950">
+    <!-- ===== main ===== -->
+    <div class="main">
 
-      <!-- ROW 1: Control Strip (Frequency + Trigger + Snapshot) -->
-      <div class="px-4 py-2.5 border-b border-slate-800/90 bg-slate-900/40 flex flex-wrap items-center justify-between gap-3 shrink-0">
-        <div class="flex flex-wrap items-center gap-3">
-          <!-- Frequency Selector -->
-          <div class="flex items-center gap-2">
-            <span class="text-[11px] font-medium text-slate-400 flex items-center gap-1">
-              <i data-lucide="clock" class="w-3.5 h-3.5 text-slate-500"></i>
-              总结频率
-            </span>
-            <div id="freqGroup" class="inline-flex rounded-lg bg-slate-900 border border-slate-800 p-0.5 text-[11px]">
-              <button data-freq="60" class="freq-btn px-2.5 py-1 rounded-md text-slate-400 hover:text-slate-200 transition">1分</button>
-              <button data-freq="180" class="freq-btn px-2.5 py-1 rounded-md bg-blue-600 text-white font-medium shadow-sm transition">3分</button>
-              <button data-freq="300" class="freq-btn px-2.5 py-1 rounded-md text-slate-400 hover:text-slate-200 transition">5分</button>
-              <button data-freq="0" class="freq-btn px-2.5 py-1 rounded-md text-slate-400 hover:text-slate-200 transition">仅手动</button>
-            </div>
-            <span id="countdownBadge" class="text-[11px] font-mono text-slate-400 bg-slate-900/80 border border-slate-800 px-2 py-1 rounded-md">
-              下次刷新 <span id="countdownVal" class="text-blue-400">02:45</span>
-            </span>
-          </div>
-
-          <!-- Snapshot Pills -->
-          <div class="hidden xl:flex items-center gap-1.5 pl-2 border-l border-slate-800">
-            <span class="text-[11px] text-slate-500">版本快照:</span>
-            <div id="snapshotList" class="flex items-center gap-1">
-              <!-- Populated by JS -->
-            </div>
-          </div>
+      <header class="topbar">
+        <label class="search">
+          <svg class="ic"><use href="#i-search"/></svg>
+          <input id="searchInput" type="text" placeholder="搜索观点、发言人、待办…" aria-label="搜索观点、发言人、待办" autocomplete="off">
+          <kbd>⌘K</kbd>
+        </label>
+        <div class="top-actions">
+          <span class="pill pill-rec" id="pillRec"><i class="rec-dot"></i><span id="liveState">实时记录中</span> · <b id="clock">00:42:31</b></span>
+          <button class="pill pill-support" id="supportBtn" type="button">在线支持</button>
+          <button class="icon-btn" id="bellBtn" type="button" aria-label="通知"><svg class="ic"><use href="#i-bell"/></svg></button>
+          <div class="me"><span class="av av-us">林</span><div><b>林知远</b><small>我方主讲</small></div></div>
         </div>
+      </header>
 
-        <!-- Trigger Summary Button -->
-        <div class="flex items-center gap-2">
-          <button id="btnTriggerSummary" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 active:scale-[0.98] text-xs font-semibold text-white shadow-md shadow-blue-900/30 transition">
-            <i id="triggerIcon" data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-            <span id="triggerText">立即触发总结</span>
-            <span class="hidden sm:inline text-[10px] text-blue-200/80 font-mono ml-0.5">Ctrl+↵</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- ROW 2: Tactical Decision Core (Our Stance/Strategy vs Opponent Loopholes) -->
-      <div class="p-3.5 pb-2 grid grid-cols-1 xl:grid-cols-2 gap-3 shrink-0">
-
-        <!-- OUR STANCE & STRATEGY CARD -->
-        <div class="rounded-xl bg-gradient-to-br from-blue-950/50 via-slate-900/90 to-slate-900/90 border border-blue-500/30 p-3.5 flex flex-col gap-2.5 shadow-sm">
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-blue-400"></span>
-              <h3 class="text-xs font-semibold text-blue-100 tracking-wide">我方观点与实时讲解策略</h3>
-            </div>
-            <span id="ourGoalPill" class="text-[10px] px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-200 border border-blue-400/30 truncate max-w-[200px]">
-              底线：首期预算不低于 180 万
-            </span>
-          </div>
-
-          <div id="ourStrategyList" class="space-y-2">
-            <!-- Populated by JS -->
-          </div>
-        </div>
-
-        <!-- OPPONENT LOOPHOLES ALERT CARD -->
-        <div class="rounded-xl bg-gradient-to-br from-rose-950/40 via-slate-900/90 to-slate-900/90 border border-rose-500/30 p-3.5 flex flex-col gap-2.5 shadow-sm">
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <i data-lucide="alert-triangle" class="w-3.5 h-3.5 text-rose-400"></i>
-              <h3 class="text-xs font-semibold text-rose-100 tracking-wide">对方讲解漏洞与逻辑预警</h3>
-            </div>
-            <span id="flawCountPill" class="text-[10px] px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-200 border border-rose-400/30 font-medium">
-              发现 2 处高优漏洞
-            </span>
-          </div>
-
-          <div id="loopholeList" class="space-y-2">
-            <!-- Populated by JS -->
-          </div>
-        </div>
-      </div>
-
-      <!-- ROW 3: Bottom Interactive Canvas (Mind Map Whiteboard / Viewpoint Cards / 3D Stance Cube) -->
-      <div class="flex-1 min-h-[340px] p-3.5 pt-1.5 flex flex-col overflow-hidden">
-        <div class="flex-1 rounded-xl bg-slate-900/75 border border-slate-800 flex flex-col overflow-hidden">
-          <!-- Workspace View Tabs -->
-          <div class="px-3.5 py-2 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-900/90 shrink-0">
-            <div id="canvasTabs" class="flex items-center gap-1 bg-slate-950/80 p-0.5 rounded-lg border border-slate-800 text-xs">
-              <button data-view="split" class="view-tab px-2.5 py-1 rounded-md bg-slate-800 text-slate-100 font-medium transition flex items-center gap-1.5">
-                <i data-lucide="columns-2" class="w-3.5 h-3.5 text-blue-400"></i>
-                <span>白板 + 人立方</span>
-              </button>
-              <button data-view="whiteboard" class="view-tab px-2.5 py-1 rounded-md text-slate-400 hover:text-slate-200 transition flex items-center gap-1.5">
-                <i data-lucide="network" class="w-3.5 h-3.5"></i>
-                <span>思维导图白板</span>
-              </button>
-              <button data-view="cards" class="view-tab px-2.5 py-1 rounded-md text-slate-400 hover:text-slate-200 transition flex items-center gap-1.5">
-                <i data-lucide="users" class="w-3.5 h-3.5"></i>
-                <span>观点卡片流</span>
-              </button>
-              <button data-view="cube" class="view-tab px-2.5 py-1 rounded-md text-slate-400 hover:text-slate-200 transition flex items-center gap-1.5">
-                <i data-lucide="box" class="w-3.5 h-3.5"></i>
-                <span>观点人立方图</span>
-              </button>
-            </div>
-
-            <!-- Contextual Right Actions for Active View -->
-            <div class="flex items-center gap-2 text-[11px]">
-              <button id="btnAddMindNode" class="flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">
-                <i data-lucide="plus" class="w-3 h-3 text-emerald-400"></i>
-                <span>新增待办节点</span>
-              </button>
-              <button id="btnExportMemo" class="flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 transition">
-                <i data-lucide="download" class="w-3 h-3"></i>
-                <span class="hidden sm:inline">导出纪要</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Dynamic View Content Area -->
-          <div id="workspaceBody" class="flex-1 flex flex-col xl:flex-row min-h-0 overflow-hidden">
-
-            <!-- VIEW A: Mind Map Whiteboard -->
-            <div id="panelWhiteboard" class="flex-1 min-w-0 p-3 overflow-auto relative bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:18px_18px]">
-              <div class="flex items-center justify-between mb-3">
-                <div class="flex items-center gap-2">
-                  <span class="text-xs font-semibold text-slate-200">实时思维导图白板</span>
-                  <span class="text-[10px] text-slate-400 bg-slate-900/90 border border-slate-800 px-2 py-0.5 rounded-full">双击节点可手动修改并锁定防覆盖</span>
-                </div>
-              </div>
-              <div id="mindmapContainer" class="min-w-[520px]">
-                <!-- Populated by JS -->
-              </div>
-            </div>
-
-            <!-- VIEW B: Viewpoint Cards Stream -->
-            <div id="panelCards" class="hidden flex-1 min-w-0 p-4 overflow-y-auto">
-              <div id="viewpointCardsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <!-- Populated by JS -->
-              </div>
-            </div>
-
-            <!-- VIEW C: 3D Viewpoint Cube -->
-            <div id="panelCube" class="w-full xl:w-[370px] shrink-0 border-t xl:border-t-0 xl:border-l border-slate-800 bg-slate-950/60 flex flex-col">
-              <div class="px-3.5 py-2 border-b border-slate-800/80 flex items-center justify-between gap-2 shrink-0">
-                <div class="flex items-center gap-1.5">
-                  <i data-lucide="box" class="w-3.5 h-3.5 text-indigo-400"></i>
-                  <span class="text-xs font-semibold text-slate-200">观点人立方图</span>
-                </div>
-                <div class="flex items-center gap-1">
-                  <button data-preset="iso" class="cube-preset px-1.5 py-0.5 rounded text-[10px] bg-indigo-600 text-white">3D</button>
-                  <button data-preset="xy" class="cube-preset px-1.5 py-0.5 rounded text-[10px] bg-slate-800 text-slate-400 hover:text-slate-200">立场×权重</button>
-                  <button data-preset="xz" class="cube-preset px-1.5 py-0.5 rounded text-[10px] bg-slate-800 text-slate-400 hover:text-slate-200">立场×紧迫</button>
-                </div>
-              </div>
-
-              <div class="relative flex-1 min-h-[220px] flex items-center justify-center">
-                <canvas id="cubeCanvas" class="cube-canvas w-full h-full"></canvas>
-                <!-- Cube Hover Tooltip -->
-                <div id="cubeTooltip" class="hidden pointer-events-none absolute z-20 px-2.5 py-2 rounded-lg bg-slate-900/95 border border-slate-700 shadow-xl text-[11px] max-w-[200px]"></div>
-                <!-- Drag Hint & Trail Toggle -->
-                <div class="absolute bottom-2 left-3 right-3 flex items-center justify-between text-[10px] text-slate-500 pointer-events-none">
-                  <span>拖拽旋转 · 点击圆点看档案</span>
-                  <label class="pointer-events-auto flex items-center gap-1 text-slate-400 cursor-pointer">
-                    <input id="toggleTrails" type="checkbox" checked class="accent-indigo-500 rounded" />
-                    <span>立场轨迹</span>
-                  </label>
-                </div>
-              </div>
-
-              <!-- Compact Axis Legend -->
-              <div class="px-3 py-1.5 border-t border-slate-800/80 bg-slate-900/40 flex items-center justify-between text-[10px] text-slate-400 shrink-0">
-                <span>X: 反对↔支持</span>
-                <span>Y: 决策权重</span>
-                <span>Z: 紧迫度</span>
-              </div>
-            </div>
-
-          </div>
-        </div>
-      </div>
-
-    </section>
-  </main>
-
-  <!-- SLIDE-OVER DRAWER: 人物 X 档案 (X-Files) -->
-  <div id="xfileBackdrop" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-[2px] z-40"></div>
-  <aside id="xfileDrawer" class="fixed top-11 right-0 bottom-0 w-full max-w-2xl bg-slate-900 border-l border-slate-700/80 shadow-2xl z-50 transform translate-x-full transition-transform duration-200 ease-out flex flex-col">
-    <!-- Drawer Header -->
-    <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between bg-slate-900/95 shrink-0">
-      <div class="flex items-center gap-2">
-        <div class="w-7 h-7 rounded-lg bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center">
-          <i data-lucide="fingerprint" class="w-4 h-4 text-indigo-300"></i>
-        </div>
+      <section class="headrow">
         <div>
-          <h2 class="text-sm font-semibold text-slate-100">人物 X 档案库 · 声纹与长期画像</h2>
-          <p class="text-[11px] text-slate-400">本地声纹向量库自动识别参会人，跨会议持续沉淀性格、偏好与项目履历</p>
+          <p class="eyebrow">Q3 ERP 重构项目 · 商务与技术终审会</p>
+          <h1>会议决策驾驶舱</h1>
         </div>
-      </div>
-      <button id="btnCloseXFiles" class="w-8 h-8 rounded-lg hover:bg-slate-800 flex items-center justify-center text-slate-400 hover:text-slate-100 transition">
-        <i data-lucide="x" class="w-4 h-4"></i>
-      </button>
-    </div>
-
-    <!-- Drawer Body: Split List + Detail -->
-    <div class="flex-1 flex flex-col sm:flex-row min-h-0 overflow-hidden">
-      <!-- Profile List -->
-      <div class="w-full sm:w-48 border-b sm:border-b-0 sm:border-r border-slate-800 bg-slate-950/40 p-2.5 flex sm:flex-col gap-1.5 overflow-x-auto sm:overflow-y-auto shrink-0">
-        <div id="xfileList" class="flex sm:flex-col gap-1.5 flex-1">
-          <!-- Populated by JS -->
-        </div>
-        <button id="btnNewProfile" class="shrink-0 flex items-center justify-center gap-1 px-2.5 py-2 rounded-lg border border-dashed border-slate-700 hover:border-indigo-400/60 hover:bg-indigo-500/10 text-xs text-slate-400 hover:text-indigo-200 transition">
-          <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
-          <span>新建档案</span>
-        </button>
-      </div>
-
-      <!-- Selected Profile Detail -->
-      <div id="xfileDetail" class="flex-1 overflow-y-auto p-4 space-y-4">
-        <!-- Populated by JS -->
-      </div>
-    </div>
-  </aside>
-
-  <!-- MODAL: 我方会前战略锚点设置 -->
-  <div id="strategyModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-lg rounded-xl bg-slate-900 border border-slate-700 shadow-2xl overflow-hidden">
-      <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <i data-lucide="target" class="w-4 h-4 text-blue-400"></i>
-          <h3 class="text-sm font-semibold text-slate-100">会前战略锚点设定</h3>
-        </div>
-        <button id="btnCloseStrategyModal" class="text-slate-400 hover:text-slate-100">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
-      </div>
-      <div class="p-4 space-y-3 text-xs">
-        <div>
-          <label class="block text-slate-400 mb-1">会议主题</label>
-          <input id="inputMeetingTitle" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 focus:outline-none focus:border-blue-500" />
-        </div>
-        <div>
-          <label class="block text-slate-400 mb-1">我方核心底线与红线（AI 将以此为依据检测对方漏洞）</label>
-          <input id="inputOurBaseline" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 focus:outline-none focus:border-blue-500" />
-        </div>
-        <div>
-          <label class="block text-slate-400 mb-1">我方主推方案与核心筹码</label>
-          <textarea id="inputOurPitch" rows="3" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 focus:outline-none focus:border-blue-500"></textarea>
-        </div>
-      </div>
-      <div class="px-4 py-3 bg-slate-950/60 border-t border-slate-800 flex justify-end gap-2">
-        <button id="btnCancelStrategy" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 transition">取消</button>
-        <button id="btnSaveStrategy" class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-medium text-white transition">保存并刷新策略</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL: 绑定未知声纹弹窗 -->
-  <div id="bindModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-sm rounded-xl bg-slate-900 border border-slate-700 shadow-2xl overflow-hidden">
-      <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
-        <h3 class="text-sm font-semibold text-slate-100">绑定声纹到人物 X 档案</h3>
-        <button id="btnCloseBindModal" class="text-slate-400 hover:text-slate-100"><i data-lucide="x" class="w-4 h-4"></i></button>
-      </div>
-      <div class="p-4 space-y-3 text-xs">
-        <p class="text-slate-400">正在为 <span id="bindTargetLabel" class="text-amber-300 font-semibold">发言人 B</span> 绑定身份。绑定后将保存其声纹特征，并自动回溯更新本场所有历史字幕。</p>
-        <div class="space-y-1.5" id="bindCandidateList"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Toast Notification -->
-  <div id="toastBox" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
-    <div class="px-4 py-2 rounded-full bg-slate-800 border border-slate-600 text-xs text-slate-100 shadow-xl flex items-center gap-2">
-      <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-400"></i>
-      <span id="toastMsg">操作成功</span>
-    </div>
-  </div>
-
-  <script>
-    // =========================================================
-    // 1. IN-MEMORY STATE & REALISTIC NEGOTIATION SCENARIO DATA
-    // =========================================================
-    const state = {
-      recording: true,
-      elapsedSec: 14 * 60 + 28,
-      privacyShield: true,
-      freqSec: 180,
-      countdownSec: 165,
-      activeView: 'split', // split | whiteboard | cards | cube
-      activeSnapshotIdx: 1,
-      selectedProfileId: 'p_zhang',
-      bindingSpeakerKey: null,
-      speechQueueIdx: 0,
-
-      ourStrategyConfig: {
-        title: 'Q3 ERP 重构项目商务与技术终审会',
-        baseline: '首期预算不低于 180 万，严禁免费打包三期数据迁移',
-        pitch: '主张两阶段交付：首期聚焦核心财务与供应链模块（90天上线），降低风险并保证现金流。'
-      },
-
-      profiles: [
-        {
-          id: 'p_me',
-          name: '我方（主讲）',
-          role: '解决方案总监',
-          org: '我方团队',
-          relation: '我方',
-          color: '#3b82f6',
-          voiceprintStatus: '麦克风独立轨',
-          confidence: 100,
-          samples: 12,
-          personality: ['结构化表达', '锚定 ROI', '节奏掌控'],
-          preferences: '偏好用分期交付和量化收益化解价格僵局。',
-          viewpoints: ['坚持首期聚焦核心模块，确保 90 天可验收上线。'],
-          projects: ['华东制造 ERP 云化一期', '集团财务中台重构'],
-          manualNotes: '本场核心目标：锁定 180 万首期合同，绝不在三期数据迁移上做免费让步。',
-          pendingUpdates: [],
-          // 3D Cube coords: x (-1反对..1支持), y (0低权重..1高权重), z (-1观望..1激进)
-          cube: { x: 0.78, y: 0.85, z: 0.62 },
-          prevCube: { x: 0.75, y: 0.80, z: 0.50 },
-          currentStance: '主导推进',
-          coreDemand: '锁定首期 180 万预算与 90 天交付边界，拒绝范围蔓延。'
-        },
-        {
-          id: 'p_zhang',
-          name: '张明远',
-          role: '信息中心 VP',
-          org: '星辰制造（客户方）',
-          relation: '关键拍板人',
-          color: '#ef4444',
-          voiceprintStatus: '声纹库已匹配',
-          confidence: 94,
-          samples: 8,
-          personality: ['结果导向', '强势压价', '重短期见效'],
-          preferences: '反感冗长技术术语，喜欢直接看竞品对标与工期承诺。',
-          viewpoints: ['认为当前报价偏高，希望压缩 20% 预算', '对 Q3 季度财报前上线有强考核压力'],
-          projects: ['2025 MES 产线升级', '供应链可视化看板'],
-          manualNotes: '雷区：去年被某外包商延期坑过，对“二期再说”非常敏感；但实际非常在意 Q3 能不能向董事会交差。',
-          pendingUpdates: [
-            { id: 'u1', text: '新增观点：试图将三期历史数据迁移免费打包进首期范围' }
-          ],
-          cube: { x: -0.68, y: 0.94, z: 0.78 },
-          prevCube: { x: -0.35, y: 0.90, z: 0.45 },
-          currentStance: '高压施压',
-          coreDemand: '既要压低 20% 总价，又要在 Q3 底前看到核心报表上线。'
-        },
-        {
-          id: 'p_li',
-          name: '李敏',
-          role: '首席架构师',
-          org: '星辰制造（客户方）',
-          relation: '技术影响者',
-          color: '#10b981',
-          voiceprintStatus: '声纹库已匹配',
-          confidence: 91,
-          samples: 5,
-          personality: ['严谨务实', '风险厌恶', '看重架构解耦'],
-          preferences: '认可清晰的数据接口规范与灰度切流方案，不站队商务压价。',
-          viewpoints: ['担心一次性全量切换会导致老 ERP 账务中断', '认可我方分阶段灰度上线思路'],
-          projects: ['老旧 Oracle 数据库国产化评估', '主数据治理一期'],
-          manualNotes: '可争取的盟友：只要帮她解决老库双写一致性风险，她会在技术评审环节帮我方说话。',
-          pendingUpdates: [
-            { id: 'u2', text: '新增项目背景：正在同时主导老旧 Oracle 库停机窗口评估' }
-          ],
-          cube: { x: 0.52, y: 0.54, z: -0.55 },
-          prevCube: { x: 0.12, y: 0.65, z: -0.60 },
-          currentStance: '技术倾向支持',
-          coreDemand: '确保首期上线不引发老系统停机，赞同分阶段切换。'
-        },
-        {
-          id: 'p_wang',
-          name: '王建国',
-          role: '采购与风控总监',
-          org: '星辰制造（客户方）',
-          relation: '商务把关人',
-          color: '#f59e0b',
-          voiceprintStatus: '声纹库待激活',
-          confidence: 76,
-          samples: 3,
-          personality: ['抠合同条款', '保守稳健', '重违约责任'],
-          preferences: '习惯拿“其他供应商报价更低”作为谈判筹码，但很少出示明细。',
-          viewpoints: ['坚持按上线后 6 个月才付尾款', '要求明确延期违约金上限'],
-          projects: ['集团年度 IT 集采框架协议'],
-          manualNotes: '历史上每次都会在最后阶段拿“另一家报价低 15%”试探底价，通常并不具备同等交付范围。',
-          pendingUpdates: [],
-          cube: { x: -0.32, y: 0.58, z: -0.65 },
-          prevCube: { x: -0.25, y: 0.55, z: -0.50 },
-          currentStance: '审慎观望',
-          coreDemand: '拉长付款周期并试探竞品低价，控制采购合规风险。'
-        }
-      ],
-
-      transcripts: [
-        {
-          id: 't1', time: '14:02', speakerId: 'p_zhang', speakerLabel: '张明远',
-          confidence: 94, isMe: false, isFlaw: true,
-          text: '我们今年 IT 预算非常紧，你们首期 185 万的报价必须压缩两成，同时必须保证 9 月底前财务和供应链全部切完上线。'
-        },
-        {
-          id: 't2', time: '14:04', speakerId: 'p_me', speakerLabel: '我方（主讲）',
-          confidence: 100, isMe: true, isFlaw: false,
-          text: '张总，9 月底上线时间点我们完全可以保底。但为了确保零事故切换，我们建议首期先聚焦核心财务与订单主流程，这样成本和周期都最可控。'
-        },
-        {
-          id: 't3', time: '14:07', speakerId: 'p_li', speakerLabel: '李敏',
-          confidence: 91, isMe: false, isFlaw: false,
-          text: '从架构角度我同意分阶段。我们老 ERP 的历史脏数据有 12 年，如果首期硬塞全量数据迁移，9 月底肯定切不过去。'
-        },
-        {
-          id: 't4', time: '14:10', speakerId: null, unboundKey: 'spk_b', speakerLabel: '发言人 B',
-          confidence: 0, isMe: false, isFlaw: true,
-          text: '但是另一家竞品给我们的口头方案，总价只要 140 万左右，而且他们说全套模块都能包在里面一起做完。'
-        },
-        {
-          id: 't5', time: '14:13', speakerId: 'p_zhang', speakerLabel: '张明远',
-          confidence: 95, isMe: false, isFlaw: true,
-          text: '没错，你们如果价格不降，那至少要把三期的历史数据迁移和 BI 报表也免费打包进首期，人手方面你们自己想办法多加人就是了。'
-        }
-      ],
-
-      simulatedQueue: [
-        {
-          speakerId: 'p_me', speakerLabel: '我方（主讲）', confidence: 100, isMe: true, isFlaw: false,
-          text: '张总，刚才李工也提到了 12 年历史脏数据的清洗风险。我们可以免费赠送数据诊断工具，但全量迁移单独放在二期，确保 9 月底董事会汇报万无一失。'
-        },
-        {
-          speakerId: 'p_li', speakerLabel: '李敏', confidence: 93, isMe: false, isFlaw: false,
-          text: '如果能先把数据清洗规则和双写方案在首期免费给到我们团队预研，那首期聚焦核心模块我是非常支持的。'
-        },
-        {
-          speakerId: 'p_zhang', speakerLabel: '张明远', confidence: 96, isMe: false, isFlaw: false,
-          text: '行，那预算底线 180 万我们可以再向 CFO 申请，前提是 9 月 25 日前必须能跑出三季度核心经营报表。'
-        }
-      ],
-
-      ourTactics: [
-        {
-          id: 'st1',
-          priority: '高优切入',
-          title: '借力架构师李敏，拆解“加人硬塞范围”诉求',
-          script: '“张总，刚才李工也提到老库有 12 年脏数据。强行打包迁移不是加人能解决的，反而会拖垮 9 月底向董事会汇报的节点。”',
-          done: false
-        },
-        {
-          id: 'st2',
-          priority: '商务反制',
-          title: '反问竞品 140 万报价的交付清单与停机赔偿条款',
-          script: '“140 万如果不含历史数据清洗和灰度双写，上线风险极高；我们可以把清单摊开逐项对标，确保咱们买的是可落地的结果。”',
-          done: false
-        }
-      ],
-
-      loopholes: [
-        {
-          id: 'fl1',
-          severity: '逻辑矛盾',
-          speaker: '张明远',
-          summary: '工期硬约束与范围扩张冲突：既要求 9 月底零事故上线，又要求免费塞入高风险的三期数据迁移。',
-          counter: '追问：“如果迁移导致老系统停机超 48 小时，是否接受将 Q3 上线节点延后至 Q4？”',
-          quoteId: 't5'
-        },
-        {
-          id: 'fl2',
-          severity: '数据缺口',
-          speaker: '发言人 B',
-          summary: '空口竞品压价：声称竞品 140 万“全包”，但未提供模块明细、实施人天及 SLA 违约兜底。',
-          counter: '追问：“请问对方 140 万报价里，是否包含 12 年历史账套清洗与双轨并行期驻场支持？”',
-          quoteId: 't4'
-        }
-      ],
-
-      snapshots: [
-        { time: '14:06', label: '14:06 初轮' },
-        { time: '14:14', label: '14:14 最新' }
-      ],
-
-      mindmap: {
-        root: 'Q3 ERP 重构终审',
-        branches: [
-          {
-            id: 'b_topic',
-            title: '讨论主题与共识',
-            color: 'blue',
-            nodes: [
-              { id: 'n1', text: '9 月底核心报表上线时间点达成一致', locked: false },
-              { id: 'n2', text: '架构师李敏赞同首期分阶段灰度切换', locked: false }
-            ]
-          },
-          {
-            id: 'b_gist',
-            title: '主要大意与分歧',
-            color: 'amber',
-            nodes: [
-              { id: 'n3', text: '客户方试图压价 20% 或免费打包三期迁移', locked: false },
-              { id: 'n4', text: '我方坚守 180 万底线，用风险拆解替代降价', locked: true }
-            ]
-          },
-          {
-            id: 'b_todo',
-            title: '待办与责任人',
-            color: 'emerald',
-            nodes: [
-              { id: 'n5', text: '【我方】今晚前输出首期 vs 竞品范围对标表', locked: false },
-              { id: 'n6', text: '【李敏】明早提供老 ERP 脏数据量级评估', locked: false }
-            ]
-          }
-        ]
-      }
-    };
-
-    // =========================================================
-    // 2. UTILITIES & TOAST
-    // =========================================================
-    let toastTimer = null;
-    function showToast(msg) {
-      const box = document.getElementById('toastBox');
-      document.getElementById('toastMsg').textContent = msg;
-      box.classList.remove('opacity-0', 'translate-y-2');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        box.classList.add('opacity-0', 'translate-y-2');
-      }, 2400);
-    }
-
-    function formatTime(sec) {
-      const h = String(Math.floor(sec / 3600)).padStart(2, '0');
-      const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
-      const s = String(sec % 60).padStart(2, '0');
-      return `${h}:${m}:${s}`;
-    }
-
-    function formatMinSec(sec) {
-      const m = String(Math.floor(sec / 60)).padStart(2, '0');
-      const s = String(sec % 60).padStart(2, '0');
-      return `${m}:${s}`;
-    }
-
-    function copyText(text) {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(() => showToast('已复制话术到剪贴板')).catch(() => fallbackCopy(text));
-      } else {
-        fallbackCopy(text);
-      }
-    }
-    function fallbackCopy(text) {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand('copy'); showToast('已复制话术到剪贴板'); } catch (e) {}
-      document.body.removeChild(ta);
-    }
-
-    // =========================================================
-    // 3. RENDERERS
-    // =========================================================
-    function renderTranscripts() {
-      const container = document.getElementById('transcriptList');
-      const query = document.getElementById('transcriptSearch').value.trim().toLowerCase();
-      const filter = document.getElementById('transcriptFilter').value;
-
-      const filtered = state.transcripts.filter(t => {
-        if (filter === 'me' && !t.isMe) return false;
-        if (filter === 'flaw' && !t.isFlaw) return false;
-        if (filter === 'unbound' && t.speakerId !== null) return false;
-        if (query && !t.text.toLowerCase().includes(query) && !t.speakerLabel.toLowerCase().includes(query)) return false;
-        return true;
-      });
-
-      container.innerHTML = filtered.map(t => {
-        const profile = state.profiles.find(p => p.id === t.speakerId);
-        const accentColor = profile ? profile.color : '#94a3b8';
-        const isUnbound = !t.speakerId;
-
-        return `
-          <div id="bubble-${t.id}" class="rounded-lg p-2.5 border transition-all ${t.isMe ? 'bg-blue-950/35 border-blue-500/30' : 'bg-slate-900/90 border-slate-800/90'}">
-            <div class="flex items-center justify-between gap-1.5 mb-1">
-              <div class="flex items-center gap-1.5 min-w-0">
-                <span class="w-2 h-2 rounded-full shrink-0" style="background:${accentColor}"></span>
-                ${isUnbound
-                  ? `<button data-bind="${t.unboundKey}" class="bind-trigger text-xs font-semibold text-amber-300 hover:underline flex items-center gap-1 truncate">
-                      <span>${t.speakerLabel}</span>
-                      <span class="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/20 border border-amber-500/30 font-normal">点击绑定声纹</span>
-                    </button>`
-                  : `<button data-profile="${t.speakerId}" class="open-profile-btn text-xs font-semibold text-slate-100 hover:text-blue-300 transition truncate">${t.speakerLabel}</button>`
-                }
-                ${!isUnbound && !t.isMe ? `<span class="text-[10px] text-emerald-400/90 bg-emerald-500/10 px-1.5 rounded">${t.confidence}% 声纹</span>` : ''}
-                ${t.isMe ? `<span class="text-[10px] text-blue-300 bg-blue-500/15 px-1.5 rounded">麦克风轨</span>` : ''}
-              </div>
-              <div class="flex items-center gap-1.5 shrink-0">
-                ${t.isFlaw ? `<span class="text-[10px] px-1.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30">漏洞原话</span>` : ''}
-                <span class="text-[10px] font-mono text-slate-500">${t.time}</span>
-              </div>
-            </div>
-            <p class="text-xs text-slate-300 leading-relaxed">${t.text}</p>
+        <div class="metrics">
+          <div class="metric">
+            <span class="metric-ic"><svg class="ic"><use href="#i-clock"/></svg></span>
+            <div><small>会议已进行</small><b id="clockBig">00:42:31</b></div>
           </div>
-        `;
-      }).join('');
-
-      // Attach listeners
-      container.querySelectorAll('.open-profile-btn').forEach(btn => {
-        btn.addEventListener('click', () => openXFileDrawer(btn.dataset.profile));
-      });
-      container.querySelectorAll('.bind-trigger').forEach(btn => {
-        btn.addEventListener('click', () => openBindModal(btn.dataset.bind));
-      });
-    }
-
-    function renderTacticalZone() {
-      document.getElementById('meetingTitleDisplay').textContent = state.ourStrategyConfig.title;
-      document.getElementById('ourGoalPill').textContent = '底线：' + state.ourStrategyConfig.baseline;
-
-      // Our Tactics
-      const stEl = document.getElementById('ourStrategyList');
-      stEl.innerHTML = state.ourTactics.map(item => `
-        <div class="rounded-lg p-2.5 border transition ${item.done ? 'bg-slate-900/40 border-slate-800/60 opacity-60' : 'bg-slate-950/65 border-blue-500/25'}">
-          <div class="flex items-center justify-between gap-2 mb-1">
-            <div class="flex items-center gap-1.5 min-w-0">
-              <span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 font-medium shrink-0">${item.priority}</span>
-              <span class="text-xs font-medium text-slate-100 truncate ${item.done ? 'line-through text-slate-400' : ''}">${item.title}</span>
-            </div>
-            <div class="flex items-center gap-1 shrink-0">
-              <button data-copy="${item.id}" class="copy-tactic-btn px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300 transition">复制</button>
-              <button data-done="${item.id}" class="done-tactic-btn px-1.5 py-0.5 rounded ${item.done ? 'bg-emerald-500/20 text-emerald-300' : 'bg-blue-600/25 hover:bg-blue-600/40 text-blue-200'} text-[10px] transition">
-                ${item.done ? '已讲 ✓' : '标记已讲'}
-              </button>
-            </div>
-          </div>
-          <p class="text-[11px] text-slate-300 leading-relaxed">${item.script}</p>
-        </div>
-      `).join('');
-
-      stEl.querySelectorAll('.done-tactic-btn').forEach(b => {
-        b.addEventListener('click', () => {
-          const t = state.ourTactics.find(x => x.id === b.dataset.done);
-          if (t) {
-            t.done = !t.done;
-            renderTacticalZone();
-            showToast(t.done ? '已标记该策略为已陈述' : '已恢复为待讲策略');
-          }
-        });
-      });
-      stEl.querySelectorAll('.copy-tactic-btn').forEach(b => {
-        b.addEventListener('click', () => {
-          const t = state.ourTactics.find(x => x.id === b.dataset.copy);
-          if (t) copyText(t.script);
-        });
-      });
-
-      // Opponent Loopholes
-      document.getElementById('flawCountPill').textContent = `发现 ${state.loopholes.length} 处高优漏洞`;
-      const flEl = document.getElementById('loopholeList');
-      flEl.innerHTML = state.loopholes.map(f => `
-        <div class="rounded-lg p-2.5 bg-slate-950/65 border border-rose-500/25">
-          <div class="flex items-center justify-between gap-2 mb-1">
-            <div class="flex items-center gap-1.5 min-w-0">
-              <span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 font-medium shrink-0">${f.severity}</span>
-              <span class="text-xs font-medium text-rose-100 truncate">${f.speaker}</span>
-            </div>
-            <button data-jump="${f.quoteId}" class="jump-quote-btn flex items-center gap-0.5 px-2 py-0.5 rounded bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-[10px] text-amber-300 transition shrink-0">
-              <span>溯源原话 ↗</span>
-            </button>
-          </div>
-          <p class="text-[11px] text-slate-300 leading-relaxed mb-1">${f.summary}</p>
-          <p class="text-[11px] text-amber-200/90 bg-amber-500/10 rounded px-2 py-1 border border-amber-500/20">${f.counter}</p>
-        </div>
-      `).join('');
-
-      flEl.querySelectorAll('.jump-quote-btn').forEach(b => {
-        b.addEventListener('click', () => jumpToTranscript(b.dataset.jump));
-      });
-    }
-
-    function jumpToTranscript(quoteId) {
-      document.getElementById('transcriptFilter').value = 'all';
-      document.getElementById('transcriptSearch').value = '';
-      renderTranscripts();
-      const el = document.getElementById('bubble-' + quoteId);
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        el.classList.remove('flash-highlight');
-        void el.offsetWidth;
-        el.classList.add('flash-highlight');
-        showToast('已在左侧字幕定位并高亮对应原话');
-      }
-    }
-
-    function renderSnapshots() {
-      const el = document.getElementById('snapshotList');
-      el.innerHTML = state.snapshots.map((s, idx) => `
-        <button data-snap="${idx}" class="snap-btn px-2 py-0.5 rounded text-[10px] transition ${idx === state.activeSnapshotIdx ? 'bg-blue-500/20 text-blue-300 border border-blue-500/40 font-medium' : 'bg-slate-900 text-slate-400 border border-slate-800 hover:text-slate-200'}">
-          ${s.label}
-        </button>
-      `).join('');
-      el.querySelectorAll('.snap-btn').forEach(b => {
-        b.addEventListener('click', () => {
-          state.activeSnapshotIdx = Number(b.dataset.snap);
-          renderSnapshots();
-          showToast(`已切换至 ${state.snapshots[state.activeSnapshotIdx].time} 总结快照`);
-        });
-      });
-    }
-
-    function renderMindmap() {
-      const container = document.getElementById('mindmapContainer');
-      const colorMap = {
-        blue: { border: 'border-blue-500/40', bg: 'bg-blue-950/40', title: 'text-blue-300', dot: 'bg-blue-400' },
-        amber: { border: 'border-amber-500/40', bg: 'bg-amber-950/35', title: 'text-amber-300', dot: 'bg-amber-400' },
-        emerald: { border: 'border-emerald-500/40', bg: 'bg-emerald-950/35', title: 'text-emerald-300', dot: 'bg-emerald-400' }
-      };
-
-      container.innerHTML = `
-        <div class="flex items-center gap-6 py-2">
-          <!-- Root Node -->
-          <div class="shrink-0 px-4 py-3 rounded-xl bg-gradient-to-br from-blue-600/30 to-indigo-600/30 border-2 border-blue-400/60 shadow-lg shadow-blue-950/50 text-center max-w-[140px]">
-            <div class="text-[10px] text-blue-300 mb-0.5">核心议题</div>
-            <div class="text-xs font-semibold text-white leading-snug">${state.mindmap.root}</div>
-          </div>
-
-          <!-- Branches Column -->
-          <div class="flex-1 space-y-2 relative before:content-[''] before:absolute before:left-[-16px] before:top-5 before:bottom-5 before:w-[2px] before:bg-slate-700/80">
-            ${state.mindmap.branches.map(br => {
-              const c = colorMap[br.color];
-              return `
-                <div class="relative flex items-start gap-3 before:content-[''] before:absolute before:left-[-16px] before:top-4 before:w-4 before:h-[2px] before:bg-slate-700/80">
-                  <div class="shrink-0 w-32 px-2.5 py-2 rounded-lg ${c.bg} border ${c.border}">
-                    <div class="flex items-center gap-1.5">
-                      <span class="w-1.5 h-1.5 rounded-full ${c.dot}"></span>
-                      <span class="text-[11px] font-semibold ${c.title}">${br.title}</span>
-                    </div>
-                  </div>
-                  <div class="flex-1 space-y-1.5">
-                    ${br.nodes.map(n => `
-                      <div data-branch="${br.id}" data-node="${n.id}" class="mm-node group flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-slate-900/90 hover:bg-slate-800/90 border ${n.locked ? 'border-indigo-400/50' : 'border-slate-800'} cursor-pointer transition" title="双击编辑节点内容">
-                        <span class="text-xs text-slate-200 leading-snug">${n.text}</span>
-                        <div class="flex items-center gap-1 shrink-0">
-                          ${n.locked ? `<span class="text-[10px] px-1.5 py-0.2 rounded bg-indigo-500/20 text-indigo-300">🔒 已锁定</span>` : `<span class="opacity-0 group-hover:opacity-100 text-[10px] text-slate-500 transition">双击编辑</span>`}
-                        </div>
-                      </div>
-                    `).join('')}
-                  </div>
-                </div>
-              `;
-            }).join('')}
+          <div class="metric">
+            <span class="metric-ic"><svg class="ic"><use href="#i-wave"/></svg></span>
+            <div><small>声纹识别准确率</small><b>98.4%</b></div>
           </div>
         </div>
-      `;
+      </section>
 
-      // Double-click to inline edit & lock node
-      container.querySelectorAll('.mm-node').forEach(el => {
-        el.addEventListener('dblclick', () => {
-          const br = state.mindmap.branches.find(b => b.id === el.dataset.branch);
-          const node = br && br.nodes.find(n => n.id === el.dataset.node);
-          if (!node) return;
-          const input = document.createElement('input');
-          input.type = 'text';
-          input.value = node.text;
-          input.className = 'w-full bg-slate-950 border border-indigo-400 rounded px-2 py-0.5 text-xs text-white focus:outline-none';
-          el.innerHTML = '';
-          el.appendChild(input);
-          input.focus();
-          const save = () => {
-            const val = input.value.trim();
-            if (val) {
-              node.text = val;
-              node.locked = true;
-              showToast('节点已更新并人工锁定，后续 AI 总结不会覆盖');
-            }
-            renderMindmap();
-          };
-          input.addEventListener('blur', save);
-          input.addEventListener('keydown', e => { if (e.key === 'Enter') save(); });
-        });
-      });
-    }
+      <nav class="tabs" role="tablist" aria-label="驾驶舱视图">
+        <button class="tab is-active" role="tab" aria-selected="true" data-tab="live" type="button">实时流</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="strategy" type="button">讲解策略 <i class="tab-dot"></i></button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="map" type="button">共识脑图</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="cube" type="button">观点人立方</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="todo" type="button">待办</button>
+        <button class="tab-add" type="button" aria-label="新建视图" id="addView"><svg class="ic"><use href="#i-plus"/></svg></button>
+        <span class="tabs-gap"></span>
+        <div class="seg" role="group" aria-label="总控提醒频率">
+          <button type="button" data-freq="1" aria-pressed="false">1 分</button>
+          <button type="button" data-freq="3" class="is-on" aria-pressed="true">3 分</button>
+          <button type="button" data-freq="5" aria-pressed="false">5 分</button>
+          <button type="button" data-freq="manual" aria-pressed="false">手动</button>
+        </div>
+      </nav>
 
-    function renderViewpointCards() {
-      const grid = document.getElementById('viewpointCardsGrid');
-      grid.innerHTML = state.profiles.map(p => `
-        <div class="rounded-xl p-3.5 bg-slate-950/70 border border-slate-800 hover:border-slate-700 transition flex flex-col gap-2.5">
-          <div class="flex items-start justify-between gap-2">
-            <div class="flex items-center gap-2.5">
-              <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0" style="background:${p.color}33; border: 1.5px solid ${p.color}">
-                ${p.name.slice(0, 1)}
-              </div>
+      <section class="hero">
+
+        <!-- live -->
+        <div class="panel is-active" data-panel="live" role="tabpanel">
+          <div class="liveCard">
+            <div class="liveHead">
               <div>
-                <div class="flex items-center gap-1.5">
-                  <span class="text-xs font-semibold text-slate-100">${p.name}</span>
-                  <span class="text-[10px] px-1.5 py-0.2 rounded bg-slate-800 text-slate-400">${p.role}</span>
-                </div>
-                <div class="text-[10px] text-slate-500 mt-0.5">${p.org} · ${p.voiceprintStatus}</div>
+                <h2>现场节奏</h2>
+                <p>每 2 分钟 · 发言人强度按声纹归属 · 点击色块回看该段原话</p>
+              </div>
+              <div class="liveTools">
+                <button class="who-chip" data-who="us" type="button"><i style="background:#15171a"></i>我方</button>
+                <button class="who-chip" data-who="zhang" type="button"><i style="background:#c3c9cf"></i>张明远</button>
+                <button class="who-chip" data-who="li" type="button"><i style="background:#8dbdb0"></i>李敏</button>
+                <button class="who-chip" data-who="b" type="button"><i style="background:#c4b1e9"></i>发言人B</button>
+                <button class="round-btn" id="btnPlay" type="button" aria-label="暂停实时记录"><svg class="ic ic--fill"><use href="#i-pause"/></svg></button>
               </div>
             </div>
-            <span class="text-[10px] px-2 py-0.5 rounded-full font-medium shrink-0" style="background:${p.color}22; color:${p.color}; border:1px solid ${p.color}44">${p.currentStance}</span>
-          </div>
-
-          <p class="text-xs text-slate-300 leading-relaxed bg-slate-900/70 rounded-lg p-2.5 border border-slate-800/80">
-            <span class="text-slate-500 text-[10px] block mb-0.5">本场核心诉求</span>
-            ${p.coreDemand}
-          </p>
-
-          <div class="flex items-center justify-between pt-1">
-            <div class="flex flex-wrap gap-1">
-              ${p.personality.slice(0, 2).map(tag => `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800/80 text-slate-400">${tag}</span>`).join('')}
+            <div class="chartWrap" id="chartWrap">
+              <div class="chart" id="chart" role="group" aria-label="会议发言强度时间轴"></div>
+              <div class="chartTip" id="chartTip" role="presentation"></div>
             </div>
-            <button data-profile="${p.id}" class="card-xfile-btn text-[11px] text-indigo-300 hover:text-indigo-200 font-medium flex items-center gap-0.5 transition">
-              <span>查看 X 档案 →</span>
+            <div class="liveFoot">
+              <div class="glass-card">
+                <small>我方战略锚点</small>
+                <b>首年不低于 180 万 · 不降价换范围</b>
+              </div>
+              <div class="glass-card">
+                <small id="quoteMeta">最新原话 · 14:40 张明远</small>
+                <b id="quoteText">“这样吧，今天先定范围，价格下周再谈一轮。”</b>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- strategy -->
+        <div class="panel" data-panel="strategy" role="tabpanel">
+          <div class="stratGrid">
+            <section class="stratCol">
+              <header class="colHead"><h2>我方观点 · 实时讲解策略</h2><span class="chip chip-mint">3 条可用</span></header>
+
+              <article class="stratCard searchable" data-copy="借力架构师李敏，拆解“加人硬塞范围”诉求。先让对方承认三期迁移的脏数据量级未知，再抛出分阶段灰度方案，把“加人”转化为“分期”。">
+                <div class="stratTop">
+                  <span class="tag tag-mint">优制切入</span>
+                  <span class="sp"></span>
+                  <button class="mini" type="button" data-act="copy"><svg class="ic"><use href="#i-copy"/></svg><span>复制</span></button>
+                  <button class="mini" type="button" data-act="done"><span>标记已讲</span></button>
+                </div>
+                <p class="stratMain">借力架构师李敏，拆解“加人硬塞范围”诉求</p>
+                <p class="stratSub">先让对方承认三期迁移的脏数据量级未知，再抛出分阶段灰度方案，把“加人”转化为“分期”。</p>
+              </article>
+
+              <article class="stratCard searchable is-done" data-copy="商务反制：反问竞品 140 万报价的交付清单与停机赔偿条款——没有 SLA 的全包价，省下的是预算，赔进去的是上线窗口。">
+                <div class="stratTop">
+                  <span class="tag tag-lilac">商务反制</span>
+                  <span class="sp"></span>
+                  <button class="mini" type="button" data-act="copy"><svg class="ic"><use href="#i-copy"/></svg><span>复制</span></button>
+                  <button class="mini" type="button" data-act="done"><span>已讲</span></button>
+                </div>
+                <p class="stratMain">反问竞品 140 万报价的交付清单与停机赔偿条款</p>
+                <p class="stratSub">没有 SLA 的全包价，省下的是预算，赔进去的是上线窗口。</p>
+              </article>
+
+              <article class="stratCard searchable" data-copy="价值锚定：首年 180 万对应核心报表 9 月底零事故上线 + 48 小时回滚窗口 + 分阶段灰度，单看人天已经低于竞品同口径报价。">
+                <div class="stratTop">
+                  <span class="tag tag-gray">价值锚定</span>
+                  <span class="sp"></span>
+                  <button class="mini" type="button" data-act="copy"><svg class="ic"><use href="#i-copy"/></svg><span>复制</span></button>
+                  <button class="mini" type="button" data-act="done"><span>标记已讲</span></button>
+                </div>
+                <p class="stratMain">把 180 万锚定到“零事故上线 + 48 小时回滚”</p>
+                <p class="stratSub">同口径拆人天：我方单价比竞品更低，贵的是风险兜底，不是报价。</p>
+              </article>
+            </section>
+
+            <section class="stratCol">
+              <header class="colHead"><h2>对方漏洞 · 逻辑预警</h2><span class="chip chip-pink">2 处待追问</span></header>
+
+              <article class="stratCard searchable" data-copy="追问张明远：既要求 9 月底零事故上线，又要求免费并入高风控的三期数据迁移——如果迁移导致老系统停机超 48 小时，是否接受 Q3 上线节点延后至 Q4？">
+                <div class="stratTop">
+                  <span class="tag tag-pink">逻辑漏洞</span>
+                  <span class="tag tag-gray">张明远</span>
+                  <span class="sp"></span>
+                  <button class="mini" type="button" data-act="copy"><svg class="ic"><use href="#i-copy"/></svg><span>复制</span></button>
+                </div>
+                <p class="stratMain">工期约束与范围扩张冲突</p>
+                <p class="stratSub">既要求 9 月底零事故上线，又要求免费并入高风控的三期数据迁移。</p>
+                <blockquote>“如果迁移导致老系统停机超 48 小时，是否接受 Q3 上线节点延后至 Q4？”</blockquote>
+              </article>
+
+              <article class="stratCard searchable" data-copy="追问发言人B：140 万全包的交付边界在哪里？请提供模块明细、实施人天与 SLA 违约赔付比例；空口压价不进入比价表。">
+                <div class="stratTop">
+                  <span class="tag tag-pink">发言缺口</span>
+                  <span class="tag tag-gray">发言人B</span>
+                  <span class="sp"></span>
+                  <button class="mini" type="button" data-act="copy"><svg class="ic"><use href="#i-copy"/></svg><span>复制</span></button>
+                </div>
+                <p class="stratMain">空口竞品压价，无明细支撑</p>
+                <p class="stratSub">声称竞品 140 万全包，但未提供模块明细、实施人天及 SLA 违约赔付。</p>
+                <blockquote>“请把 140 万拆成模块清单和人天；没有停机赔付条款的报价，我们不进比价表。”</blockquote>
+              </article>
+
+              <article class="stratCard searchable" data-copy="时间挤压预警：对方反复用 9 月 30 日节点压缩我方评估时间，建议把“数据量级评估”设为下次会谈前置条件。">
+                <div class="stratTop">
+                  <span class="tag tag-pink">节奏预警</span>
+                  <span class="tag tag-gray">张明远</span>
+                  <span class="sp"></span>
+                  <button class="mini" type="button" data-act="copy"><svg class="ic"><use href="#i-copy"/></svg><span>复制</span></button>
+                </div>
+                <p class="stratMain">用上线节点挤压评估窗口</p>
+                <p class="stratSub">对方 7 次提及 9 月 30 日，意图让我方在信息不全时先承诺范围。</p>
+              </article>
+            </section>
+          </div>
+        </div>
+
+        <!-- map -->
+        <div class="panel" data-panel="map" role="tabpanel">
+          <div class="mapCard">
+            <div class="mapHead">
+              <div>
+                <h2>共识脑图</h2>
+                <p>自动合并发言要点 · 点击节点查看出处，锁定为双方共识</p>
+              </div>
+              <div class="mapNote" id="mapNote" aria-live="polite">
+                <div class="noteRow">
+                  <b id="mapNoteTitle">Q3 ERP 重构 · 总共识</b>
+                  <button class="mini" id="mapLockBtn" type="button" hidden><svg class="ic"><use href="#i-lock"/></svg><span>锁定为共识</span></button>
+                </div>
+                <p id="mapNoteText">终审议题：在 9 月底上线、首年预算与三期迁移范围之间达成可执行的一致。当前已锁定 3 项、待办 2 项。</p>
+              </div>
+            </div>
+
+            <div class="mapCanvas" id="mapCanvas">
+              <button class="node root is-sel" id="nRoot" type="button"
+                data-title="Q3 ERP 重构 · 总共识"
+                data-text="终审议题：在 9 月底上线、首年预算与三期迁移范围之间达成可执行的一致。当前已锁定 3 项、待办 2 项。">
+                <span class="node-k">终审议题</span>
+                <b>Q3 ERP 重构 · 总共识</b>
+                <small>3 项已锁 · 2 项待办</small>
+              </button>
+
+              <div class="mapGroups">
+                <div class="mapGroup">
+                  <button class="node branch mint" type="button" data-id="b1"
+                    data-title="讨论主题与共识"
+                    data-text="双方已就 9 月底核心报表上线时间点达成一致，具体范围与切换方式仍待细化。">
+                    <b>讨论主题与共识</b>
+                    <small>2 项 · 已锁 1</small>
+                  </button>
+                  <div class="leafs">
+                    <button class="node leaf is-locked" type="button" data-parent="b1" data-lockable="1"
+                      data-title="9 月底核心报表上线"
+                      data-text="双方确认的时间硬约束：首期只上核心报表，可作为范围切割的支点。出处：14:04 张明远。">
+                      <span>9 月底核心报表上线</span><small>14:04</small><i class="leaf-lock"><svg class="ic"><use href="#i-lock"/></svg></i>
+                    </button>
+                    <button class="node leaf" type="button" data-parent="b1" data-lockable="1"
+                      data-title="首期分阶段灰度切换"
+                      data-text="架构师李敏提出的稳健路径：核心报表先灰度，其余模块二期切换。出处：14:08 李敏。">
+                      <span>首期分阶段灰度切换</span><small>14:08</small><i class="leaf-lock"><svg class="ic"><use href="#i-lock"/></svg></i>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="mapGroup">
+                  <button class="node branch lilac" type="button" data-id="b2"
+                    data-title="主要变量与分歧"
+                    data-text="价格、工期、数据风险三条线索尚未收敛，是下一轮追问的主战场。">
+                    <b>主要变量与分歧</b>
+                    <small>2 项 · 未锁</small>
+                  </button>
+                  <div class="leafs">
+                    <button class="node leaf" type="button" data-parent="b2" data-lockable="1"
+                      data-title="价格：180 万 vs 140 万"
+                      data-text="我方首年底线 180 万；对方引用竞品 140 万全包报价施压，但未给明细与 SLA。出处：14:10 张明远。">
+                      <span>价格：180 万 vs 140 万</span><small>14:10</small><i class="leaf-lock"><svg class="ic"><use href="#i-lock"/></svg></i>
+                    </button>
+                    <button class="node leaf" type="button" data-parent="b2" data-lockable="1"
+                      data-title="工期：9 月 30 日硬约束"
+                      data-text="张明远反复强调 9 月 30 日上线不动，与三期迁移范围扩张形成直接冲突。出处：14:22 张明远。">
+                      <span>工期：9 月 30 日硬约束</span><small>14:22</small><i class="leaf-lock"><svg class="ic"><use href="#i-lock"/></svg></i>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="mapGroup">
+                  <button class="node branch pink" type="button" data-id="b3"
+                    data-title="待办与责任人"
+                    data-text="两项待办均有明确责任人与时间点，明早 10:00 前收口。">
+                    <b>待办与责任人</b>
+                    <small>2 项在途</small>
+                  </button>
+                  <div class="leafs">
+                    <button class="node leaf" type="button" data-parent="b3"
+                      data-title="功能矩阵对标表"
+                      data-text="我方（林知远）今晚 22:00 前输出：首期功能 vs 竞品逐项对标。">
+                      <span>功能矩阵对标表</span><small>今晚</small><i class="leaf-lock"><svg class="ic"><use href="#i-lock"/></svg></i>
+                    </button>
+                    <button class="node leaf" type="button" data-parent="b3"
+                      data-title="ERP 脏数据量级评估"
+                      data-text="李敏明早 10:00 前提供：老 ERP 脏数据量级与迁移风险等级。">
+                      <span>ERP 脏数据量级评估</span><small>明早</small><i class="leaf-lock"><svg class="ic"><use href="#i-lock"/></svg></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <svg class="mapLines" id="mapLines" aria-hidden="true"></svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- cube -->
+        <div class="panel" data-panel="cube" role="tabpanel">
+          <div class="cubeCard">
+            <div class="cubeIntro">
+              <div>
+                <h2>观点人立方</h2>
+                <p>把每位发言人的立场、权重与紧迫度放进同一个三维坐标，拖拽旋转查看。</p>
+              </div>
+              <div class="axisList">
+                <span><b>X 轴</b>反对 ←→ 支持</span>
+                <span><b>Y 轴</b>决策权重 低 → 高</span>
+                <span><b>Z 轴</b>紧迫程度 缓 → 急</span>
+              </div>
+              <button class="ghost-btn" id="resetCube" type="button"><svg class="ic"><use href="#i-refresh"/></svg>重置视角</button>
+            </div>
+            <div class="cubeStage" id="cubeStage" aria-label="可拖拽旋转的观点人立方">
+              <svg id="cubeSvg" viewBox="-270 -180 540 360" preserveAspectRatio="xMidYMid meet" role="img" aria-label="观点人立方：四位发言人的立场、权重与紧迫度分布"></svg>
+            </div>
+            <div class="cubeSide">
+              <div class="leg"><i style="background:#ffffff"></i>我方<small>+0.8</small></div>
+              <div class="leg"><i style="background:#c9cfd4"></i>张明远<small>-0.2</small></div>
+              <div class="leg"><i style="background:#9fd0c4"></i>李敏<small>+0.4</small></div>
+              <div class="leg"><i style="background:#c9b6ee"></i>发言人B<small>-0.7</small></div>
+              <p id="cubeInfo">点击任意节点，查看该发言人的完整坐标。</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- todo -->
+        <div class="panel" data-panel="todo" role="tabpanel">
+          <div class="todoCard">
+            <header class="colHead"><h2>待办与责任人</h2><span class="chip chip-mint" id="todoCount">1/4 已完成</span></header>
+            <ul class="todoList" id="todoList">
+              <li class="todo searchable">
+                <label>
+                  <input type="checkbox" class="todo-cb">
+                  <span class="box" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+                  <span class="todo-tx"><b>提供老 ERP 脏数据量级评估</b><small>李敏 · 明早 10:00 前</small></span>
+                  <span class="av av-li">李</span>
+                </label>
+              </li>
+              <li class="todo searchable is-done">
+                <label>
+                  <input type="checkbox" class="todo-cb" checked>
+                  <span class="box" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+                  <span class="todo-tx"><b>输出首期 vs 竞品功能矩阵对标表</b><small>我方（林知远）· 今晚 22:00 前</small></span>
+                  <span class="av av-us">林</span>
+                </label>
+              </li>
+              <li class="todo searchable">
+                <label>
+                  <input type="checkbox" class="todo-cb">
+                  <span class="box" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+                  <span class="todo-tx"><b>确认 9 月底上线的首期范围清单</b><small>张明远 · 下次会谈前</small></span>
+                  <span class="av av-zhang">张</span>
+                </label>
+              </li>
+              <li class="todo searchable">
+                <label>
+                  <input type="checkbox" class="todo-cb">
+                  <span class="box" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+                  <span class="todo-tx"><b>准备停机赔偿条款的反提案</b><small>我方 · 周一会谈前</small></span>
+                  <span class="av av-us">林</span>
+                </label>
+              </li>
+            </ul>
+            <form class="todoForm" id="todoForm">
+              <input id="todoInput" type="text" placeholder="输入新待办，按 Enter 添加…" maxlength="60" autocomplete="off" aria-label="新增待办">
+              <button type="submit" aria-label="添加待办"><svg class="ic ic--fill"><use href="#i-send"/></svg></button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== bottom cards ===== -->
+      <section class="bottom">
+        <article class="card shareCard">
+          <div class="cardHead"><h3>发言分布</h3><small>发言占比 · 点击可高亮</small></div>
+          <div class="shareBody">
+            <button class="shareCol" data-who="us" type="button" aria-label="我方，发言占比 38%">
+              <span class="sharePct">38%</span>
+              <span class="shareTrack"><span class="shareFill" style="height:38%;background:#15171a"></span></span>
+              <span class="shareWho"><span class="av av-us">林</span>我方</span>
+            </button>
+            <button class="shareCol" data-who="zhang" type="button" aria-label="张明远，发言占比 31%">
+              <span class="sharePct">31%</span>
+              <span class="shareTrack"><span class="shareFill" style="height:31%;background:#c3c9cf"></span></span>
+              <span class="shareWho"><span class="av av-zhang">张</span>张明远</span>
+            </button>
+            <button class="shareCol" data-who="li" type="button" aria-label="李敏，发言占比 19%">
+              <span class="sharePct">19%</span>
+              <span class="shareTrack"><span class="shareFill" style="height:19%;background:#8dbdb0"></span></span>
+              <span class="shareWho"><span class="av av-li">李</span>李敏</span>
+            </button>
+            <button class="shareCol" data-who="b" type="button" aria-label="发言人B，发言占比 12%">
+              <span class="sharePct">12%</span>
+              <span class="shareTrack"><span class="shareFill" style="height:12%;background:#c4b1e9"></span></span>
+              <span class="shareWho"><span class="av av-b">B</span>发言人B</span>
             </button>
           </div>
+        </article>
+
+        <article class="card protectCard">
+          <div class="ptA">
+            <div class="pRow"><span>防录屏保护 · WDA_EXCLUDEFROMCAPTURE</span><span class="pStat">已启用</span></div>
+            <div class="pBig"><b>0</b><span>次截屏外泄</span></div>
+            <svg class="miniChart" viewBox="0 0 86 34" aria-hidden="true">
+              <g fill="#2f6f63">
+                <path d="M2 30l6-9 6 9z" opacity=".32"/>
+                <path d="M16 30l7-13 7 13z" opacity=".52"/>
+                <path d="M32 30l5-7 5 7z" opacity=".28"/>
+                <path d="M44 30l7-15 7 15z" opacity=".75"/>
+                <path d="M60 30l5-8 5 8z" opacity=".42"/>
+                <path d="M70 30l6-11 6 11z" opacity=".58"/>
+              </g>
+              <circle cx="51" cy="8.5" r="2.4" fill="#173a33"/>
+            </svg>
+          </div>
+          <div class="ptB">
+            <svg class="areaChart" viewBox="0 0 160 70" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="gRisk" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#c9d1d6" stop-opacity=".55"/>
+                  <stop offset="1" stop-color="#c9d1d6" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+              <path fill="url(#gRisk)" d="M0 44 L14 30 L26 38 L40 22 L54 34 L68 18 L82 30 L96 40 L110 26 L124 36 L138 20 L152 28 L160 24 L160 70 L0 70 Z"/>
+              <path fill="none" stroke="#aeb7bd" stroke-width="1.6" stroke-linejoin="round" d="M0 44 L14 30 L26 38 L40 22 L54 34 L68 18 L82 30 L96 40 L110 26 L124 36 L138 20 L152 28 L160 24"/>
+            </svg>
+            <div class="pRow"><span>关键条款暴露风险</span><span class="pStat dark">↓ 6%</span></div>
+            <div class="pBig"><b>17%</b><span>较开场</span></div>
+          </div>
+        </article>
+
+        <article class="card nextCard">
+          <div class="cardHead"><h3>接下来</h3><small>明早 10:00</small></div>
+          <div class="nextInner">
+            <div class="nextTop">
+              <span class="orb" aria-hidden="true"></span>
+              <div><b>李敏 · 提交 ERP 脏数据量级评估</b><small>决定三期迁移范围怎么谈</small></div>
+            </div>
+            <button class="nextBtn" id="gotoTodo" type="button">查看任务 <svg class="ic"><use href="#i-chev-r"/></svg></button>
+          </div>
+        </article>
+      </section>
+    </div>
+
+    <!-- ===== side ===== -->
+    <aside class="side" aria-label="参会人与关键洞察">
+
+      <article class="side-card profileCard">
+        <div class="slot" id="voiceSlot" role="button" tabindex="0" aria-label="绑定新参会人声纹">
+          <div class="slotIdle">
+            <svg class="person" viewBox="0 0 120 96" aria-hidden="true">
+              <circle cx="60" cy="32" r="15"/>
+              <path d="M28 92c2-20 15-32 32-32s30 12 32 32"/>
+            </svg>
+          </div>
+          <div class="slotSampling" aria-hidden="true">
+            <div class="bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <span>声纹采样中…</span>
+          </div>
+          <span class="cam"><svg class="ic"><use href="#i-camera"/></svg></span>
         </div>
-      `).join('');
-
-      grid.querySelectorAll('.card-xfile-btn').forEach(b => {
-        b.addEventListener('click', () => openXFileDrawer(b.dataset.profile));
-      });
-    }
-
-    // =========================================================
-    // 4. INTERACTIVE 3D STANCE CUBE (HTML5 CANVAS)
-    // =========================================================
-    const cubeState = {
-      yaw: -0.42,
-      pitch: 0.28,
-      dragging: false,
-      lastX: 0,
-      lastY: 0,
-      projectedPoints: []
-    };
-
-    function project3D(x, y, z, cx, cy, scale) {
-      // Rotate around Y (yaw)
-      const cosY = Math.cos(cubeState.yaw), sinY = Math.sin(cubeState.yaw);
-      const x1 = x * cosY - z * sinY;
-      const z1 = x * sinY + z * cosY;
-      // Rotate around X (pitch)
-      const cosX = Math.cos(cubeState.pitch), sinX = Math.sin(cubeState.pitch);
-      const y2 = y * cosX - z1 * sinX;
-      const z2 = y * sinX + z1 * cosX;
-      const persp = 3.6 / (3.6 - z2 * 0.65);
-      return {
-        sx: cx + x1 * scale * persp,
-        sy: cy - y2 * scale * persp,
-        depth: z2
-      };
-    }
-
-    function drawCube() {
-      const canvas = document.getElementById('cubeCanvas');
-      if (!canvas) return;
-      const rect = canvas.parentElement.getBoundingClientRect();
-      if (rect.width < 20 || rect.height < 20) return;
-
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = rect.width * dpr;
-      canvas.height = rect.height * dpr;
-      const ctx = canvas.getContext('2d');
-      ctx.scale(dpr, dpr);
-
-      const w = rect.width, h = rect.height;
-      const cx = w / 2, cy = h / 2 + 4;
-      const scale = Math.min(w, h) * 0.28;
-
-      ctx.clearRect(0, 0, w, h);
-
-      // Cube vertices (-1..1 in X, -1..1 in Y mapped from 0..1, -1..1 in Z)
-      const verts = [
-        [-1,-1,-1], [1,-1,-1], [1,1,-1], [-1,1,-1],
-        [-1,-1, 1], [1,-1, 1], [1,1, 1], [-1,1, 1]
-      ].map(v => project3D(v[0], v[1], v[2], cx, cy, scale));
-
-      const edges = [
-        [0,1],[1,2],[2,3],[3,0],
-        [4,5],[5,6],[6,7],[7,4],
-        [0,4],[1,5],[2,6],[3,7]
-      ];
-
-      // Draw cube wireframe
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
-      ctx.lineWidth = 1;
-      edges.forEach(([a, b]) => {
-        ctx.beginPath();
-        ctx.moveTo(verts[a].sx, verts[a].sy);
-        ctx.lineTo(verts[b].sx, verts[b].sy);
-        ctx.stroke();
-      });
-
-      // Draw center reference axes
-      const axes = [
-        { from: [-1.15, 0, 0], to: [1.15, 0, 0], labelPos: [1.28, 0, 0], label: '支持+', negLabel: '反对-', negPos: [-1.28, 0, 0], color: 'rgba(96, 165, 250, 0.45)' },
-        { from: [0, -1.15, 0], to: [0, 1.15, 0], labelPos: [0, 1.28, 0], label: '高权重', color: 'rgba(167, 139, 250, 0.45)' },
-        { from: [0, 0, -1.15], to: [0, 0, 1.15], labelPos: [0, 0, 1.28], label: '激进', color: 'rgba(52, 211, 153, 0.45)' }
-      ];
-
-      ctx.font = '10px Inter, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-
-      axes.forEach(ax => {
-        const p1 = project3D(...ax.from, cx, cy, scale);
-        const p2 = project3D(...ax.to, cx, cy, scale);
-        ctx.strokeStyle = ax.color;
-        ctx.setLineDash([3, 3]);
-        ctx.beginPath();
-        ctx.moveTo(p1.sx, p1.sy);
-        ctx.lineTo(p2.sx, p2.sy);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        const lp = project3D(...ax.labelPos, cx, cy, scale);
-        ctx.fillStyle = '#94a3b8';
-        ctx.fillText(ax.label, lp.sx, lp.sy);
-        if (ax.negLabel) {
-          const np = project3D(...ax.negPos, cx, cy, scale);
-          ctx.fillText(ax.negLabel, np.sx, np.sy);
-        }
-      });
-
-      const showTrails = document.getElementById('toggleTrails').checked;
-
-      // Project speakers and sort back-to-front
-      const pts = state.profiles.map(p => {
-        const curY = p.cube.y * 2 - 1;
-        const prevY = p.prevCube.y * 2 - 1;
-        const cur = project3D(p.cube.x, curY, p.cube.z, cx, cy, scale);
-        const prev = project3D(p.prevCube.x, prevY, p.prevCube.z, cx, cy, scale);
-        return { profile: p, cur, prev };
-      }).sort((a, b) => a.cur.depth - b.cur.depth);
-
-      cubeState.projectedPoints = pts;
-
-      pts.forEach(({ profile: p, cur, prev }) => {
-        // Stance trajectory trail
-        if (showTrails) {
-          ctx.strokeStyle = p.color + '88';
-          ctx.lineWidth = 1.4;
-          ctx.setLineDash([2, 2]);
-          ctx.beginPath();
-          ctx.moveTo(prev.sx, prev.sy);
-          ctx.lineTo(cur.sx, cur.sy);
-          ctx.stroke();
-          ctx.setLineDash([]);
-
-          ctx.fillStyle = p.color + '66';
-          ctx.beginPath();
-          ctx.arc(prev.sx, prev.sy, 3, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        // Glow
-        const grad = ctx.createRadialGradient(cur.sx, cur.sy, 2, cur.sx, cur.sy, 15);
-        grad.addColorStop(0, p.color + '80');
-        grad.addColorStop(1, p.color + '00');
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(cur.sx, cur.sy, 15, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Core dot
-        ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.arc(cur.sx, cur.sy, 6.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-
-        // Name label
-        ctx.fillStyle = '#e2e8f0';
-        ctx.font = '11px Inter, sans-serif';
-        ctx.fillText(p.name.replace('（主讲）', ''), cur.sx, cur.sy - 13);
-      });
-    }
-
-    function initCubeInteractions() {
-      const canvas = document.getElementById('cubeCanvas');
-      const tooltip = document.getElementById('cubeTooltip');
-
-      canvas.addEventListener('pointerdown', e => {
-        cubeState.dragging = true;
-        cubeState.lastX = e.clientX;
-        cubeState.lastY = e.clientY;
-        canvas.setPointerCapture(e.pointerId);
-      });
-
-      canvas.addEventListener('pointermove', e => {
-        const rect = canvas.getBoundingClientRect();
-        const mx = e.clientX - rect.left;
-        const my = e.clientY - rect.top;
-
-        if (cubeState.dragging) {
-          const dx = e.clientX - cubeState.lastX;
-          const dy = e.clientY - cubeState.lastY;
-          cubeState.yaw += dx * 0.01;
-          cubeState.pitch = Math.max(-1.3, Math.min(1.3, cubeState.pitch + dy * 0.01));
-          cubeState.lastX = e.clientX;
-          cubeState.lastY = e.clientY;
-          tooltip.classList.add('hidden');
-          drawCube();
-          return;
-        }
-
-        // Hit test dots for hover tooltip
-        const hit = cubeState.projectedPoints.find(pt => Math.hypot(pt.cur.sx - mx, pt.cur.sy - my) < 14);
-        if (hit) {
-          const p = hit.profile;
-          tooltip.innerHTML = `
-            <div class="font-semibold text-slate-100 mb-0.5">${p.name} · ${p.currentStance}</div>
-            <div class="text-slate-400">立场 ${(p.cube.x * 100).toFixed(0)} | 权重 ${(p.cube.y * 100).toFixed(0)} | 紧迫 ${(p.cube.z * 100).toFixed(0)}</div>
-            <div class="text-indigo-300 mt-1">点击打开 X 档案 →</div>
-          `;
-          tooltip.style.left = Math.min(rect.width - 190, Math.max(8, mx + 12)) + 'px';
-          tooltip.style.top = Math.max(8, my - 46) + 'px';
-          tooltip.classList.remove('hidden');
-        } else {
-          tooltip.classList.add('hidden');
-        }
-      });
-
-      canvas.addEventListener('pointerup', e => {
-        if (!cubeState.dragging) return;
-        cubeState.dragging = false;
-        const rect = canvas.getBoundingClientRect();
-        const mx = e.clientX - rect.left;
-        const my = e.clientY - rect.top;
-        const hit = cubeState.projectedPoints.find(pt => Math.hypot(pt.cur.sx - mx, pt.cur.sy - my) < 14);
-        if (hit) openXFileDrawer(hit.profile.id);
-      });
-
-      document.querySelectorAll('.cube-preset').forEach(btn => {
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('.cube-preset').forEach(b => {
-            b.className = 'cube-preset px-1.5 py-0.5 rounded text-[10px] bg-slate-800 text-slate-400 hover:text-slate-200';
-          });
-          btn.className = 'cube-preset px-1.5 py-0.5 rounded text-[10px] bg-indigo-600 text-white';
-          const mode = btn.dataset.preset;
-          if (mode === 'iso') { cubeState.yaw = -0.58; cubeState.pitch = 0.36; }
-          if (mode === 'xy') { cubeState.yaw = 0; cubeState.pitch = 0; }
-          if (mode === 'xz') { cubeState.yaw = 0; cubeState.pitch = 1.48; }
-          drawCube();
-        });
-      });
-
-      document.getElementById('toggleTrails').addEventListener('change', drawCube);
-      window.addEventListener('resize', drawCube);
-    }
-
-    // =========================================================
-    // 5. X-FILES DRAWER & VOICEPRINT BINDING
-    // =========================================================
-    function updatePendingBadge() {
-      const total = state.profiles.reduce((sum, p) => sum + p.pendingUpdates.length, 0);
-      const badge = document.getElementById('xfilePendingBadge');
-      badge.textContent = total;
-      badge.classList.toggle('hidden', total === 0);
-    }
-
-    function openXFileDrawer(profileId) {
-      if (profileId) state.selectedProfileId = profileId;
-      renderXFileDrawer();
-      document.getElementById('xfileBackdrop').classList.remove('hidden');
-      document.getElementById('xfileDrawer').classList.remove('translate-x-full');
-    }
-
-    function closeXFileDrawer() {
-      document.getElementById('xfileBackdrop').classList.add('hidden');
-      document.getElementById('xfileDrawer').classList.add('translate-x-full');
-    }
-
-    function renderXFileDrawer() {
-      const listEl = document.getElementById('xfileList');
-      listEl.innerHTML = state.profiles.map(p => {
-        const active = p.id === state.selectedProfileId;
-        return `
-          <button data-pid="${p.id}" class="xf-item shrink-0 sm:w-full text-left px-2.5 py-2 rounded-lg border transition flex items-center justify-between gap-2 ${active ? 'bg-indigo-500/20 border-indigo-400/50 text-white' : 'bg-slate-900/60 border-transparent hover:bg-slate-800/70 text-slate-300'}">
-            <div class="flex items-center gap-2 min-w-0">
-              <span class="w-2 h-2 rounded-full shrink-0" style="background:${p.color}"></span>
-              <div class="truncate">
-                <div class="text-xs font-medium truncate">${p.name}</div>
-                <div class="text-[10px] text-slate-400 truncate">${p.role}</div>
-              </div>
-            </div>
-            ${p.pendingUpdates.length ? `<span class="w-2 h-2 rounded-full bg-amber-400 shrink-0" title="有待审核增量更新"></span>` : ''}
-          </button>
-        `;
-      }).join('');
-
-      listEl.querySelectorAll('.xf-item').forEach(b => {
-        b.addEventListener('click', () => {
-          state.selectedProfileId = b.dataset.pid;
-          renderXFileDrawer();
-        });
-      });
-
-      const p = state.profiles.find(x => x.id === state.selectedProfileId) || state.profiles[0];
-      const detailEl = document.getElementById('xfileDetail');
-
-      detailEl.innerHTML = `
-        <!-- Top Identity & Voiceprint Card -->
-        <div class="rounded-xl p-4 bg-slate-950/70 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div class="flex items-center gap-3">
-            <div class="w-11 h-11 rounded-full flex items-center justify-center text-base font-bold text-white shrink-0" style="background:${p.color}33; border: 2px solid ${p.color}">
-              ${p.name.slice(0, 1)}
-            </div>
-            <div>
-              <div class="flex items-center gap-2">
-                <h3 class="text-sm font-semibold text-white">${p.name}</h3>
-                <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">${p.relation}</span>
-              </div>
-              <p class="text-xs text-slate-400 mt-0.5">${p.org} · ${p.role}</p>
-            </div>
-          </div>
-
-          <div class="flex items-center gap-3 bg-slate-900/90 border border-slate-800 rounded-lg px-3 py-2">
-            <div class="flex items-end gap-0.5 h-5">
-              ${[40, 80, 55, 100, 65, 90, 45].map(h => `<span class="w-1 rounded-full bg-indigo-400/80" style="height:${h}%"></span>`).join('')}
-            </div>
-            <div>
-              <div class="text-[11px] font-medium text-emerald-300">${p.voiceprintStatus} (${p.confidence}%)</div>
-              <div class="text-[10px] text-slate-500">已收录 ${p.samples} 段声纹样本</div>
-            </div>
-          </div>
+        <div class="profileMeta">
+          <b id="slotTitle">新增参会人</b>
+          <small id="slotSub">未识别的发言将在此绑定声纹</small>
         </div>
-
-        <!-- Pending AI Updates Review -->
-        ${p.pendingUpdates.length ? `
-          <div class="rounded-xl p-3.5 bg-amber-500/10 border border-amber-500/30 space-y-2">
-            <div class="text-xs font-semibold text-amber-200 flex items-center gap-1.5">
-              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-              <span>本场会议新提炼画像（待审核入库）</span>
-            </div>
-            ${p.pendingUpdates.map(u => `
-              <div class="flex items-center justify-between gap-2 bg-slate-950/60 rounded-lg px-3 py-2 border border-amber-500/20">
-                <span class="text-xs text-slate-200">${u.text}</span>
-                <div class="flex items-center gap-1.5 shrink-0">
-                  <button data-accept="${u.id}" class="accept-upd-btn px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-[11px] text-white font-medium transition">采纳入库</button>
-                  <button data-reject="${u.id}" class="reject-upd-btn px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-400 transition">忽略</button>
-                </div>
-              </div>
-            `).join('')}
+        <div class="profileRow">
+          <div class="avStack">
+            <span class="av av-us" data-who="us">林</span>
+            <span class="av av-zhang" data-who="zhang">张</span>
+            <span class="av av-li" data-who="li">李</span>
+            <span class="av av-b" data-who="b">B</span>
           </div>
-        ` : ''}
-
-        <!-- AI Extracted Profile Grid -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <div class="rounded-xl p-3.5 bg-slate-950/50 border border-slate-800 space-y-2">
-            <div class="text-[11px] font-semibold text-slate-400">性格与沟通偏好（AI 历次提炼）</div>
-            <div class="flex flex-wrap gap-1.5">
-              ${p.personality.map(t => `<span class="text-[11px] px-2 py-0.5 rounded-md bg-indigo-500/15 border border-indigo-500/25 text-indigo-200">${t}</span>`).join('')}
-            </div>
-            <p class="text-xs text-slate-300 leading-relaxed pt-1">${p.preferences}</p>
-          </div>
-
-          <div class="rounded-xl p-3.5 bg-slate-950/50 border border-slate-800 space-y-2">
-            <div class="text-[11px] font-semibold text-slate-400">负责 / 参与过的项目</div>
-            <ul class="space-y-1.5 text-xs text-slate-300">
-              ${p.projects.map(pr => `<li class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-blue-400 shrink-0"></span><span>${pr}</span></li>`).join('')}
-            </ul>
-          </div>
+          <span class="profileRowTxt">已匹配 4 人</span>
+          <button class="mini" id="viewAllSpeakers" type="button">查看全部</button>
         </div>
+      </article>
 
-        <!-- Historical Viewpoints -->
-        <div class="rounded-xl p-3.5 bg-slate-950/50 border border-slate-800 space-y-2">
-          <div class="text-[11px] font-semibold text-slate-400">历史核心观点沉淀</div>
-          <ul class="space-y-1.5 text-xs text-slate-300">
-            ${p.viewpoints.map(v => `<li class="flex items-start gap-2"><span class="text-slate-500">•</span><span>${v}</span></li>`).join('')}
-          </ul>
-        </div>
+      <article class="side-card insightCard">
+        <header><h3>关键洞察</h3><span class="count">7</span></header>
+        <ul class="insights" id="insights">
+          <li class="insight searchable">
+            <button class="insightBtn" type="button" aria-expanded="false">
+              <i class="in-dot dot-black"></i>
+              <span class="in-tx"><b>首年预算底线 180 万</b><small>我方立场 · 14:06</small></span>
+              <span class="in-chev"><svg class="ic"><use href="#i-chev-r"/></svg></span>
+            </button>
+            <div class="in-detail"><div class="in-detail-in"><p>不降价换范围。若对方继续压价，用分期交付清单与风险拆解对冲，守住首年 180 万。</p></div></div>
+          </li>
+          <li class="insight searchable">
+            <button class="insightBtn" type="button" aria-expanded="false">
+              <i class="in-dot dot-mint"></i>
+              <span class="in-tx"><b>9 月底核心报表上线</b><small>双方共识 · 14:04</small></span>
+              <span class="in-chev"><svg class="ic"><use href="#i-chev-r"/></svg></span>
+            </button>
+            <div class="in-detail"><div class="in-detail-in"><p>双方确认的时间硬约束，可作为“缩范围”谈判的支点：保节点，就要砍范围。</p></div></div>
+          </li>
+          <li class="insight searchable">
+            <button class="insightBtn" type="button" aria-expanded="false">
+              <i class="in-dot dot-lilac"></i>
+              <span class="in-tx"><b>三期迁移脏数据量级未知</b><small>核心分歧 · 14:20</small></span>
+              <span class="in-chev"><svg class="ic"><use href="#i-chev-r"/></svg></span>
+            </button>
+            <div class="in-detail"><div class="in-detail-in"><p>对方“打包免费”诉求的最大漏洞：没有任何人知道脏数据量级，报价与工期都无法成立。</p></div></div>
+          </li>
+          <li class="insight searchable">
+            <button class="insightBtn" type="button" aria-expanded="false">
+              <i class="in-dot dot-pink"></i>
+              <span class="in-tx"><b>竞品 140 万全包报价</b><small>压价信号 · 14:12</small></span>
+              <span class="in-chev"><svg class="ic"><use href="#i-chev-r"/></svg></span>
+            </button>
+            <div class="in-detail"><div class="in-detail-in"><p>无模块明细、无实施人天、无 SLA 赔偿——属于空口压价，应拆开逐项对标。</p></div></div>
+          </li>
+          <li class="insight searchable">
+            <button class="insightBtn" type="button" aria-expanded="false">
+              <i class="in-dot dot-gray"></i>
+              <span class="in-tx"><b>停机 48 小时回滚窗口</b><small>待确认 · 14:30</small></span>
+              <span class="in-chev"><svg class="ic"><use href="#i-chev-r"/></svg></span>
+            </button>
+            <div class="in-detail"><div class="in-detail-in"><p>建议追问：若迁移导致停机超 48 小时，上线节点是否顺延？把技术风险转成对方的决策压力。</p></div></div>
+          </li>
+          <li class="insight searchable">
+            <button class="insightBtn" type="button" aria-expanded="false">
+              <i class="in-dot dot-mint"></i>
+              <span class="in-tx"><b>驻场支持不含 SLA</b><small>口径细节 · 14:26</small></span>
+              <span class="in-chev"><svg class="ic"><use href="#i-chev-r"/></svg></span>
+            </button>
+            <div class="in-detail"><div class="in-detail-in"><p>对方用“免费两周驻场”替代赔偿条款，属于典型的口径置换，需拉回到书面 SLA。</p></div></div>
+          </li>
+          <li class="insight searchable">
+            <button class="insightBtn" type="button" aria-expanded="false">
+              <i class="in-dot dot-lilac"></i>
+              <span class="in-tx"><b>周末回滚窗口可谈</b><small>可交换条件 · 14:32</small></span>
+              <span class="in-chev"><svg class="ic"><use href="#i-chev-r"/></svg></span>
+            </button>
+            <div class="in-detail"><div class="in-detail-in"><p>张明远首次松动：周末窗口可以作为交换筹码，换取三期迁移的单独计价。</p></div></div>
+          </li>
+        </ul>
+      </article>
 
-        <!-- Manual Enrichment Notes -->
-        <div class="rounded-xl p-3.5 bg-slate-950/50 border border-slate-800 space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="text-[11px] font-semibold text-slate-400">人工补充背景、关系与雷区备注</span>
-            <button id="btnSaveXNote" class="px-2.5 py-1 rounded-md bg-indigo-600 hover:bg-indigo-500 text-[11px] font-medium text-white transition">保存备注</button>
-          </div>
-          <textarea id="xfileNoteInput" rows="3" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-400 leading-relaxed">${p.manualNotes}</textarea>
-        </div>
-      `;
+      <article class="side-black" aria-label="决策准备度">
+        <div class="sbTop"><span>决策准备度</span><span class="sbTag">实时推演</span></div>
+        <div class="sbNum"><b>17</b><span>/ 20</span></div>
+        <div class="sbBar"><i></i></div>
+        <p class="sbNote">逻辑漏洞已覆盖 <b>4/5</b> · 待办 <b id="pendingCount">3</b> 项在途</p>
+        <button class="sbBtn" id="openModal" type="button">展开推演 <svg class="ic"><use href="#i-plus"/></svg></button>
+      </article>
+    </aside>
 
-      lucide.createIcons();
+  </div>
+</div>
 
-      detailEl.querySelector('#btnSaveXNote').addEventListener('click', () => {
-        p.manualNotes = detailEl.querySelector('#xfileNoteInput').value.trim();
-        showToast(`已保存 ${p.name} 的背景补充信息`);
-      });
+<!-- ===== modal ===== -->
+<div class="modal" id="modal" hidden>
+  <div class="modalScrim" data-close></div>
+  <div class="modalCard" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <header>
+      <div>
+        <small>决策推演 · 实时评估</small>
+        <h3 id="modalTitle">这套打法，17 / 20</h3>
+      </div>
+      <button class="icon-btn" id="closeModal" type="button" aria-label="关闭"><svg class="ic"><use href="#i-x"/></svg></button>
+    </header>
+    <div class="scores">
+      <div class="scoreRow"><span>锚定清晰度</span><i><b style="width:90%"></b></i><em>18</em></div>
+      <div class="scoreRow"><span>漏洞覆盖</span><i><b style="width:80%"></b></i><em>16</em></div>
+      <div class="scoreRow"><span>时间压迫</span><i><b style="width:75%"></b></i><em>15</em></div>
+      <div class="scoreRow"><span>分工落地</span><i><b style="width:95%"></b></i><em>19</em></div>
+    </div>
+    <p class="modalNote"><b>下一步建议：</b>先抛出「Q3 延期是否接受」的追问，逼对方在「缩范围」和「加预算」之间二选一；同时让李敏在明早 10:00 前补齐脏数据量级评估，把风险时间点前移。</p>
+  </div>
+</div>
 
-      detailEl.querySelectorAll('.accept-upd-btn').forEach(b => {
-        b.addEventListener('click', () => {
-          const idx = p.pendingUpdates.findIndex(u => u.id === b.dataset.accept);
-          if (idx > -1) {
-            const [item] = p.pendingUpdates.splice(idx, 1);
-            p.viewpoints.unshift(item.text.replace(/^新增.+?：/, ''));
-            updatePendingBadge();
-            renderXFileDrawer();
-            showToast('已合并新画像到长期 X 档案');
-          }
-        });
-      });
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-      detailEl.querySelectorAll('.reject-upd-btn').forEach(b => {
-        b.addEventListener('click', () => {
-          p.pendingUpdates = p.pendingUpdates.filter(u => u.id !== b.dataset.reject);
-          updatePendingBadge();
-          renderXFileDrawer();
-          showToast('已忽略该条增量建议');
-        });
-      });
-    }
+<script>
+(function(){
+  'use strict';
+  var $  = function(s, r){ return (r || document).querySelector(s); };
+  var $$ = function(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var clamp = function(v, a, b){ return Math.min(b, Math.max(a, v)); };
 
-    function openBindModal(unboundKey) {
-      state.bindingSpeakerKey = unboundKey;
-      const list = document.getElementById('bindCandidateList');
-      const candidates = state.profiles.filter(p => p.id !== 'p_me');
-      list.innerHTML = candidates.map(p => `
-        <button data-pid="${p.id}" class="bind-pick-btn w-full flex items-center justify-between px-3 py-2 rounded-lg bg-slate-950 hover:bg-indigo-500/20 border border-slate-800 hover:border-indigo-400/50 transition">
-          <div class="flex items-center gap-2">
-            <span class="w-2.5 h-2.5 rounded-full" style="background:${p.color}"></span>
-            <span class="font-medium text-slate-100">${p.name}</span>
-            <span class="text-slate-400">${p.role}</span>
-          </div>
-          <span class="text-[10px] text-indigo-300">选择绑定</span>
-        </button>
-      `).join('');
+  /* ---------- toast ---------- */
+  var toastEl = $('#toast'), toastT = null;
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add('is-on');
+    clearTimeout(toastT);
+    toastT = setTimeout(function(){ toastEl.classList.remove('is-on'); }, 2200);
+  }
 
-      list.querySelectorAll('.bind-pick-btn').forEach(b => {
-        b.addEventListener('click', () => {
-          const target = state.profiles.find(x => x.id === b.dataset.pid);
-          if (!target) return;
-          // Retroactively update all matching bubbles & loopholes
-          state.transcripts.forEach(t => {
-            if (t.unboundKey === state.bindingSpeakerKey) {
-              t.speakerId = target.id;
-              t.speakerLabel = target.name;
-              t.confidence = 96;
-              delete t.unboundKey;
-            }
-          });
-          state.loopholes.forEach(f => {
-            if (f.speaker === '发言人 B') f.speaker = target.name;
-          });
-          target.voiceprintStatus = '声纹已绑定入库';
-          target.confidence = 96;
-          target.samples += 1;
-          document.getElementById('bindModal').classList.add('hidden');
-          renderTranscripts();
-          renderTacticalZone();
-          renderViewpointCards();
-          showToast(`已将声纹绑定至「${target.name}」，并回溯更新全部字幕`);
-        });
-      });
+  /* ---------- tabs ---------- */
+  var panelMap = {};
+  $$('.panel').forEach(function(p){ panelMap[p.dataset.panel] = p; });
 
-      document.getElementById('bindModal').classList.remove('hidden');
-    }
-
-    // =========================================================
-    // 6. VIEW SWITCHING, SIMULATION & EVENT WIRING
-    // =========================================================
-    function setWorkspaceView(view) {
-      state.activeView = view;
-      document.querySelectorAll('.view-tab').forEach(btn => {
-        const active = btn.dataset.view === view;
-        btn.className = active
-          ? 'view-tab px-2.5 py-1 rounded-md bg-slate-800 text-slate-100 font-medium transition flex items-center gap-1.5'
-          : 'view-tab px-2.5 py-1 rounded-md text-slate-400 hover:text-slate-200 transition flex items-center gap-1.5';
-      });
-
-      const pWB = document.getElementById('panelWhiteboard');
-      const pCards = document.getElementById('panelCards');
-      const pCube = document.getElementById('panelCube');
-
-      pWB.classList.add('hidden');
-      pCards.classList.add('hidden');
-      pCube.classList.add('hidden');
-      pCube.classList.remove('xl:w-[370px]', 'flex-1');
-
-      if (view === 'split') {
-        pWB.classList.remove('hidden');
-        pCube.classList.remove('hidden');
-        pCube.classList.add('xl:w-[370px]');
-      } else if (view === 'whiteboard') {
-        pWB.classList.remove('hidden');
-      } else if (view === 'cards') {
-        pCards.classList.remove('hidden');
-      } else if (view === 'cube') {
-        pCube.classList.remove('hidden');
-        pCube.classList.add('flex-1');
-      }
-
-      if (view === 'split' || view === 'cube') {
-        requestAnimationFrame(drawCube);
-      }
-    }
-
-    function triggerManualSummary() {
-      const btn = document.getElementById('btnTriggerSummary');
-      const txt = document.getElementById('triggerText');
-      btn.disabled = true;
-      txt.textContent = 'AI 策略推演中...';
-
-      setTimeout(() => {
-        btn.disabled = false;
-        txt.textContent = '立即触发总结';
-        state.countdownSec = state.freqSec || 180;
-
-        // Add new timestamp snapshot
-        const now = new Date();
-        const ts = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-        state.snapshots.push({ time: ts, label: `${ts} 手动` });
-        if (state.snapshots.length > 4) state.snapshots.shift();
-        state.activeSnapshotIdx = state.snapshots.length - 1;
-
-        // Slight realistic shift in Zhang's cube position toward compromise
-        const zhang = state.profiles.find(p => p.id === 'p_zhang');
-        if (zhang) {
-          zhang.prevCube = { ...zhang.cube };
-          zhang.cube.x = Math.min(0.2, +(zhang.cube.x + 0.18).toFixed(2));
-        }
-
-        renderSnapshots();
-        drawCube();
-        showToast('已完成本轮观点汇总、漏洞校验与人立方坐标刷新');
-      }, 650);
-    }
-
-    function injectNextSpeech() {
-      if (state.speechQueueIdx >= state.simulatedQueue.length) {
-        showToast('演示对话已播放完毕，可点击「立即触发总结」体验刷新');
-        return;
-      }
-      const next = state.simulatedQueue[state.speechQueueIdx++];
-      const id = 't_sim_' + Date.now();
-      const mins = 14 + state.speechQueueIdx;
-      state.transcripts.push({
-        id,
-        time: `14:${mins}`,
-        ...next
-      });
-      renderTranscripts();
-      const list = document.getElementById('transcriptList');
-      list.scrollTop = list.scrollHeight;
-
-      // Update interim preview text
-      const nextPreview = state.simulatedQueue[state.speechQueueIdx];
-      if (nextPreview) {
-        document.getElementById('interimSpeaker').textContent = `${nextPreview.speakerLabel} · 实时断句中`;
-        document.getElementById('interimText').textContent = nextPreview.text.slice(0, 26) + '...';
-      } else {
-        document.getElementById('interimSpeaker').textContent = '监听双轨音频流...';
-        document.getElementById('interimText').textContent = '等待下一位参会人发言...';
-      }
-      showToast(`已转写「${next.speakerLabel}」的新发言并完成语义断句`);
-    }
-
-    function wireEvents() {
-      // View tabs
-      document.querySelectorAll('.view-tab').forEach(btn => {
-        btn.addEventListener('click', () => setWorkspaceView(btn.dataset.view));
-      });
-
-      // Frequency buttons
-      document.querySelectorAll('.freq-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('.freq-btn').forEach(b => {
-            b.className = 'freq-btn px-2.5 py-1 rounded-md text-slate-400 hover:text-slate-200 transition';
-          });
-          btn.className = 'freq-btn px-2.5 py-1 rounded-md bg-blue-600 text-white font-medium shadow-sm transition';
-          state.freqSec = Number(btn.dataset.freq);
-          state.countdownSec = state.freqSec;
-          document.getElementById('countdownVal').textContent = state.freqSec === 0 ? '手动模式' : formatMinSec(state.countdownSec);
-          showToast(state.freqSec === 0 ? '已切换为仅手动触发总结' : `已调整自动总结频率为每 ${state.freqSec / 60} 分钟`);
-        });
-      });
-
-      // Trigger summary
-      document.getElementById('btnTriggerSummary').addEventListener('click', triggerManualSummary);
-
-      // Simulate speech
-      document.getElementById('btnSimulateSpeech').addEventListener('click', injectNextSpeech);
-
-      // Transcript filter & search
-      document.getElementById('transcriptSearch').addEventListener('input', renderTranscripts);
-      document.getElementById('transcriptFilter').addEventListener('change', renderTranscripts);
-
-      // Recording toggle
-      document.getElementById('btnToggleRec').addEventListener('click', () => {
-        state.recording = !state.recording;
-        document.getElementById('recLabel').textContent = state.recording ? '双轨内录中' : '采集已暂停';
-        document.getElementById('recIndicator').classList.toggle('rec-dot', state.recording);
-        document.getElementById('recIndicator').classList.toggle('bg-slate-500', !state.recording);
-        showToast(state.recording ? '已恢复 WASAPI 内录与麦克风采集' : '已暂停音频采集');
-      });
-
-      // Privacy shield toggle
-      document.getElementById('btnPrivacy').addEventListener('click', () => {
-        state.privacyShield = !state.privacyShield;
-        const btn = document.getElementById('btnPrivacy');
-        document.getElementById('privacyLabel').textContent = state.privacyShield ? '防录屏保护已开启' : '防录屏已关闭';
-        btn.className = state.privacyShield
-          ? 'hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/25 transition text-[11px] font-medium shrink-0'
-          : 'hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700 text-slate-400 hover:text-slate-200 transition text-[11px] font-medium shrink-0';
-        showToast(state.privacyShield ? '已开启防共享屏幕捕获保护' : '已关闭防录屏保护（共享屏幕时对方可见）');
-      });
-
-      // Boss key overlay
-      const toggleBoss = () => document.getElementById('bossKeyOverlay').classList.toggle('hidden');
-      document.getElementById('btnBossKey').addEventListener('click', toggleBoss);
-      document.getElementById('btnExitBossKey').addEventListener('click', toggleBoss);
-
-      // Window sim buttons
-      document.getElementById('btnMinSim').addEventListener('click', () => showToast('桌面端支持一键切换至边缘 Mini HUD 浮窗模式'));
-      document.getElementById('btnMaxSim').addEventListener('click', () => showToast('已适配当前显示器分辨率布局'));
-
-      // X-File drawer
-      document.getElementById('btnOpenXFiles').addEventListener('click', () => openXFileDrawer());
-      document.getElementById('btnCloseXFiles').addEventListener('click', closeXFileDrawer);
-      document.getElementById('xfileBackdrop').addEventListener('click', closeXFileDrawer);
-
-      document.getElementById('btnNewProfile').addEventListener('click', () => {
-        const newId = 'p_new_' + Date.now();
-        state.profiles.push({
-          id: newId,
-          name: '新参会人 ' + (state.profiles.length + 1),
-          role: '待补充职级',
-          org: '客户方 / 合作方',
-          relation: '待标注',
-          color: '#a855f7',
-          voiceprintStatus: '待录入声纹',
-          confidence: 0,
-          samples: 0,
-          personality: ['待提炼'],
-          preferences: '开会发言后系统将自动归纳其沟通偏好。',
-          viewpoints: ['暂无历史记录'],
-          projects: ['暂无关联项目'],
-          manualNotes: '',
-          pendingUpdates: [],
-          cube: { x: 0, y: 0.5, z: 0 },
-          prevCube: { x: 0, y: 0.5, z: 0 },
-          currentStance: '中立观察',
-          coreDemand: '待本场发言后自动提炼核心诉求。'
-        });
-        state.selectedProfileId = newId;
-        renderXFileDrawer();
-        renderViewpointCards();
-        drawCube();
-        showToast('已创建空白人物 X 档案，可手动补充背景或绑定声纹');
-      });
-
-      // Strategy modal
-      const openStrat = () => {
-        document.getElementById('inputMeetingTitle').value = state.ourStrategyConfig.title;
-        document.getElementById('inputOurBaseline').value = state.ourStrategyConfig.baseline;
-        document.getElementById('inputOurPitch').value = state.ourStrategyConfig.pitch;
-        document.getElementById('strategyModal').classList.remove('hidden');
-      };
-      const closeStrat = () => document.getElementById('strategyModal').classList.add('hidden');
-      document.getElementById('btnStrategyModal').addEventListener('click', openStrat);
-      document.getElementById('btnCloseStrategyModal').addEventListener('click', closeStrat);
-      document.getElementById('btnCancelStrategy').addEventListener('click', closeStrat);
-      document.getElementById('btnSaveStrategy').addEventListener('click', () => {
-        state.ourStrategyConfig.title = document.getElementById('inputMeetingTitle').value.trim() || state.ourStrategyConfig.title;
-        state.ourStrategyConfig.baseline = document.getElementById('inputOurBaseline').value.trim() || state.ourStrategyConfig.baseline;
-        state.ourStrategyConfig.pitch = document.getElementById('inputOurPitch').value.trim() || state.ourStrategyConfig.pitch;
-        renderTacticalZone();
-        closeStrat();
-        showToast('已更新我方战略锚点与底线设定');
-      });
-
-      // Bind modal close
-      document.getElementById('btnCloseBindModal').addEventListener('click', () => {
-        document.getElementById('bindModal').classList.add('hidden');
-      });
-
-      // Add mindmap todo node
-      document.getElementById('btnAddMindNode').addEventListener('click', () => {
-        const todoBr = state.mindmap.branches.find(b => b.id === 'b_todo');
-        if (todoBr) {
-          todoBr.nodes.push({
-            id: 'n_' + Date.now(),
-            text: '【新增待办】双击此处编辑具体事项与责任人',
-            locked: true
-          });
-          if (state.activeView !== 'split' && state.activeView !== 'whiteboard') {
-            setWorkspaceView('whiteboard');
-          }
-          renderMindmap();
-          showToast('已新增锁定待办节点，双击可修改内容');
-        }
-      });
-
-      // Export memo
-      document.getElementById('btnExportMemo').addEventListener('click', () => {
-        const md = `# ${state.ourStrategyConfig.title}\n\n## 我方底线\n- ${state.ourStrategyConfig.baseline}\n\n## 思维导图要点\n` +
-          state.mindmap.branches.map(b => `### ${b.title}\n` + b.nodes.map(n => `- ${n.text}`).join('\n')).join('\n\n');
-        copyText(md);
-        showToast('已将结构化 Markdown 会议纪要复制到剪贴板');
-      });
-
-      // Global shortcuts (Ctrl+Enter summary, Ctrl+Shift+H boss key)
-      window.addEventListener('keydown', e => {
-        if (e.ctrlKey && e.key === 'Enter') {
-          e.preventDefault();
-          triggerManualSummary();
-        }
-        if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'h') {
-          e.preventDefault();
-          toggleBoss();
-        }
-      });
-    }
-
-    // =========================================================
-    // 7. LIVE TIMER LOOP & INIT
-    // =========================================================
-    function startTimers() {
-      setInterval(() => {
-        if (!state.recording) return;
-        state.elapsedSec++;
-        document.getElementById('recTimer').textContent = formatTime(state.elapsedSec);
-
-        if (state.freqSec > 0) {
-          state.countdownSec--;
-          if (state.countdownSec <= 0) {
-            state.countdownSec = state.freqSec;
-            showToast('定时周期已到，已静默刷新观点总结与人立方图');
-          }
-          document.getElementById('countdownVal').textContent = formatMinSec(state.countdownSec);
-        }
-      }, 1000);
-    }
-
-    window.addEventListener('DOMContentLoaded', () => {
-      lucide.createIcons();
-      renderTranscripts();
-      renderTacticalZone();
-      renderSnapshots();
-      renderMindmap();
-      renderViewpointCards();
-      updatePendingBadge();
-      initCubeInteractions();
-      wireEvents();
-      setWorkspaceView('split');
-      startTimers();
+  function showTab(name){
+    if(!panelMap[name]) return;
+    $$('.tab').forEach(function(t){
+      var on = t.dataset.tab === name;
+      t.classList.toggle('is-active', on);
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
     });
-  </script>
+    $$('.panel').forEach(function(p){ p.classList.toggle('is-active', p.dataset.panel === name); });
+    $$('.rail-btn[data-go]').forEach(function(b){ b.classList.toggle('is-active', b.dataset.go === name); });
+    if(name === 'map') requestAnimationFrame(function(){ requestAnimationFrame(drawMap); });
+    if(name === 'cube') renderCube();
+  }
+  $$('.tab').forEach(function(t){ t.addEventListener('click', function(){ showTab(t.dataset.tab); }); });
+  $$('.rail-btn[data-go]').forEach(function(b){ b.addEventListener('click', function(){ showTab(b.dataset.go); }); });
+
+  /* ---------- clock ---------- */
+  var secs = 42 * 60 + 31;
+  function fmt(s){
+    var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), ss = s % 60;
+    return [h, m, ss].map(function(n){ return String(n).padStart(2, '0'); }).join(':');
+  }
+  function paintClock(){
+    var t = fmt(secs);
+    $('#clock').textContent = t;
+    $('#clockBig').textContent = t;
+  }
+
+  /* ---------- chart data ---------- */
+  var COLS = [
+    {t:'14:00', w:'张明远', segs:[['zhang',2],['us',1]], q:'先过一遍议程，价格和工期今天必须落定。'},
+    {t:'14:02', w:'我方',   segs:[['us',2]],            q:'可以，先对范围，再谈商务条款。'},
+    {t:'14:04', w:'张明远', segs:[['zhang',3],['li',1]], q:'9 月底核心报表必须上线，时间不能再让。'},
+    {t:'14:06', w:'我方',   segs:[['us',3],['zhang',1]], q:'首年预算不低于 180 万，这是我们的底线。'},
+    {t:'14:08', w:'李敏',   segs:[['li',2],['us',1]],    q:'分阶段灰度更稳妥，第一期先上核心报表。'},
+    {t:'14:10', w:'张明远', segs:[['zhang',2],['b',1]],  q:'竞品 140 万全包，你们是不是可以再让一点？'},
+    {t:'14:12', w:'发言人B', segs:[['b',2]],             q:'140 万包含三期迁移，签约两周就能启动。'},
+    {t:'14:14', w:'我方',   segs:[['us',4]],            q:'请把交付清单和实施人天拆开看，再对比总价。'},
+    {t:'14:16', w:'张明远', segs:[['zhang',1],['us',1]], q:'时间只有四周，我这里经不起折腾。'},
+    {t:'14:18', w:'我方',   segs:[['us',3],['li',1]],    q:'加人可以，但范围要重新切分，三期不进首期。'},
+    {t:'14:20', w:'李敏',   segs:[['li',2]],            q:'老 ERP 脏数据量级还没评估，需要一天时间。'},
+    {t:'14:22', w:'张明远', segs:[['zhang',3]],         q:'9 月 30 日上线节点不能动，一天都不能。'},
+    {t:'14:24', w:'我方',   segs:[['us',2],['b',1]],     q:'那请在“缩范围”和“加预算”之间做个选择。'},
+    {t:'14:26', w:'发言人B', segs:[['b',1]],             q:'我们这边可以免费送两周驻场支持。'},
+    {t:'14:28', w:'我方',   segs:[['us',3],['zhang',1]], q:'驻场解决不了停机风险，SLA 条款才是关键。'},
+    {t:'14:30', w:'李敏',   segs:[['li',1],['zhang',1]], q:'技术上需要 48 小时回滚窗口，否则风险太大。'},
+    {t:'14:32', w:'张明远', segs:[['zhang',2],['li',1]], q:'回头看看能不能把回滚放到周末做。'},
+    {t:'14:34', w:'我方',   segs:[['us',2]],            q:'周末窗口可以谈，但需按人天单独计价。'},
+    {t:'14:36', w:'发言人B', segs:[['b',2]],             q:'竞品那边是含在总价里的，不用另算。'},
+    {t:'14:38', w:'我方',   segs:[['us',3],['zhang',1]], q:'含在总价里的是没有 SLA 的版本，风险请自担。'},
+    {t:'14:40', w:'张明远', segs:[['zhang',2]],         q:'这样吧，今天先定范围，价格下周再谈一轮。'}
+  ];
+  var MORE = [
+    {w:'我方',   segs:[['us',2],['li',1]], q:'可以，那我们先把首期范围清单发出来。'},
+    {w:'李敏',   segs:[['li',2]],          q:'清单里我会标注数据迁移的风险等级。'},
+    {w:'张明远', segs:[['zhang',2],['us',1]], q:'价格窗口最晚下周一，别拖。'},
+    {w:'我方',   segs:[['us',3]],          q:'下周一会把对标表发您，逐项对功能和人天。'},
+    {w:'发言人B', segs:[['b',1],['zhang',1]], q:'我们可以同步准备演示环境。'},
+    {w:'我方',   segs:[['us',2]],          q:'演示可以，但以功能清单为唯一口径。'},
+    {w:'李敏',   segs:[['li',1],['us',1]], q:'环境搭建需要客户方开放测试账号。'},
+    {w:'张明远', segs:[['zhang',2]],       q:'账号没问题，今天下班前给到。'}
+  ];
+  var MORE_T = ['14:42','14:44','14:46','14:48','14:50','14:52','14:54','14:56','14:58','15:00','15:02','15:04'];
+
+  function addMin(t, d){
+    var p = t.split(':');
+    var h = parseInt(p[0], 10), m = parseInt(p[1], 10) + d;
+    h += Math.floor(m / 60); m = m % 60; h = h % 24;
+    return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+  }
+
+  var cols = COLS.slice();
+  var MAXCOLS = 21;
+  var curFilter = '';
+  var chart = $('#chart');
+  var tip = $('#chartTip');
+
+  function makeCol(c, i){
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'col';
+    b.dataset.time = c.t;
+    b.dataset.who = c.w;
+    b.dataset.quote = c.q;
+    b.setAttribute('aria-label', c.t + ' ' + c.w + '：' + c.q);
+    c.segs.forEach(function(seg){
+      var s = document.createElement('span');
+      s.className = 'blk ' + seg[0];
+      s.style.setProperty('--h', (14 + seg[1] * 33) + 'px');
+      b.appendChild(s);
+    });
+    var tick = document.createElement('span');
+    tick.className = 'tick';
+    tick.textContent = (i % 3 === 0) ? c.t : '';
+    b.appendChild(tick);
+    return b;
+  }
+
+  function paintChart(newLast){
+    chart.innerHTML = '';
+    var frag = document.createDocumentFragment();
+    cols.forEach(function(c, i){ frag.appendChild(makeCol(c, i)); });
+    chart.appendChild(frag);
+    chart.dataset.filter = curFilter;
+    if(newLast && chart.lastElementChild) chart.lastElementChild.classList.add('is-new');
+  }
+
+  function updateQuote(c, prefix){
+    $('#quoteMeta').textContent = (prefix || '最新原话') + ' · ' + c.t + ' ' + c.w;
+    $('#quoteText').textContent = '“' + c.q + '”';
+  }
+
+  function appendCol(){
+    var last = cols[cols.length - 1];
+    var src = MORE[moreIdx % MORE.length];
+    var c = { t: addMin(last.t, 2), w: src.w, segs: src.segs, q: src.q };
+    moreIdx++;
+    cols.push(c);
+    if(cols.length > MAXCOLS) cols.shift();
+    paintChart(true);
+    updateQuote(c);
+  }
+
+  /* chart hover tip */
+  chart.addEventListener('pointerover', function(e){
+    var col = e.target.closest('.col');
+    if(!col){ tip.classList.remove('is-on'); return; }
+    tip.textContent = col.dataset.time + ' ' + col.dataset.who + '：' + col.dataset.quote;
+    tip.classList.add('is-on');
+    var wrap = $('#chartWrap').getBoundingClientRect();
+    var r = col.getBoundingClientRect();
+    var tw = tip.offsetWidth;
+    var x = clamp(r.left + r.width / 2 - wrap.left, tw / 2 + 4, Math.max(tw / 2 + 4, wrap.width - tw / 2 - 4));
+    tip.style.left = x + 'px';
+  });
+  chart.addEventListener('pointerleave', function(){ tip.classList.remove('is-on'); });
+
+  /* chart click */
+  chart.addEventListener('click', function(e){
+    var col = e.target.closest('.col');
+    if(!col) return;
+    $$('.col', chart).forEach(function(c){ c.classList.remove('is-sel'); });
+    col.classList.add('is-sel');
+    updateQuote({ t: col.dataset.time, w: col.dataset.who, q: col.dataset.quote }, '回看');
+  });
+
+  /* playback */
+  var playing = false, moreIdx = 0;
+  var timers = { clock: null, col: null };
+  var btnPlay = $('#btnPlay');
+
+  function setPlaying(on){
+    playing = on;
+    btnPlay.innerHTML = '<svg class="ic ' + (on ? 'ic--fill' : 'ic--fill') + '"><use href="#i-' + (on ? 'pause' : 'play') + '"/></svg>';
+    btnPlay.setAttribute('aria-label', on ? '暂停实时记录' : '继续实时记录');
+    $('#pillRec').classList.toggle('is-paused', !on);
+    $('#liveState').textContent = on ? '实时记录中' : '已暂停';
+    clearInterval(timers.clock);
+    clearInterval(timers.col);
+    if(on){
+      timers.clock = setInterval(function(){ secs++; paintClock(); }, 1000);
+      timers.col = setInterval(appendCol, 3000);
+    }
+  }
+  btnPlay.addEventListener('click', function(){ setPlaying(!playing); });
+
+  /* speaker filter */
+  var names = { us:'我方', zhang:'张明远', li:'李敏', b:'发言人B' };
+  function setFilter(who){
+    curFilter = (curFilter === who) ? '' : who;
+    chart.dataset.filter = curFilter;
+    $$('.who-chip').forEach(function(c){ c.classList.toggle('is-on', c.dataset.who === curFilter); });
+    $$('.shareCol').forEach(function(c){ c.classList.toggle('is-on', c.dataset.who === curFilter); });
+    $$('.av[data-who]').forEach(function(a){ a.classList.toggle('is-on', a.dataset.who === curFilter); });
+    toast(curFilter ? ('已高亮 ' + names[curFilter] + ' 的发言') : '已显示全部发言人');
+  }
+  document.addEventListener('click', function(e){
+    var w = e.target.closest('.who-chip[data-who], .shareCol[data-who], .av[data-who]');
+    if(w) setFilter(w.dataset.who);
+  });
+
+  /* freq segmented control */
+  $$('.seg button').forEach(function(b){
+    b.addEventListener('click', function(){
+      $$('.seg button').forEach(function(x){
+        var on = (x === b);
+        x.classList.toggle('is-on', on);
+        x.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      toast('总控提醒频率：' + (b.dataset.freq === 'manual' ? '手动触发' : ('每 ' + b.dataset.freq + ' 分钟')));
+    });
+  });
+
+  /* ---------- copy helper ---------- */
+  function copyText(text){
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      return navigator.clipboard.writeText(text).then(function(){ return true; }, function(){ return legacyCopy(text); });
+    }
+    return Promise.resolve(legacyCopy(text));
+  }
+  function legacyCopy(text){
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try{ ok = document.execCommand('copy'); }catch(e){ ok = false; }
+    ta.remove();
+    return ok;
+  }
+
+  /* ---------- strategy cards ---------- */
+  var strat = $('.stratGrid');
+  strat.addEventListener('click', function(e){
+    var btn = e.target.closest('.mini');
+    if(!btn) return;
+    var card = btn.closest('.stratCard');
+    var act = btn.dataset.act;
+    if(act === 'copy'){
+      copyText(card.dataset.copy || '').then(function(ok){
+        btn.classList.add('is-ok');
+        btn.querySelector('use').setAttribute('href', '#i-check');
+        btn.querySelector('span').textContent = '已复制';
+        toast(ok ? '已复制讲解要点，可直接粘贴给主讲' : '复制受限，请手动选择文本');
+        setTimeout(function(){
+          btn.classList.remove('is-ok');
+          btn.querySelector('use').setAttribute('href', '#i-copy');
+          btn.querySelector('span').textContent = '复制';
+        }, 1800);
+      });
+    }
+    if(act === 'done'){
+      var done = card.classList.toggle('is-done');
+      btn.querySelector('span').textContent = done ? '已讲' : '标记已讲';
+      toast(done ? '已标记为已讲' : '已恢复为待讲');
+    }
+  });
+
+  /* ---------- mind map ---------- */
+  var mapCanvas = $('#mapCanvas'), mapSvg = $('#mapLines');
+  var noteTitle = $('#mapNoteTitle'), noteText = $('#mapNoteText'), lockBtn = $('#mapLockBtn');
+  var curNode = $('#nRoot');
+
+  function selectNode(node){
+    $$('.node', mapCanvas).forEach(function(n){ n.classList.remove('is-sel'); });
+    node.classList.add('is-sel');
+    curNode = node;
+    noteTitle.textContent = node.dataset.title || node.textContent.trim();
+    noteText.textContent = node.dataset.text || '';
+    var lockable = node.dataset.lockable === '1';
+    lockBtn.hidden = !lockable;
+    if(lockable){
+      var locked = node.classList.contains('is-locked');
+      lockBtn.querySelector('span').textContent = locked ? '已锁定 · 取消' : '锁定为共识';
+      lockBtn.classList.toggle('is-ok', locked);
+    }
+  }
+  mapCanvas.addEventListener('click', function(e){
+    var node = e.target.closest('.node');
+    if(node) selectNode(node);
+  });
+  lockBtn.addEventListener('click', function(){
+    if(!curNode || curNode.dataset.lockable !== '1') return;
+    var locked = curNode.classList.toggle('is-locked');
+    selectNode(curNode);
+    toast(locked ? '已锁定为共识，自动写入会议纪要' : '已取消锁定');
+  });
+
+  function curve(x1, y1, x2, y2){
+    var dx = Math.max(24, (x2 - x1) * 0.45);
+    return 'M' + x1.toFixed(1) + ' ' + y1.toFixed(1)
+      + ' C' + (x1 + dx).toFixed(1) + ' ' + y1.toFixed(1)
+      + ', ' + (x2 - dx).toFixed(1) + ' ' + y2.toFixed(1)
+      + ', ' + x2.toFixed(1) + ' ' + y2.toFixed(1);
+  }
+  function drawMap(){
+    var box = mapCanvas.getBoundingClientRect();
+    if(box.width < 10) return;
+    mapSvg.setAttribute('viewBox', '0 0 ' + box.width + ' ' + box.height);
+    var root = $('#nRoot').getBoundingClientRect();
+    var d = '';
+    $$('.branch', mapCanvas).forEach(function(br){
+      var r = br.getBoundingClientRect();
+      d += curve(root.right - box.left + 3, root.top + root.height / 2 - box.top,
+                 r.left - box.left - 3, r.top + r.height / 2 - box.top) + ' ';
+      $$('.leaf[data-parent="' + br.dataset.id + '"]', mapCanvas).forEach(function(lf){
+        var l = lf.getBoundingClientRect();
+        d += curve(r.right - box.left + 3, r.top + r.height / 2 - box.top,
+                   l.left - box.left - 3, l.top + l.height / 2 - box.top) + ' ';
+      });
+    });
+    mapSvg.innerHTML = '<path d="' + d.trim() + '" fill="none" stroke="#cdd3d8" stroke-width="1.5" stroke-linecap="round"/>';
+  }
+  window.addEventListener('resize', function(){
+    if(panelMap.map.classList.contains('is-active')) drawMap();
+  });
+  if(document.fonts && document.fonts.ready){
+    document.fonts.ready.then(function(){
+      if(panelMap.map.classList.contains('is-active')) drawMap();
+    });
+  }
+
+  /* ---------- 3D person cube ---------- */
+  var cubeSvg = $('#cubeSvg'), cubeStage = $('#cubeStage');
+  var CUBE = 110;
+  var VERTS = [[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]].map(function(a){
+    return { x: a[0] * CUBE, y: a[1] * CUBE, z: a[2] * CUBE };
+  });
+  var EDGES = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+  var POINTS = [
+    { id:'us',    label:'我方',    x: 76, y:-58, z: 72, c:'#ffffff', info:'我方（林知远）：立场 +0.8 支持 · 权重 0.9 · 紧迫 0.7。锚定 180 万底线，主打分期交付。' },
+    { id:'zhang', label:'张明远',  x:-78, y: 26, z: 34, c:'#c9cfd4', info:'张明远（客户方）：立场 -0.2 · 权重 0.8 · 紧迫 0.9。以 9 月 30 日上线节点持续施压。' },
+    { id:'li',    label:'李敏',    x: 32, y: 72, z:-66, c:'#9fd0c4', info:'李敏（架构师）：立场 +0.4 · 权重 0.5 · 紧迫 0.6。倾向分阶段灰度，是技术话语的支点。' },
+    { id:'b',     label:'发言人B', x:-62, y:-48, z:-62, c:'#c9b6ee', info:'发言人B（竞品关联）：立场 -0.7 · 权重 0.3 · 紧迫 0.4。以 140 万全包口径压价。' }
+  ];
+  var rx = -16, ry = -28, curPt = null, drag = null, downCpt = null, moved = 0;
+  var D2R = Math.PI / 180;
+
+  function renderCube(){
+    var cx = Math.cos(rx * D2R), sx = Math.sin(rx * D2R);
+    var cy = Math.cos(ry * D2R), sy = Math.sin(ry * D2R);
+    function proj(p){
+      var x1 = p.x * cy + p.z * sy;
+      var z1 = -p.x * sy + p.z * cy;
+      var y1 = p.y * cx - z1 * sx;
+      var z2 = p.y * sx + z1 * cx;
+      var f = 760 / (760 - z2);
+      return { x: x1 * f, y: y1 * f, z: z2, f: f };
+    }
+    var v = VERTS.map(proj);
+    var html = '<g stroke="rgba(255,255,255,.18)" stroke-width="1.2" fill="none">';
+    EDGES.forEach(function(ed){
+      var a = v[ed[0]], b = v[ed[1]];
+      html += '<line x1="' + a.x.toFixed(1) + '" y1="' + a.y.toFixed(1) + '" x2="' + b.x.toFixed(1) + '" y2="' + b.y.toFixed(1) + '"/>';
+    });
+    html += '</g>';
+    var sorted = POINTS.map(function(p){ return { p: p, q: proj(p) }; }).sort(function(a, b){ return a.q.z - b.q.z; });
+    sorted.forEach(function(item){
+      var p = item.p, q = item.q;
+      var r = Math.max(4, 6.5 * q.f);
+      var on = (curPt === p.id);
+      html += '<g class="cpt' + (on ? ' is-on' : '') + '" data-id="' + p.id + '" style="cursor:pointer">';
+      html += '<circle cx="' + q.x.toFixed(1) + '" cy="' + q.y.toFixed(1) + '" r="' + (r + 8).toFixed(1) + '" fill="rgba(255,255,255,.07)"/>';
+      if(on) html += '<circle cx="' + q.x.toFixed(1) + '" cy="' + q.y.toFixed(1) + '" r="' + (r + 4.5).toFixed(1) + '" fill="none" stroke="#ffffff" stroke-width="1.4"/>';
+      html += '<circle cx="' + q.x.toFixed(1) + '" cy="' + q.y.toFixed(1) + '" r="' + r.toFixed(1) + '" fill="' + p.c + '"/>';
+      html += '<text x="' + q.x.toFixed(1) + '" y="' + (q.y - r - 10).toFixed(1) + '" text-anchor="middle" style="font:600 12px var(--font);fill:#eef1f3;paint-order:stroke;stroke:#101214;stroke-width:3px;stroke-linejoin:round;pointer-events:none">' + p.label + '</text>';
+      html += '</g>';
+    });
+    cubeSvg.innerHTML = html;
+  }
+
+  cubeStage.addEventListener('pointerdown', function(e){
+    drag = { x: e.clientX, y: e.clientY, rx: rx, ry: ry };
+    downCpt = e.target.closest ? e.target.closest('.cpt') : null;
+    moved = 0;
+    if(cubeStage.setPointerCapture){
+      try{ cubeStage.setPointerCapture(e.pointerId); }catch(err){}
+    }
+  });
+  cubeStage.addEventListener('pointermove', function(e){
+    if(!drag) return;
+    var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    moved = Math.max(moved, Math.abs(dx) + Math.abs(dy));
+    ry = drag.ry + dx * 0.35;
+    rx = clamp(drag.rx - dy * 0.3, -78, 78);
+    renderCube();
+  });
+  cubeStage.addEventListener('pointerup', function(e){
+    if(drag && moved < 5 && downCpt){
+      curPt = downCpt.dataset.id;
+      var p = POINTS.filter(function(x){ return x.id === curPt; })[0];
+      $('#cubeInfo').textContent = p.info;
+      renderCube();
+    }
+    drag = null; downCpt = null;
+  });
+  cubeStage.addEventListener('pointercancel', function(){ drag = null; downCpt = null; });
+
+  $('#resetCube').addEventListener('click', function(){
+    rx = -16; ry = -28; renderCube();
+    toast('视角已重置');
+  });
+
+  /* ---------- todo ---------- */
+  var todoList = $('#todoList');
+  function refreshTodo(){
+    var items = $$('.todo', todoList);
+    var done = items.filter(function(li){ return li.classList.contains('is-done'); }).length;
+    $('#todoCount').textContent = done + '/' + items.length + ' 已完成';
+    $('#pendingCount').textContent = String(items.length - done);
+  }
+  todoList.addEventListener('change', function(e){
+    var cb = e.target.closest('.todo-cb');
+    if(!cb) return;
+    var li = cb.closest('.todo');
+    li.classList.toggle('is-done', cb.checked);
+    refreshTodo();
+  });
+  $('#todoForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    var inp = $('#todoInput');
+    var v = inp.value.trim();
+    if(!v) return;
+    var li = document.createElement('li');
+    li.className = 'todo searchable';
+    li.innerHTML = '<label><input type="checkbox" class="todo-cb">'
+      + '<span class="box" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>'
+      + '<span class="todo-tx"><b></b><small>我方 · 刚刚添加</small></span>'
+      + '<span class="av av-us">林</span></label>';
+    li.querySelector('b').textContent = v;
+    todoList.appendChild(li);
+    inp.value = '';
+    refreshTodo();
+    toast('已添加待办');
+  });
+  $('#gotoTodo').addEventListener('click', function(){
+    showTab('todo');
+    var target = $$('.todo', todoList).filter(function(li){
+      var b = li.querySelector('b');
+      return b && b.textContent.indexOf('脏数据') !== -1;
+    })[0];
+    if(target){
+      target.classList.remove('is-pulse');
+      void target.offsetWidth;
+      target.classList.add('is-pulse');
+      if(target.scrollIntoView) target.scrollIntoView({ block:'nearest', behavior:'smooth' });
+    }
+  });
+
+  /* ---------- insights accordion ---------- */
+  $('#insights').addEventListener('click', function(e){
+    var btn = e.target.closest('.insightBtn');
+    if(!btn) return;
+    var li = btn.closest('.insight');
+    var open = li.classList.toggle('is-open');
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    $$('.insight', e.currentTarget).forEach(function(o){
+      if(o !== li && o.classList.contains('is-open')){
+        o.classList.remove('is-open');
+        o.querySelector('.insightBtn').setAttribute('aria-expanded', 'false');
+      }
+    });
+  });
+
+  /* ---------- voice slot ---------- */
+  var slot = $('#voiceSlot');
+  var slotTimer = null;
+  function startSampling(){
+    if(slot.classList.contains('is-sampling')) return;
+    slot.classList.remove('is-bound');
+    slot.classList.add('is-sampling');
+    $('#slotTitle').textContent = '声纹采样中…';
+    $('#slotSub').textContent = '请让 TA 持续说话 3 秒';
+    clearTimeout(slotTimer);
+    slotTimer = setTimeout(function(){
+      slot.classList.remove('is-sampling');
+      slot.classList.add('is-bound');
+      $('#slotTitle').textContent = '发言人B 已绑定';
+      $('#slotSub').textContent = '声纹置信度 97.2% · 点击重新采样';
+      toast('声纹已绑定：发言人B · 97.2%');
+    }, 2400);
+  }
+  slot.addEventListener('click', startSampling);
+  slot.addEventListener('keydown', function(e){
+    if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); startSampling(); }
+  });
+
+  /* ---------- modal ---------- */
+  var modal = $('#modal'), openModalBtn = $('#openModal'), closeModalBtn = $('#closeModal');
+  function openModal(){
+    modal.hidden = false;
+    closeModalBtn.focus();
+  }
+  function closeModal(){
+    modal.hidden = true;
+    openModalBtn.focus();
+  }
+  openModalBtn.addEventListener('click', openModal);
+  closeModalBtn.addEventListener('click', closeModal);
+  modal.addEventListener('click', function(e){
+    if(e.target === modal || e.target.classList.contains('modalScrim')) closeModal();
+  });
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape' && !modal.hidden) closeModal();
+  });
+
+  /* ---------- search ---------- */
+  var si = $('#searchInput');
+  si.addEventListener('input', function(){
+    var q = si.value.trim().toLowerCase();
+    $$('.searchable').forEach(function(el){
+      var hit = !q || el.textContent.toLowerCase().indexOf(q) !== -1;
+      el.classList.toggle('is-hidden', !hit);
+    });
+  });
+  document.addEventListener('keydown', function(e){
+    if((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k'){
+      e.preventDefault();
+      si.focus();
+      si.select();
+    }
+  });
+
+  /* ---------- misc buttons ---------- */
+  $('#supportBtn').addEventListener('click', function(){ toast('专家在线：已为你接入会议支持通道'); });
+  $('#bellBtn').addEventListener('click', function(){ toast('暂无新通知'); });
+  $('#addView').addEventListener('click', function(){ toast('自定义视图即将上线'); });
+  $('#railSettings').addEventListener('click', function(){ toast('偏好设置将在完整版开放'); });
+  $('#viewAllSpeakers').addEventListener('click', function(){ toast('声纹名册：张明远 94% · 李敏 97% · 我方 99% · 发言人B 97%'); });
+  $('#railMic').addEventListener('click', function(){
+    var off = this.classList.toggle('is-off');
+    this.querySelector('use').setAttribute('href', off ? '#i-mic-off' : '#i-mic');
+    toast(off ? '麦克风已静音' : '麦克风已恢复');
+  });
+
+  /* ---------- init ---------- */
+  paintChart();
+  paintClock();
+  refreshTodo();
+  renderCube();
+  setPlaying(true);
+})();
+</script>
 </body>
 </html>
+
