@@ -19,9 +19,11 @@ import { Icon, IconSprite } from './icons';
 import { InsightModal } from './InsightModal';
 import { LivePanel } from './LivePanel';
 import { MapPanel } from './MapPanel';
+import { SettingsPanel } from './SettingsPanel';
 import { SidePanel, type SlotState } from './SidePanel';
 import { StrategyPanel } from './StrategyPanel';
 import { TodoPanel } from './TodoPanel';
+import { loadAsrSettings, saveAsrSettings, type AsrSettings } from '../core/tencentAsr';
 
 type TabId = 'live' | 'strategy' | 'map' | 'cube' | 'todo';
 type Freq = '1' | '3' | '5' | 'manual';
@@ -214,6 +216,24 @@ export const MeetingCockpit: React.FC = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [micOff, setMicOff] = useState(false);
 
+  /* settings / cloud ASR */
+  const [asr, setAsr] = useState<AsrSettings>(() => loadAsrSettings());
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const asrCloud = asr.engine === 'tencent';
+  const handleSaveSettings = useCallback(
+    (next: AsrSettings) => {
+      const saved = saveAsrSettings(next);
+      setAsr(saved);
+      setSettingsOpen(false);
+      toast(
+        saved.engine === 'tencent'
+          ? `设置已保存 · 腾讯云实时语音识别已启用（${saved.model}）`
+          : '设置已保存 · 使用本地离线识别'
+      );
+    },
+    [toast]
+  );
+
   /* keyboard shortcut */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -268,7 +288,7 @@ export const MeetingCockpit: React.FC = () => {
               type="button"
               aria-label="设置"
               title="设置"
-              onClick={() => toast('偏好设置将在完整版开放')}
+              onClick={() => setSettingsOpen(true)}
             >
               <Icon name="sliders" />
             </button>
@@ -315,6 +335,17 @@ export const MeetingCockpit: React.FC = () => {
                   {' · '}
                   <b id="clock">{fmt(secs)}</b>
                 </span>
+                <button
+                  className={`pill pill-asr${asrCloud ? ' is-cloud' : ''}`}
+                  id="asrPill"
+                  type="button"
+                  title="语音识别设置"
+                  aria-label={asrCloud ? '语音识别：腾讯云 ASR，点击打开设置' : '语音识别：本地 ASR，点击打开设置'}
+                  onClick={() => setSettingsOpen(true)}
+                >
+                  <Icon name={asrCloud ? 'cloud' : 'wave'} />
+                  <span id="asrPillText">{asrCloud ? '腾讯云 ASR' : '本地 ASR'}</span>
+                </button>
                 <button
                   className="pill pill-support"
                   id="supportBtn"
@@ -467,6 +498,15 @@ export const MeetingCockpit: React.FC = () => {
       </div>
 
       {modalOpen && <InsightModal onClose={() => setModalOpen(false)} />}
+
+      {settingsOpen && (
+        <SettingsPanel
+          settings={asr}
+          onClose={() => setSettingsOpen(false)}
+          onSave={handleSaveSettings}
+          onToast={toast}
+        />
+      )}
 
       <div className={`toast${toastOn ? ' is-on' : ''}`} id="toast" role="status" aria-live="polite">
         {toastMsg}

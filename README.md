@@ -20,6 +20,7 @@ meeting-decision-cockpit/
 │   ├── App.tsx / main.tsx        # 应用入口
 │   ├── types/meeting.ts          # 领域数据模型
 │   ├── core/decisionEngine.js    # 核心算法引擎（智能断句/声纹匹配/导图锁合并/3D立方投影）
+│   ├── core/tencentAsr.js        # 腾讯云实时语音识别（WebSocket v2 签名/流式会话/连通性探测/结果解析）
 │   ├── hooks/useMeetingStream.ts # Tauri 2.0 流式字幕监听与双模式降级 Hook
 │   └── cockpit/                  # 会议决策驾驶舱工作台（按定稿 v1 原型 1:1 迁移为 React 组件）
 │       ├── MeetingCockpit.tsx    # 主界面状态与布局（顶栏/导航/三栏网格/全局搜索/快捷键/Toast）
@@ -31,6 +32,7 @@ meeting-decision-cockpit/
 │       ├── BottomCards.tsx       # 底部卡片：发言分布联动过滤、防录屏保护、接下来
 │       ├── SidePanel.tsx         # 右栏：声纹绑定槽、关键洞察手风琴、决策准备度
 │       ├── InsightModal.tsx      # 决策推演弹窗（四维评分，ESC/遮罩关闭）
+│       ├── SettingsPanel.tsx     # 设置抽屉：识别引擎切换 + 腾讯云 ASR 接入配置/测试连接/保存
 │       ├── data.ts               # 原型演示数据与类型定义
 │       ├── icons.tsx             # 内联 SVG 图标精灵
 │       ├── clipboard.ts          # 剪贴板复制（含降级实现）
@@ -45,9 +47,22 @@ meeting-decision-cockpit/
 │       ├── privacy.rs            # Win32 WDA_EXCLUDEFROMCAPTURE 防录屏保护
 │       └── voiceprint.rs         # 余弦相似度声纹匹配与质心更新模块（含 Rust 单测）
 ├── tests/
-│   └── decisionEngine.test.mjs   # Node 原生自动化测试套件
+│   ├── decisionEngine.test.mjs   # 核心算法与工程完整性测试
+│   └── tencentAsr.test.mjs       # 腾讯云 ASR 签名/解析/探测/流式会话测试
 └── TEST_REPORT.md                # 自动化测试验证报告
 ```
+
+## 设置面板与云端 ASR（腾讯云语音识别）
+
+点击左侧导航底部的设置按钮或顶栏「本地 ASR / 腾讯云 ASR」胶囊，打开设置抽屉：
+
+- **识别引擎**：本地离线 ASR（默认，零上传）/ 腾讯云 ASR（实时流式，高准确率）。
+- **腾讯云接入配置**：AppID、地域、SecretId、SecretKey（默认隐藏，仅保存在本机 `localStorage`）、识别模型（`16k_zh` / `16k_zh_large` / `16k_zh_en` / `16k_en`）、热词表 ID、自学习模型 ID。
+- **转写选项**：智能标点、语气词过滤、说话人分离、断线自动回退本地识别。
+- **测试连接**：按官方实时语音识别 WebSocket v2 协议生成 `HMAC-SHA1` 签名并握手 `wss://asr.cloud.tencent.com/asr/v2/{appId}`，返回真实握手延迟或可读错误。
+- **实时转写客户端**：`src/core/tencentAsr.js` 提供 `createTencentAsrClient()`，可直接发送 16 kHz PCM 二进制帧、结束流并解析中间/定稿结果；`probeTencentAsr()` 用于连通性探测。
+
+> 生产环境建议把 SecretKey 迁移到系统凭据库（Windows Credential Manager），或改由 Rust 侧签名建连；当前原型按「仅保存在本机」的方式落地，便于联调。
 
 ## 快速开始
 
