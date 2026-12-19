@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>会议决策驾驶舱 · Meeting Decision Cockpit</title>
-<meta name="description" content="会议决策驾驶舱——实时字幕声纹识别、讲解策略、共识脑图与各方观点立场梳理的高保真交互原型。">
+<title>会议决策系统 · Meeting Decision System</title>
+<meta name="description" content="会议决策系统——实时字幕声纹识别、发言分布、待办事项、讲解策略、共识脑图与各方观点立场梳理的高保真交互原型。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
@@ -491,6 +491,7 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
   .topbar{flex-wrap:wrap}
   .search{width:100%;order:2}
   .top-actions{order:1;width:100%}
+  .top-actions .me{margin-left:auto}
   .tabs{overflow-x:auto;padding-bottom:2px}
   .main{padding:12px;border-radius:24px;min-height:0}
   .hero{min-height:420px}
@@ -618,6 +619,214 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
   .settingsHead{padding:16px 14px 12px 16px}
   .settingsFoot{padding:10px 16px 14px}
 }
+
+/* ==========================================================================
+   v4 · 会议决策系统：首页双栏（左 2/3 实时字幕 + 右 1/3 发言分布 / 待办事项）
+   ========================================================================== */
+.app{grid-template-columns:54px minmax(0,1fr)}
+.main{gap:12px;padding:16px 18px 18px}
+.headrow{align-items:center}
+.headrow .eyebrow{margin-bottom:5px;color:#7b838a}
+h1{font-size:clamp(28px,2.4vw,36px)}
+.metrics{gap:0}
+.metric{padding:0 16px 0 0;border:0;background:transparent;text-align:left;color:inherit;border-radius:0}
+.metric + .metric{padding-left:16px;border-left:1px solid var(--line)}
+.metric-btn{cursor:pointer;transition:opacity .15s}
+.metric-btn:hover{opacity:.72}
+.metric-ic{width:34px;height:34px}
+.metric b{font-size:19px}
+.metric-of{font-size:12px;font-weight:500;color:var(--muted);margin-left:1px}
+
+/* home grid */
+.homeGrid{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,2fr) minmax(300px,1fr);gap:12px}
+.homeSide{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0}
+
+/* live card fills its column */
+.homeGrid .liveCard{height:100%;min-height:0}
+.homeGrid .liveHeadMain{flex:1}
+.homeGrid .liveTitleRow{gap:8px}
+.homeGrid .liveHead h2{font-size:20px}
+.liveBadge{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:999px;background:rgba(255,255,255,.62);color:var(--mint-ink);font-size:11px;font-weight:600;white-space:nowrap}
+.liveBadge .rec-dot{width:6px;height:6px;background:#2f6f63}
+.liveBadge.is-paused{color:#7d8a87;background:rgba(255,255,255,.4)}
+.liveBadge.is-paused .rec-dot{animation:none;opacity:.4}
+.liveFilters{display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex:none;min-width:0}
+.liveFilters .filterLab{font-size:11px;font-weight:600;color:#5f7d76;letter-spacing:.02em;margin-right:2px;flex:none}
+.homeGrid .modeSeg{background:rgba(255,255,255,.5)}
+.homeGrid .who-chip{height:30px;background:rgba(255,255,255,.5)}
+.homeGrid .who-chip.is-on{background:var(--ink);color:#fff}
+.homeGrid .who-chip.is-on i{box-shadow:0 0 0 1.5px rgba(255,255,255,.55)}
+.homeGrid .subWrap{flex:1;min-height:0;gap:10px}
+.homeGrid .subList{gap:10px;padding:2px 6px 2px 2px}
+.homeGrid .subItem{padding:11px 14px;border-radius:16px;gap:11px}
+.homeGrid .subText{font-size:13.5px;line-height:1.62}
+.homeGrid .subMeta b{font-size:12.5px}
+.homeGrid .subNow{padding:8px 12px}
+.homeGrid .liveFoot{gap:10px}
+.homeGrid .glass-card{padding:8px 13px 9px}
+.homeGrid .liveCard[data-mode="subtitle"] .liveFoot .glass-card:nth-child(2){display:block}
+.homeGrid .chartWrap{flex:1;min-height:0}
+.homeGrid .chart{min-height:120px}
+.homeGrid .chart .blk{height:calc(var(--h,20px) * 1.65)}
+
+/* right column cards */
+.homeSide .side-card{background:#fff;border-radius:22px;padding:14px 14px 12px;box-shadow:0 0 0 1px rgba(16,20,24,.035), 0 16px 32px -28px rgba(16,20,24,.4);min-width:0}
+.homeSide .cardHead h3{font-size:15px}
+.homeSide .cardHead small{font-size:11px}
+.shareCard{flex:none;display:flex;flex-direction:column;gap:4px}
+.shareCard .shareBody{flex:none;height:196px;gap:8px;padding:10px 2px 2px}
+.shareCard .shareCol{padding:6px 3px;border-radius:14px;gap:6px}
+.shareCard .shareCol:hover{background:var(--soft)}
+.shareCard .shareCol.is-on{background:var(--soft);box-shadow:inset 0 0 0 1px rgba(16,20,24,.06)}
+.shareCard .sharePct{font-size:12px;color:var(--ink)}
+.shareCard .shareTrack{width:24px;border-radius:999px;background:var(--soft-2);min-height:24px}
+.shareCard .shareWho{font-size:11px;color:var(--ink-2);gap:5px}
+.shareCard .shareWho .av{width:20px;height:20px;font-size:9px}
+.shareNote{font-size:10.5px;color:var(--muted);padding:7px 2px 0;line-height:1.4}
+
+.todoCard{flex:1;min-height:0;display:flex;flex-direction:column;gap:9px}
+.todoCard .cardHead{align-items:center}
+.todoCard .todoList{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:6px;padding-right:2px}
+.todoCard .todo label{background:var(--soft);border-radius:13px;padding:9px 10px;gap:9px;box-shadow:none;transition:background .15s}
+.todoCard .todo label:hover{background:#e9ecef}
+.todoCard .todo .box{width:18px;height:18px;border-radius:6px}
+.todoCard .todo-tx b{font-size:12.5px;line-height:1.42}
+.todoCard .todo-tx small{font-size:10.5px;margin-top:2px}
+.todoCard .todo .av{width:24px;height:24px;font-size:10px;border-width:1.5px}
+.todoCard .todo.is-done label{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+.todoCard .todo.is-done .todo-tx b{color:#9aa1a8}
+.todoCard .todoForm{background:var(--soft);box-shadow:none;padding:3px 3px 3px 12px;margin-top:1px}
+.todoCard .todoForm input{font-size:12.5px;padding:6px 0}
+.todoCard .todoForm button{width:30px;height:30px}
+
+/* insights board */
+.insightBoard{flex:1;min-height:0;background:var(--soft);border-radius:22px;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.insightHead{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex:none}
+.insightHead h2{font-size:19px;font-weight:600;line-height:1.25;letter-spacing:-.01em}
+.insightHead p{font-size:11.5px;color:var(--muted);margin-top:2px}
+.insightGrid{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-content:start;padding:1px 3px 2px 1px}
+.insightGrid .insight{background:#fff;border-radius:18px;padding:4px 8px;box-shadow:0 1px 2px rgba(16,20,24,.04), 0 0 0 1px rgba(16,20,24,.03);transition:box-shadow .16s}
+.insightGrid .insight.is-open{box-shadow:0 0 0 1.5px var(--ink), 0 12px 24px -18px rgba(16,20,24,.4)}
+.insightGrid .insightBtn{padding:13px 10px;align-items:flex-start;gap:11px}
+.insightGrid .in-dot{margin-top:6px;width:10px;height:10px}
+.insightGrid .in-tx b{font-size:14px;white-space:normal;line-height:1.42}
+.insightGrid .in-tx small{font-size:11.5px;margin-top:2px}
+.insightGrid .in-chev{margin-top:2px}
+.insightGrid .in-detail-in{font-size:12.5px;line-height:1.62;padding:0 12px 0 31px}
+.insightGrid .in-detail-in p{padding:2px 0 14px}
+
+/* settings: privacy & voiceprint */
+.voiceBox{background:var(--soft);border-radius:16px;padding:11px 12px;display:flex;flex-direction:column;gap:8px}
+.voiceIdle{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.voiceMeta{min-width:0}
+.voiceMeta b{display:block;font-size:12.5px;font-weight:600;line-height:1.35}
+.voiceMeta small{display:block;font-size:11px;color:var(--muted);line-height:1.45;margin-top:1px}
+.voiceSampling{display:none;align-items:center;gap:12px}
+.voiceBox.is-sampling .voiceIdle{display:none}
+.voiceBox.is-sampling .voiceSampling{display:flex}
+.voiceBox .bars{height:24px;flex:none}
+.voiceBox.is-bound{background:#f4faf8;box-shadow:inset 0 0 0 1px rgba(143,195,182,.4)}
+.btn-ghost .ic{width:14px;height:14px}
+.voiceRoster{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.voiceChip{display:flex;align-items:center;gap:8px;background:var(--soft);border-radius:13px;padding:7px 9px;min-width:0}
+.voiceChip .av{width:26px;height:26px;font-size:10.5px;border-width:1.5px}
+.voiceChipTx{min-width:0}
+.voiceChipTx b{display:block;font-size:11.5px;font-weight:600;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.voiceChipTx small{display:block;font-size:10.5px;color:var(--muted);line-height:1.35}
+.voiceChip.is-bound{background:#f1f8f6;box-shadow:inset 0 0 0 1px rgba(143,195,182,.45)}
+.voiceChip.is-bound small{color:var(--mint-ink)}
+
+/* responsive overrides */
+@media (max-width:1180px){
+  .stage{height:auto;min-height:100vh}
+  .app{height:auto;min-height:100vh}
+  .main{height:auto;min-height:0;overflow:visible}
+  .hero{flex:none;min-height:0}
+  .homeGrid{height:auto;grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr)}
+  .homeGrid .liveCard{height:clamp(480px,64vh,600px)}
+  .homeSide{height:clamp(480px,64vh,600px)}
+  .shareCard .shareBody{height:168px}
+  .insightBoard{min-height:0}
+  .insightGrid{overflow:visible}
+  .stratGrid{min-height:600px}
+  .mapCard{min-height:560px}
+  .stanceCard{min-height:560px}
+  .homeGrid .glass-card b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.38}
+}
+@media (max-width:900px){
+  .stage{padding:6px}
+  .app{grid-template-columns:minmax(0,1fr);border-radius:28px;padding:7px}
+  .rail{display:none}
+  .main{padding:12px;border-radius:24px;gap:10px}
+  .topbar{flex-wrap:wrap;gap:8px}
+  .search{width:100%;order:2}
+  .search kbd{display:none}
+  .search input{font-size:16px}
+  .top-actions{order:1;width:100%}
+  .headrow{align-items:flex-end;gap:10px;padding:0 2px}
+  h1{font-size:28px}
+  .metrics{display:none}
+  .tabs{overflow-x:auto;padding-bottom:2px;gap:5px}
+  .tab{flex:none}
+  .tabs .seg{flex:none}
+  .hero{min-height:0}
+  .homeGrid{grid-template-columns:1fr;gap:10px}
+  .homeGrid .liveCard{height:auto;padding:14px 13px;gap:9px;border-radius:22px}
+  .liveHead{flex-direction:column;gap:8px;align-items:stretch}
+  .homeGrid .liveHead h2{font-size:19px}
+  .liveTools{justify-content:space-between}
+  .homeGrid .subWrap{height:min(62vh,460px);min-height:300px;flex:none}
+  .homeGrid .chartWrap{height:250px;flex:none}
+  .homeGrid .chart{overflow-x:auto;grid-auto-columns:minmax(30px,1fr);min-height:0}
+  .homeGrid .chart .blk{height:var(--h,20px)}
+  .liveFilters{gap:5px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+  .liveFilters::-webkit-scrollbar{display:none}
+  .liveFilters .filterLab,.homeGrid .who-chip{flex:none}
+  .homeGrid .who-chip{height:34px;padding:0 11px}
+  .tabs{scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .homeGrid .modeSeg button{height:30px;padding:0 12px}
+  .homeGrid .round-btn{width:36px;height:36px}
+  .homeGrid .liveFoot{flex-direction:column;gap:8px}
+  .homeGrid .glass-card b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .homeSide{height:auto}
+  .shareCard .shareBody{height:172px}
+  .todoCard{min-height:280px}
+  .todoCard .todoList{max-height:320px}
+  .todoCard .todoForm input{font-size:16px}
+  .insightBoard{padding:14px 13px;border-radius:22px;min-height:0}
+  .insightHead{flex-direction:column;gap:6px}
+  .insightGrid{grid-template-columns:1fr;overflow:visible}
+  .mapCard{min-height:0}
+  .mapCanvas{flex-direction:column;gap:14px}
+  .stanceCard{padding:12px 12px}
+}
+@media (max-width:520px){
+  .top-actions{gap:6px}
+  .top-actions .pill-support{display:none}
+  #bellBtn{display:none}
+  .me > div{display:none}
+  .me{padding-left:0}
+  .pill-rec{padding:0 11px;min-width:0}
+  h1{font-size:26px}
+  .liveTitleRow{flex-wrap:wrap;gap:6px}
+  .homeGrid .subWrap{height:min(52vh,360px);min-height:260px}
+  .homeGrid .subItem{padding:10px 11px;gap:9px}
+  .homeGrid .subItem .av{width:26px;height:26px}
+  .homeGrid .subText{font-size:13px}
+  .subMeta small,.subMeta .subTag{font-size:10px}
+  .shareCard .shareBody{height:160px;gap:4px}
+  .shareCard .shareWho{font-size:10.5px}
+  .shareCard .shareWho .av{width:18px;height:18px}
+  .settingsPanel{width:100%;border-radius:0}
+  .voiceRoster{grid-template-columns:1fr}
+  .field input,.field select{font-size:16px}
+}
+@media (max-width:420px){
+  #liveState,.rec-sep{display:none}
+  .pill-rec{padding:0 10px}
+  .pill-asr{padding:0 10px}
+}
 </style>
 </head>
 <body>
@@ -652,6 +861,7 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
   <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7.5h9M17 7.5h3M4 16.5h3M11 16.5h9"/><circle cx="15" cy="7.5" r="2"/><circle cx="9" cy="16.5" r="2"/></symbol>
   <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7.2 18.5h9.6a4 4 0 0 0 .7-7.94A5.6 5.6 0 0 0 6.6 9.7 4.45 4.45 0 0 0 7.2 18.5z"/></symbol>
   <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="3.4"/><path d="M12 1.8v3M12 19.2v3M1.8 12h3M19.2 12h3"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M12 3.2a5.8 5.8 0 0 0-3.4 10.5c.6.45.9 1.1.9 1.8v.3h5v-.3c0-.7.3-1.35.9-1.8A5.8 5.8 0 0 0 12 3.2z"/><path d="M9.8 18.6h4.4M10.6 21h2.8"/></symbol>
 </svg>
 
 <div class="stage">
@@ -659,12 +869,12 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
 
     <!-- ===== rail ===== -->
     <aside class="rail" aria-label="功能导航">
-      <button class="rail-logo" type="button" aria-label="会议决策驾驶舱"><svg class="ic"><use href="#i-mic"/></svg></button>
-      <button class="rail-btn is-active" data-go="live" type="button" aria-label="实时流" title="实时流"><svg class="ic"><use href="#i-home"/></svg></button>
+      <button class="rail-logo" type="button" aria-label="会议决策系统"><svg class="ic"><use href="#i-mic"/></svg></button>
+      <button class="rail-btn is-active" data-go="live" type="button" aria-label="实时字幕" title="实时字幕"><svg class="ic"><use href="#i-home"/></svg></button>
       <button class="rail-btn" data-go="strategy" type="button" aria-label="讲解策略" title="讲解策略"><svg class="ic"><use href="#i-activity"/></svg></button>
+      <button class="rail-btn" data-go="insights" type="button" aria-label="关键洞察" title="关键洞察"><svg class="ic"><use href="#i-bulb"/></svg></button>
       <button class="rail-btn" data-go="map" type="button" aria-label="共识脑图" title="共识脑图"><svg class="ic"><use href="#i-nodes"/></svg></button>
       <button class="rail-btn" data-go="stance" type="button" aria-label="观点立场" title="观点立场"><svg class="ic"><use href="#i-table"/></svg></button>
-      <button class="rail-btn" data-go="todo" type="button" aria-label="待办" title="待办"><svg class="ic"><use href="#i-users"/></svg></button>
       <button class="rail-btn" id="railSettings" type="button" aria-label="设置" title="设置"><svg class="ic"><use href="#i-sliders"/></svg></button>
       <div class="rail-foot">
         <button class="rail-mic" id="railMic" type="button" aria-label="麦克风开关" title="麦克风"><svg class="ic"><use href="#i-mic"/></svg></button>
@@ -682,7 +892,7 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
           <kbd>⌘K</kbd>
         </label>
         <div class="top-actions">
-          <span class="pill pill-rec" id="pillRec"><i class="rec-dot"></i><span id="liveState">实时记录中</span> · <b id="clock">00:42:31</b></span>
+          <span class="pill pill-rec" id="pillRec"><i class="rec-dot"></i><span id="liveState">实时记录中</span><span class="rec-sep"> · </span><b id="clock">00:42:31</b></span>
           <button class="pill pill-asr" id="asrPill" type="button" title="语音识别设置" aria-label="语音识别：本地 ASR，点击打开设置"><svg class="ic"><use href="#i-wave"/></svg><span id="asrPillText">本地 ASR</span></button>
           <button class="pill pill-support" id="supportBtn" type="button">在线支持</button>
           <button class="icon-btn" id="bellBtn" type="button" aria-label="通知"><svg class="ic"><use href="#i-bell"/></svg></button>
@@ -693,13 +903,17 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
       <section class="headrow">
         <div>
           <p class="eyebrow">Q3 ERP 重构项目 · 商务与技术终审会</p>
-          <h1>会议决策驾驶舱</h1>
+          <h1>会议决策系统</h1>
         </div>
         <div class="metrics">
           <div class="metric">
             <span class="metric-ic"><svg class="ic"><use href="#i-clock"/></svg></span>
             <div><small>会议已进行</small><b id="clockBig">00:42:31</b></div>
           </div>
+          <button class="metric metric-btn" id="openModal" type="button" title="展开决策推演" aria-label="决策准备度 17/20，点击展开推演">
+            <span class="metric-ic"><svg class="ic"><use href="#i-target"/></svg></span>
+            <div><small>决策准备度</small><b>17<span class="metric-of">/20</span></b></div>
+          </button>
           <div class="metric">
             <span class="metric-ic"><svg class="ic"><use href="#i-wave"/></svg></span>
             <div><small>声纹识别准确率</small><b>98.4%</b></div>
@@ -707,12 +921,12 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
         </div>
       </section>
 
-      <nav class="tabs" role="tablist" aria-label="驾驶舱视图">
-        <button class="tab is-active" role="tab" aria-selected="true" data-tab="live" type="button">实时流</button>
+      <nav class="tabs" role="tablist" aria-label="会议决策视图">
+        <button class="tab is-active" role="tab" aria-selected="true" data-tab="live" type="button">实时字幕</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="strategy" type="button">讲解策略 <i class="tab-dot"></i></button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="insights" type="button">关键洞察</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="map" type="button">共识脑图</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="stance" type="button">观点立场</button>
-        <button class="tab" role="tab" aria-selected="false" data-tab="todo" type="button">待办</button>
         <button class="tab-add" type="button" aria-label="新建视图" id="addView"><svg class="ic"><use href="#i-plus"/></svg></button>
         <span class="tabs-gap"></span>
         <div class="seg" role="group" aria-label="总控提醒频率">
@@ -725,50 +939,132 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
 
       <section class="hero">
 
-        <!-- live -->
+        <!-- live / 首页：左 2/3 实时字幕 + 右 1/3 发言分布 / 待办事项 -->
         <div class="panel is-active" data-panel="live" role="tabpanel">
-          <div class="liveCard">
-            <div class="liveHead">
-              <div class="liveHeadMain">
-                <div class="liveTitleRow">
-                  <h2 id="liveTitle">现场节奏</h2>
-                  <div class="modeSeg" id="liveModeSeg" role="group" aria-label="实时流展示形态">
-                    <button type="button" data-mode="chart" class="is-on" aria-pressed="true">时间轴</button>
-                    <button type="button" data-mode="subtitle" aria-pressed="false">实时字幕</button>
+          <div class="homeGrid">
+            <section class="liveCard" data-mode="subtitle" aria-label="实时字幕">
+              <div class="liveHead">
+                <div class="liveHeadMain">
+                  <div class="liveTitleRow">
+                    <h2 id="liveTitle">实时字幕</h2>
+                    <span class="liveBadge" id="liveBadge"><i class="rec-dot"></i><span id="liveBadgeText">实时转写中</span></span>
                   </div>
+                  <p id="liveSub">按发言顺序垂直滚动 · 声纹归属发言人 · 新字幕自动定位到底部</p>
                 </div>
-                <p id="liveSub">每 2 分钟 · 发言人强度按声纹归属 · 点击色块回看该段原话</p>
+                <div class="liveTools">
+                  <div class="modeSeg" id="liveModeSeg" role="group" aria-label="实时流展示形态">
+                    <button type="button" data-mode="subtitle" class="is-on" aria-pressed="true">实时字幕</button>
+                    <button type="button" data-mode="chart" aria-pressed="false">时间轴</button>
+                  </div>
+                  <button class="round-btn" id="btnPlay" type="button" aria-label="暂停实时记录"><svg class="ic ic--fill"><use href="#i-pause"/></svg></button>
+                </div>
               </div>
-              <div class="liveTools">
+
+              <div class="liveFilters" role="group" aria-label="按发言人筛选">
+                <span class="filterLab">发言人</span>
+                <button class="who-chip is-on" data-who="" type="button">全部</button>
                 <button class="who-chip" data-who="us" type="button"><i style="background:#15171a"></i>我方</button>
                 <button class="who-chip" data-who="zhang" type="button"><i style="background:#c3c9cf"></i>张明远</button>
                 <button class="who-chip" data-who="li" type="button"><i style="background:#8dbdb0"></i>李敏</button>
                 <button class="who-chip" data-who="b" type="button"><i style="background:#c4b1e9"></i>发言人B</button>
-                <button class="round-btn" id="btnPlay" type="button" aria-label="暂停实时记录"><svg class="ic ic--fill"><use href="#i-pause"/></svg></button>
               </div>
-            </div>
-            <div class="chartWrap" id="chartWrap">
-              <div class="chart" id="chart" role="group" aria-label="会议发言强度时间轴"></div>
-              <div class="chartTip" id="chartTip" role="presentation"></div>
-            </div>
-            <div class="subWrap" id="subWrap" hidden>
-              <div class="subList" id="subList" role="log" aria-live="polite" aria-label="实时字幕流"></div>
-              <div class="subNow" id="subNow">
-                <span class="av av-zhang" id="subNowAv">张</span>
-                <div class="subNowTx"><b id="subNowName">张明远</b><small id="subNowState">正在说话 · 实时转写中…</small></div>
-                <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+
+              <div class="subWrap" id="subWrap">
+                <div class="subList" id="subList" role="log" aria-live="polite" aria-label="实时字幕流"></div>
+                <div class="subNow" id="subNow">
+                  <span class="av av-zhang" id="subNowAv">张</span>
+                  <div class="subNowTx"><b id="subNowName">张明远</b><small id="subNowState">正在说话 · 实时转写中…</small></div>
+                  <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                </div>
               </div>
-            </div>
-            <div class="liveFoot">
-              <div class="glass-card">
-                <small>我方战略锚点</small>
-                <b>首年不低于 180 万 · 不降价换范围</b>
+
+              <div class="chartWrap" id="chartWrap" hidden>
+                <div class="chart" id="chart" role="group" aria-label="会议发言强度时间轴"></div>
+                <div class="chartTip" id="chartTip" role="presentation"></div>
               </div>
-              <div class="glass-card">
-                <small id="quoteMeta">最新原话 · 14:40 张明远</small>
-                <b id="quoteText">“这样吧，今天先定范围，价格下周再谈一轮。”</b>
+
+              <div class="liveFoot">
+                <div class="glass-card">
+                  <small>我方战略锚点</small>
+                  <b>首年不低于 180 万 · 不降价换范围</b>
+                </div>
+                <div class="glass-card">
+                  <small id="quoteMeta">最新原话 · 14:40 张明远</small>
+                  <b id="quoteText">“这样吧，今天先定范围，价格下周再谈一轮。”</b>
+                </div>
               </div>
-            </div>
+            </section>
+
+            <aside class="homeSide" aria-label="发言分布与待办事项">
+              <article class="side-card shareCard" aria-labelledby="shareTitle">
+                <div class="cardHead"><h3 id="shareTitle">发言分布</h3><small>按发言时长 · 点击高亮</small></div>
+                <div class="shareBody">
+                  <button class="shareCol" data-who="us" type="button" aria-label="我方，发言占比 38%">
+                    <span class="sharePct">38%</span>
+                    <span class="shareTrack"><span class="shareFill" style="height:38%;background:#15171a"></span></span>
+                    <span class="shareWho"><span class="av av-us">林</span>我方</span>
+                  </button>
+                  <button class="shareCol" data-who="zhang" type="button" aria-label="张明远，发言占比 31%">
+                    <span class="sharePct">31%</span>
+                    <span class="shareTrack"><span class="shareFill" style="height:31%;background:#c3c9cf"></span></span>
+                    <span class="shareWho"><span class="av av-zhang">张</span>张明远</span>
+                  </button>
+                  <button class="shareCol" data-who="li" type="button" aria-label="李敏，发言占比 19%">
+                    <span class="sharePct">19%</span>
+                    <span class="shareTrack"><span class="shareFill" style="height:19%;background:#8dbdb0"></span></span>
+                    <span class="shareWho"><span class="av av-li">李</span>李敏</span>
+                  </button>
+                  <button class="shareCol" data-who="b" type="button" aria-label="发言人B，发言占比 12%">
+                    <span class="sharePct">12%</span>
+                    <span class="shareTrack"><span class="shareFill" style="height:12%;background:#c4b1e9"></span></span>
+                    <span class="shareWho"><span class="av av-b">B</span>发言人B</span>
+                  </button>
+                </div>
+                <p class="shareNote">按有效发言时长统计 · 随转写实时更新</p>
+              </article>
+
+              <article class="side-card todoCard" aria-labelledby="todoTitle">
+                <div class="cardHead"><h3 id="todoTitle">待办事项</h3><span class="chip chip-mint" id="todoCount">1/4 已完成</span></div>
+                <ul class="todoList" id="todoList">
+                  <li class="todo searchable">
+                    <label>
+                      <input type="checkbox" class="todo-cb">
+                      <span class="box" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+                      <span class="todo-tx"><b>提供老 ERP 脏数据量级评估</b><small>李敏 · 明早 10:00 前</small></span>
+                      <span class="av av-li">李</span>
+                    </label>
+                  </li>
+                  <li class="todo searchable is-done">
+                    <label>
+                      <input type="checkbox" class="todo-cb" checked>
+                      <span class="box" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+                      <span class="todo-tx"><b>输出首期 vs 竞品功能矩阵对标表</b><small>我方（林知远）· 今晚 22:00 前</small></span>
+                      <span class="av av-us">林</span>
+                    </label>
+                  </li>
+                  <li class="todo searchable">
+                    <label>
+                      <input type="checkbox" class="todo-cb">
+                      <span class="box" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+                      <span class="todo-tx"><b>确认 9 月底上线的首期范围清单</b><small>张明远 · 下次会谈前</small></span>
+                      <span class="av av-zhang">张</span>
+                    </label>
+                  </li>
+                  <li class="todo searchable">
+                    <label>
+                      <input type="checkbox" class="todo-cb">
+                      <span class="box" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+                      <span class="todo-tx"><b>准备停机赔偿条款的反提案</b><small>我方 · 周一会谈前</small></span>
+                      <span class="av av-us">林</span>
+                    </label>
+                  </li>
+                </ul>
+                <form class="todoForm" id="todoForm">
+                  <input id="todoInput" type="text" placeholder="添加待办，回车保存…" maxlength="60" autocomplete="off" aria-label="新增待办">
+                  <button type="submit" aria-label="添加待办"><svg class="ic ic--fill"><use href="#i-send"/></svg></button>
+                </form>
+              </article>
+            </aside>
           </div>
         </div>
 
@@ -1028,228 +1324,79 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
           </div>
         </div>
 
-        <!-- todo -->
-        <div class="panel" data-panel="todo" role="tabpanel">
-          <div class="todoCard">
-            <header class="colHead"><h2>待办与责任人</h2><span class="chip chip-mint" id="todoCount">1/4 已完成</span></header>
-            <ul class="todoList" id="todoList">
-              <li class="todo searchable">
-                <label>
-                  <input type="checkbox" class="todo-cb">
-                  <span class="box" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
-                  <span class="todo-tx"><b>提供老 ERP 脏数据量级评估</b><small>李敏 · 明早 10:00 前</small></span>
-                  <span class="av av-li">李</span>
-                </label>
+        <!-- insights -->
+        <div class="panel" data-panel="insights" role="tabpanel">
+          <div class="insightBoard">
+            <div class="insightHead">
+              <div>
+                <h2>关键洞察</h2>
+                <p>从对话中实时提炼的立场、分歧与可交换条件 · 点击卡片展开应对提示</p>
+              </div>
+              <span class="chip chip-mint">7 条 · 实时更新</span>
+            </div>
+            <ul class="insightGrid" id="insights">
+              <li class="insight searchable">
+                <button class="insightBtn" type="button" aria-expanded="false">
+                  <i class="in-dot dot-black"></i>
+                  <span class="in-tx"><b>首年预算底线 180 万</b><small>我方立场 · 14:06</small></span>
+                  <span class="in-chev"><svg class="ic"><use href="#i-chev-r"/></svg></span>
+                </button>
+                <div class="in-detail"><div class="in-detail-in"><p>不降价换范围。若对方继续压价，用分期交付清单与风险拆解对冲，守住首年 180 万。</p></div></div>
               </li>
-              <li class="todo searchable is-done">
-                <label>
-                  <input type="checkbox" class="todo-cb" checked>
-                  <span class="box" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
-                  <span class="todo-tx"><b>输出首期 vs 竞品功能矩阵对标表</b><small>我方（林知远）· 今晚 22:00 前</small></span>
-                  <span class="av av-us">林</span>
-                </label>
+              <li class="insight searchable">
+                <button class="insightBtn" type="button" aria-expanded="false">
+                  <i class="in-dot dot-mint"></i>
+                  <span class="in-tx"><b>9 月底核心报表上线</b><small>双方共识 · 14:04</small></span>
+                  <span class="in-chev"><svg class="ic"><use href="#i-chev-r"/></svg></span>
+                </button>
+                <div class="in-detail"><div class="in-detail-in"><p>双方确认的时间硬约束，可作为“缩范围”谈判的支点：保节点，就要砍范围。</p></div></div>
               </li>
-              <li class="todo searchable">
-                <label>
-                  <input type="checkbox" class="todo-cb">
-                  <span class="box" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
-                  <span class="todo-tx"><b>确认 9 月底上线的首期范围清单</b><small>张明远 · 下次会谈前</small></span>
-                  <span class="av av-zhang">张</span>
-                </label>
+              <li class="insight searchable">
+                <button class="insightBtn" type="button" aria-expanded="false">
+                  <i class="in-dot dot-lilac"></i>
+                  <span class="in-tx"><b>三期迁移脏数据量级未知</b><small>核心分歧 · 14:20</small></span>
+                  <span class="in-chev"><svg class="ic"><use href="#i-chev-r"/></svg></span>
+                </button>
+                <div class="in-detail"><div class="in-detail-in"><p>对方“打包免费”诉求的最大漏洞：没有任何人知道脏数据量级，报价与工期都无法成立。</p></div></div>
               </li>
-              <li class="todo searchable">
-                <label>
-                  <input type="checkbox" class="todo-cb">
-                  <span class="box" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
-                  <span class="todo-tx"><b>准备停机赔偿条款的反提案</b><small>我方 · 周一会谈前</small></span>
-                  <span class="av av-us">林</span>
-                </label>
+              <li class="insight searchable">
+                <button class="insightBtn" type="button" aria-expanded="false">
+                  <i class="in-dot dot-pink"></i>
+                  <span class="in-tx"><b>竞品 140 万全包报价</b><small>压价信号 · 14:12</small></span>
+                  <span class="in-chev"><svg class="ic"><use href="#i-chev-r"/></svg></span>
+                </button>
+                <div class="in-detail"><div class="in-detail-in"><p>无模块明细、无实施人天、无 SLA 赔偿——属于空口压价，应拆开逐项对标。</p></div></div>
+              </li>
+              <li class="insight searchable">
+                <button class="insightBtn" type="button" aria-expanded="false">
+                  <i class="in-dot dot-gray"></i>
+                  <span class="in-tx"><b>停机 48 小时回滚窗口</b><small>待确认 · 14:30</small></span>
+                  <span class="in-chev"><svg class="ic"><use href="#i-chev-r"/></svg></span>
+                </button>
+                <div class="in-detail"><div class="in-detail-in"><p>建议追问：若迁移导致停机超 48 小时，上线节点是否顺延？把技术风险转成对方的决策压力。</p></div></div>
+              </li>
+              <li class="insight searchable">
+                <button class="insightBtn" type="button" aria-expanded="false">
+                  <i class="in-dot dot-mint"></i>
+                  <span class="in-tx"><b>驻场支持不含 SLA</b><small>口径细节 · 14:26</small></span>
+                  <span class="in-chev"><svg class="ic"><use href="#i-chev-r"/></svg></span>
+                </button>
+                <div class="in-detail"><div class="in-detail-in"><p>对方用“免费两周驻场”替代赔偿条款，属于典型的口径置换，需拉回到书面 SLA。</p></div></div>
+              </li>
+              <li class="insight searchable">
+                <button class="insightBtn" type="button" aria-expanded="false">
+                  <i class="in-dot dot-lilac"></i>
+                  <span class="in-tx"><b>周末回滚窗口可谈</b><small>可交换条件 · 14:32</small></span>
+                  <span class="in-chev"><svg class="ic"><use href="#i-chev-r"/></svg></span>
+                </button>
+                <div class="in-detail"><div class="in-detail-in"><p>张明远首次松动：周末窗口可以作为交换筹码，换取三期迁移的单独计价。</p></div></div>
               </li>
             </ul>
-            <form class="todoForm" id="todoForm">
-              <input id="todoInput" type="text" placeholder="输入新待办，按 Enter 添加…" maxlength="60" autocomplete="off" aria-label="新增待办">
-              <button type="submit" aria-label="添加待办"><svg class="ic ic--fill"><use href="#i-send"/></svg></button>
-            </form>
           </div>
         </div>
       </section>
 
-      <!-- ===== bottom cards ===== -->
-      <section class="bottom">
-        <article class="card shareCard">
-          <div class="cardHead"><h3>发言分布</h3><small>发言占比 · 点击可高亮</small></div>
-          <div class="shareBody">
-            <button class="shareCol" data-who="us" type="button" aria-label="我方，发言占比 38%">
-              <span class="sharePct">38%</span>
-              <span class="shareTrack"><span class="shareFill" style="height:38%;background:#15171a"></span></span>
-              <span class="shareWho"><span class="av av-us">林</span>我方</span>
-            </button>
-            <button class="shareCol" data-who="zhang" type="button" aria-label="张明远，发言占比 31%">
-              <span class="sharePct">31%</span>
-              <span class="shareTrack"><span class="shareFill" style="height:31%;background:#c3c9cf"></span></span>
-              <span class="shareWho"><span class="av av-zhang">张</span>张明远</span>
-            </button>
-            <button class="shareCol" data-who="li" type="button" aria-label="李敏，发言占比 19%">
-              <span class="sharePct">19%</span>
-              <span class="shareTrack"><span class="shareFill" style="height:19%;background:#8dbdb0"></span></span>
-              <span class="shareWho"><span class="av av-li">李</span>李敏</span>
-            </button>
-            <button class="shareCol" data-who="b" type="button" aria-label="发言人B，发言占比 12%">
-              <span class="sharePct">12%</span>
-              <span class="shareTrack"><span class="shareFill" style="height:12%;background:#c4b1e9"></span></span>
-              <span class="shareWho"><span class="av av-b">B</span>发言人B</span>
-            </button>
-          </div>
-        </article>
-
-        <article class="card protectCard">
-          <div class="ptA">
-            <div class="pRow"><span>防录屏保护 · WDA_EXCLUDEFROMCAPTURE</span><span class="pStat">已启用</span></div>
-            <div class="pBig"><b>0</b><span>次截屏外泄</span></div>
-            <svg class="miniChart" viewBox="0 0 86 34" aria-hidden="true">
-              <g fill="#2f6f63">
-                <path d="M2 30l6-9 6 9z" opacity=".32"/>
-                <path d="M16 30l7-13 7 13z" opacity=".52"/>
-                <path d="M32 30l5-7 5 7z" opacity=".28"/>
-                <path d="M44 30l7-15 7 15z" opacity=".75"/>
-                <path d="M60 30l5-8 5 8z" opacity=".42"/>
-                <path d="M70 30l6-11 6 11z" opacity=".58"/>
-              </g>
-              <circle cx="51" cy="8.5" r="2.4" fill="#173a33"/>
-            </svg>
-          </div>
-          <div class="ptB">
-            <svg class="areaChart" viewBox="0 0 160 70" preserveAspectRatio="none" aria-hidden="true">
-              <defs>
-                <linearGradient id="gRisk" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stop-color="#c9d1d6" stop-opacity=".55"/>
-                  <stop offset="1" stop-color="#c9d1d6" stop-opacity="0"/>
-                </linearGradient>
-              </defs>
-              <path fill="url(#gRisk)" d="M0 44 L14 30 L26 38 L40 22 L54 34 L68 18 L82 30 L96 40 L110 26 L124 36 L138 20 L152 28 L160 24 L160 70 L0 70 Z"/>
-              <path fill="none" stroke="#aeb7bd" stroke-width="1.6" stroke-linejoin="round" d="M0 44 L14 30 L26 38 L40 22 L54 34 L68 18 L82 30 L96 40 L110 26 L124 36 L138 20 L152 28 L160 24"/>
-            </svg>
-            <div class="pRow"><span>关键条款暴露风险</span><span class="pStat dark">↓ 6%</span></div>
-            <div class="pBig"><b>17%</b><span>较开场</span></div>
-          </div>
-        </article>
-
-        <article class="card nextCard">
-          <div class="cardHead"><h3>接下来</h3><small>明早 10:00</small></div>
-          <div class="nextInner">
-            <div class="nextTop">
-              <span class="orb" aria-hidden="true"></span>
-              <div><b>李敏 · 提交 ERP 脏数据量级评估</b><small>决定三期迁移范围怎么谈</small></div>
-            </div>
-            <button class="nextBtn" id="gotoTodo" type="button">查看任务 <svg class="ic"><use href="#i-chev-r"/></svg></button>
-          </div>
-        </article>
-      </section>
     </div>
-
-    <!-- ===== side ===== -->
-    <aside class="side" aria-label="参会人与关键洞察">
-
-      <article class="side-card profileCard">
-        <div class="slot" id="voiceSlot" role="button" tabindex="0" aria-label="绑定新参会人声纹">
-          <div class="slotIdle">
-            <svg class="person" viewBox="0 0 120 96" aria-hidden="true">
-              <circle cx="60" cy="32" r="15"/>
-              <path d="M28 92c2-20 15-32 32-32s30 12 32 32"/>
-            </svg>
-          </div>
-          <div class="slotSampling" aria-hidden="true">
-            <div class="bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-            <span>声纹采样中…</span>
-          </div>
-          <span class="cam"><svg class="ic"><use href="#i-camera"/></svg></span>
-        </div>
-        <div class="profileMeta">
-          <b id="slotTitle">新增参会人</b>
-          <small id="slotSub">未识别的发言将在此绑定声纹</small>
-        </div>
-        <div class="profileRow">
-          <div class="avStack">
-            <span class="av av-us" data-who="us">林</span>
-            <span class="av av-zhang" data-who="zhang">张</span>
-            <span class="av av-li" data-who="li">李</span>
-            <span class="av av-b" data-who="b">B</span>
-          </div>
-          <span class="profileRowTxt">已匹配 4 人</span>
-          <button class="mini" id="viewAllSpeakers" type="button">查看全部</button>
-        </div>
-      </article>
-
-      <article class="side-card insightCard">
-        <header><h3>关键洞察</h3><span class="count">7</span></header>
-        <ul class="insights" id="insights">
-          <li class="insight searchable">
-            <button class="insightBtn" type="button" aria-expanded="false">
-              <i class="in-dot dot-black"></i>
-              <span class="in-tx"><b>首年预算底线 180 万</b><small>我方立场 · 14:06</small></span>
-              <span class="in-chev"><svg class="ic"><use href="#i-chev-r"/></svg></span>
-            </button>
-            <div class="in-detail"><div class="in-detail-in"><p>不降价换范围。若对方继续压价，用分期交付清单与风险拆解对冲，守住首年 180 万。</p></div></div>
-          </li>
-          <li class="insight searchable">
-            <button class="insightBtn" type="button" aria-expanded="false">
-              <i class="in-dot dot-mint"></i>
-              <span class="in-tx"><b>9 月底核心报表上线</b><small>双方共识 · 14:04</small></span>
-              <span class="in-chev"><svg class="ic"><use href="#i-chev-r"/></svg></span>
-            </button>
-            <div class="in-detail"><div class="in-detail-in"><p>双方确认的时间硬约束，可作为“缩范围”谈判的支点：保节点，就要砍范围。</p></div></div>
-          </li>
-          <li class="insight searchable">
-            <button class="insightBtn" type="button" aria-expanded="false">
-              <i class="in-dot dot-lilac"></i>
-              <span class="in-tx"><b>三期迁移脏数据量级未知</b><small>核心分歧 · 14:20</small></span>
-              <span class="in-chev"><svg class="ic"><use href="#i-chev-r"/></svg></span>
-            </button>
-            <div class="in-detail"><div class="in-detail-in"><p>对方“打包免费”诉求的最大漏洞：没有任何人知道脏数据量级，报价与工期都无法成立。</p></div></div>
-          </li>
-          <li class="insight searchable">
-            <button class="insightBtn" type="button" aria-expanded="false">
-              <i class="in-dot dot-pink"></i>
-              <span class="in-tx"><b>竞品 140 万全包报价</b><small>压价信号 · 14:12</small></span>
-              <span class="in-chev"><svg class="ic"><use href="#i-chev-r"/></svg></span>
-            </button>
-            <div class="in-detail"><div class="in-detail-in"><p>无模块明细、无实施人天、无 SLA 赔偿——属于空口压价，应拆开逐项对标。</p></div></div>
-          </li>
-          <li class="insight searchable">
-            <button class="insightBtn" type="button" aria-expanded="false">
-              <i class="in-dot dot-gray"></i>
-              <span class="in-tx"><b>停机 48 小时回滚窗口</b><small>待确认 · 14:30</small></span>
-              <span class="in-chev"><svg class="ic"><use href="#i-chev-r"/></svg></span>
-            </button>
-            <div class="in-detail"><div class="in-detail-in"><p>建议追问：若迁移导致停机超 48 小时，上线节点是否顺延？把技术风险转成对方的决策压力。</p></div></div>
-          </li>
-          <li class="insight searchable">
-            <button class="insightBtn" type="button" aria-expanded="false">
-              <i class="in-dot dot-mint"></i>
-              <span class="in-tx"><b>驻场支持不含 SLA</b><small>口径细节 · 14:26</small></span>
-              <span class="in-chev"><svg class="ic"><use href="#i-chev-r"/></svg></span>
-            </button>
-            <div class="in-detail"><div class="in-detail-in"><p>对方用“免费两周驻场”替代赔偿条款，属于典型的口径置换，需拉回到书面 SLA。</p></div></div>
-          </li>
-          <li class="insight searchable">
-            <button class="insightBtn" type="button" aria-expanded="false">
-              <i class="in-dot dot-lilac"></i>
-              <span class="in-tx"><b>周末回滚窗口可谈</b><small>可交换条件 · 14:32</small></span>
-              <span class="in-chev"><svg class="ic"><use href="#i-chev-r"/></svg></span>
-            </button>
-            <div class="in-detail"><div class="in-detail-in"><p>张明远首次松动：周末窗口可以作为交换筹码，换取三期迁移的单独计价。</p></div></div>
-          </li>
-        </ul>
-      </article>
-
-      <article class="side-black" aria-label="决策准备度">
-        <div class="sbTop"><span>决策准备度</span><span class="sbTag">实时推演</span></div>
-        <div class="sbNum"><b>17</b><span>/ 20</span></div>
-        <div class="sbBar"><i></i></div>
-        <p class="sbNote">逻辑漏洞已覆盖 <b>4/5</b> · 待办 <b id="pendingCount">3</b> 项在途</p>
-        <button class="sbBtn" id="openModal" type="button">展开推演 <svg class="ic"><use href="#i-plus"/></svg></button>
-      </article>
-    </aside>
 
   </div>
 </div>
@@ -1451,6 +1598,38 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
             <div class="switchRow">
               <div><b>断线自动回退本地识别</b><small>云端连接失败或超时 3 秒时自动切换本地离线引擎</small></div>
               <button class="switch" type="button" role="switch" aria-checked="true" aria-label="断线自动回退本地识别" data-switch="fallbackLocal"><i></i></button>
+            </div>
+          </div>
+        </section>
+
+        <section class="setSection">
+          <div class="setTitle"><h3>隐私保护</h3><span>Windows 窗口级防护</span></div>
+          <div class="switches">
+            <div class="switchRow">
+              <div><b>防录屏保护</b><small>WDA_EXCLUDEFROMCAPTURE：屏幕共享、录屏或截屏时本窗口自动隐藏</small></div>
+              <button class="switch" type="button" role="switch" aria-checked="true" aria-label="防录屏保护" data-switch="screenProtect"><i></i></button>
+            </div>
+          </div>
+          <div class="infoStrip"><span>保护状态</span><b id="protectState">已启用 · 0 次截屏外泄</b></div>
+          <p class="setNote"><b>说明</b>仅保护本应用主窗口不被会议软件或截屏工具捕获，不影响会议内容本身；关闭后窗口可被共享。</p>
+        </section>
+
+        <section class="setSection">
+          <div class="setTitle"><h3>参会人与声纹</h3><span>说话人归属</span></div>
+          <div class="voiceRoster" aria-label="已绑定参会人">
+            <span class="voiceChip"><span class="av av-us">林</span><span class="voiceChipTx"><b>我方 · 林知远</b><small>声纹置信度 99%</small></span></span>
+            <span class="voiceChip"><span class="av av-zhang">张</span><span class="voiceChipTx"><b>张明远</b><small>声纹置信度 94%</small></span></span>
+            <span class="voiceChip"><span class="av av-li">李</span><span class="voiceChipTx"><b>李敏</b><small>声纹置信度 97%</small></span></span>
+            <span class="voiceChip" id="voiceChipB"><span class="av av-b">B</span><span class="voiceChipTx"><b>发言人B</b><small>待绑定</small></span></span>
+          </div>
+          <div class="voiceBox" id="voiceBox">
+            <div class="voiceIdle">
+              <div class="voiceMeta"><b id="voiceTitle">新增参会人</b><small id="voiceSub">未识别的发言可在此采样并绑定声纹</small></div>
+              <button class="btn-ghost" id="voiceSampleBtn" type="button"><svg class="ic"><use href="#i-mic"/></svg><span>开始采样</span></button>
+            </div>
+            <div class="voiceSampling" aria-hidden="true">
+              <div class="bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+              <div class="voiceMeta"><b>声纹采样中…</b><small>请让 TA 持续说话 3 秒</small></div>
             </div>
           </div>
         </section>
@@ -1663,6 +1842,12 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
     btnPlay.setAttribute('aria-label', on ? '暂停实时记录' : '继续实时记录');
     $('#pillRec').classList.toggle('is-paused', !on);
     $('#liveState').textContent = on ? '实时记录中' : '已暂停';
+    var badge = $('#liveBadge');
+    if(badge){
+      badge.classList.toggle('is-paused', !on);
+      var bt = $('#liveBadgeText');
+      if(bt) bt.textContent = on ? '实时转写中' : '已暂停转写';
+    }
     paintSubNow();
     clearInterval(timers.clock);
     clearInterval(timers.col);
@@ -1676,10 +1861,11 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
   /* speaker filter */
   var names = { us:'我方', zhang:'张明远', li:'李敏', b:'发言人B' };
   function setFilter(who){
-    curFilter = (curFilter === who) ? '' : who;
+    who = who || '';
+    curFilter = (who === '') ? '' : ((curFilter === who) ? '' : who);
     chart.dataset.filter = curFilter;
     subList.dataset.filter = curFilter;
-    $$('.who-chip').forEach(function(c){ c.classList.toggle('is-on', c.dataset.who === curFilter); });
+    $$('.who-chip').forEach(function(c){ c.classList.toggle('is-on', (c.dataset.who || '') === curFilter); });
     $$('.shareCol').forEach(function(c){ c.classList.toggle('is-on', c.dataset.who === curFilter); });
     $$('.av[data-who]').forEach(function(a){ a.classList.toggle('is-on', a.dataset.who === curFilter); });
     toast(curFilter ? ('已高亮 ' + names[curFilter] + ' 的发言') : '已显示全部发言人');
@@ -1770,6 +1956,8 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
     chartWrap.hidden = (liveMode !== 'chart');
     subWrap.hidden = (liveMode !== 'subtitle');
     $('.liveCard').dataset.mode = liveMode;
+    var modeBadge = $('#liveBadge');
+    if(modeBadge) modeBadge.hidden = (liveMode !== 'subtitle');
     $('#liveTitle').textContent = liveMode === 'subtitle' ? '实时字幕' : '现场节奏';
     $('#liveSub').textContent = liveMode === 'subtitle'
       ? '按发言顺序垂直滚动 · 声纹归属发言人 · 新字幕自动定位到底部'
@@ -1932,7 +2120,8 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
     var items = $$('.todo', todoList);
     var done = items.filter(function(li){ return li.classList.contains('is-done'); }).length;
     $('#todoCount').textContent = done + '/' + items.length + ' 已完成';
-    $('#pendingCount').textContent = String(items.length - done);
+    var pc = $('#pendingCount');
+    if(pc) pc.textContent = String(items.length - done);
   }
   todoList.addEventListener('change', function(e){
     var cb = e.target.closest('.todo-cb');
@@ -1958,19 +2147,6 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
     refreshTodo();
     toast('已添加待办');
   });
-  $('#gotoTodo').addEventListener('click', function(){
-    showTab('todo');
-    var target = $$('.todo', todoList).filter(function(li){
-      var b = li.querySelector('b');
-      return b && b.textContent.indexOf('脏数据') !== -1;
-    })[0];
-    if(target){
-      target.classList.remove('is-pulse');
-      void target.offsetWidth;
-      target.classList.add('is-pulse');
-      if(target.scrollIntoView) target.scrollIntoView({ block:'nearest', behavior:'smooth' });
-    }
-  });
 
   /* ---------- insights accordion ---------- */
   $('#insights').addEventListener('click', function(e){
@@ -1987,28 +2163,30 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
     });
   });
 
-  /* ---------- voice slot ---------- */
-  var slot = $('#voiceSlot');
-  var slotTimer = null;
-  function startSampling(){
-    if(slot.classList.contains('is-sampling')) return;
-    slot.classList.remove('is-bound');
-    slot.classList.add('is-sampling');
-    $('#slotTitle').textContent = '声纹采样中…';
-    $('#slotSub').textContent = '请让 TA 持续说话 3 秒';
-    clearTimeout(slotTimer);
-    slotTimer = setTimeout(function(){
-      slot.classList.remove('is-sampling');
-      slot.classList.add('is-bound');
-      $('#slotTitle').textContent = '发言人B 已绑定';
-      $('#slotSub').textContent = '声纹置信度 97.2% · 点击重新采样';
-      toast('声纹已绑定：发言人B · 97.2%');
-    }, 2400);
+  /* ---------- voiceprint sampling (settings) ---------- */
+  var voiceBox = $('#voiceBox'), voiceBtn = $('#voiceSampleBtn'), voiceTimer = null;
+  if(voiceBox && voiceBtn){
+    voiceBtn.addEventListener('click', function(){
+      if(voiceBox.classList.contains('is-sampling')) return;
+      voiceBox.classList.remove('is-bound');
+      voiceBox.classList.add('is-sampling');
+      clearTimeout(voiceTimer);
+      voiceTimer = setTimeout(function(){
+        voiceBox.classList.remove('is-sampling');
+        voiceBox.classList.add('is-bound');
+        $('#voiceTitle').textContent = '发言人B 已绑定';
+        $('#voiceSub').textContent = '声纹置信度 97.2% · 说话人归属已生效';
+        voiceBtn.querySelector('span').textContent = '重新采样';
+        var chip = $('#voiceChipB');
+        if(chip){
+          chip.classList.add('is-bound');
+          var conf = chip.querySelector('small');
+          if(conf) conf.textContent = '声纹置信度 97.2%';
+        }
+        toast('声纹已绑定：发言人B · 97.2%');
+      }, 2400);
+    });
   }
-  slot.addEventListener('click', startSampling);
-  slot.addEventListener('keydown', function(e){
-    if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); startSampling(); }
-  });
 
   /* ---------- modal ---------- */
   var modal = $('#modal'), openModalBtn = $('#openModal'), closeModalBtn = $('#closeModal');
@@ -2056,7 +2234,7 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
     engine:'local',
     appId:'', secretId:'', secretKey:'', region:'ap-guangzhou', model:'16k_zh', hotwordId:'', customizationId:'',
     uniApiKey:'', uniModel:'u2-asr', uniLanguage:'zh-CN', uniContext:'', uniHotwords:'', uniPostProc:true,
-    punctuation:true, modalFilter:false, speakerDiarization:false, fallbackLocal:true
+    punctuation:true, modalFilter:false, speakerDiarization:false, fallbackLocal:true, screenProtect:true
   };
   var ENGINE_LABEL = { local:'本地 ASR', tencent:'腾讯云 ASR', unisound:'云知声 ASR' };
   var UNI_NO_DIARIZATION = ['zh-CN-bo','zh-CN-kk','zh-CN-mn','zh-CN-ug'];
@@ -2167,6 +2345,8 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
     clearAsrErrors();
     resetTests();
     setEngineUI(cfg.engine);
+    var pst = $('#protectState');
+    if(pst) pst.textContent = cfg.screenProtect ? '已启用 · 0 次截屏外泄' : '已关闭 · 窗口可被录屏捕获';
   }
   function readAsrForm(){
     var cfg = Object.assign({}, ASR_DEFAULT);
@@ -2240,6 +2420,12 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
       var key = sw.dataset.switch;
       var next = sw.getAttribute('aria-checked') !== 'true';
       $$('.switch[data-switch="' + key + '"]').forEach(function(x){ x.setAttribute('aria-checked', next ? 'true' : 'false'); });
+      if(key === 'screenProtect'){
+        var on = sw.getAttribute('aria-checked') === 'true';
+        var pst = $('#protectState');
+        if(pst) pst.textContent = on ? '已启用 · 0 次截屏外泄' : '已关闭 · 窗口可被录屏捕获';
+        toast(on ? '防录屏保护已开启' : '防录屏保护已关闭');
+      }
     });
   });
   $('#toggleSecret').addEventListener('click', function(){
@@ -2318,7 +2504,6 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
     fillAsrForm(Object.assign({}, ASR_DEFAULT));
     toast('已恢复默认值，点击保存后生效');
   });
-  $('#viewAllSpeakers').addEventListener('click', function(){ toast('声纹名册：张明远 94% · 李敏 97% · 我方 99% · 发言人B 97%') });
   $('#railMic').addEventListener('click', function(){
     var off = this.classList.toggle('is-off');
     this.querySelector('use').setAttribute('href', off ? '#i-mic-off' : '#i-mic');
@@ -2331,6 +2516,7 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
   paintClock();
   paintSubNow();
   refreshTodo();
+  setLiveMode('subtitle');
   setPlaying(true);
 })();
 </script>
