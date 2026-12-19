@@ -116,6 +116,38 @@ rustup default stable-x86_64-pc-windows-msvc
 
 > 逐步安装说明、环境自检清单、常见编译错误排查（链接器缺失、GNU 工具链、端口占用、图标缺失、镜像配置）、Rust 单测与 CI / Pages 发布流程，详见 **[docs/BUILD_GUIDE.md](docs/BUILD_GUIDE.md)**。
 
+## 体积与性能优势
+
+### 安装包体积（Windows 桌面版）
+
+| 组成 | 大小 | 说明 |
+| --- | --- | --- |
+| 前端 `dist/` | **276 KB**（实测） | JS 218 KB（gzip 70.9 KB）+ CSS 45.8 KB（gzip 9.5 KB）；运行时依赖仅 `react` / `react-dom` / `zustand` / `lucide-react` 四个，Vite 已 tree-shake |
+| 可执行文件（release） | 约 **4–7 MB**（估算） | 已启用 `[profile.release]`：`strip`、`LTO`、`opt-level = "s"`、`panic = "abort"`、`codegen-units = 1`；未做这些优化时通常 12–20 MB |
+| NSIS 安装包（主分发） | 约 **2–4 MB**（估算） | LZMA 压缩；默认 `downloadBootstrapper` 不内嵌 WebView2 |
+| MSI 安装包（GPO 分发） | 约 **3–5 MB**（估算） | WiX 生成，通常比 NSIS 略大 |
+| 安装后磁盘占用 | 约 **8–15 MB**（估算） | 复用系统已装 WebView2（Win11 内置，Win10 按需由引导器安装） |
+
+- **不打包浏览器内核**：Tauri 2 复用系统 WebView2，安装包只含 Rust 原生可执行文件 + 前端静态资源（对比 Electron 动辄 80–150 MB）。
+- **WebView2 安装模式**：不要选 `offlineInstaller` 或固定版本（会增大 100 MB 以上）；仅目标机完全断网时才用 `embedBootstrapper`（约 +2 MB）。
+- 估算项以本机 `npm run tauri build` 实际产物为准；用 `scripts/verify-windows.ps1 -FullBuild` 时脚本会在打包结束后列出每个 `.msi` / `.exe` 的实际 MB 大小。详细说明见 [docs/BUILD_GUIDE.md](docs/BUILD_GUIDE.md) 2.5 节。
+
+### 内录采集性能（WASAPI Loopback 热路径）
+
+单帧 = 200 ms / 3200 采样 / 20 个 10 ms 设备包；基准命令：`cd src-tauri/audio-core && cargo run --release --example loopback_bench`（交替多轮取中位数）。
+
+| 指标 | 旧实现 | 重写后 | 提升 |
+| --- | --- | --- | --- |
+| 单帧处理耗时 | 17.1 µs | **~175 ns**（172–180 ns） | **≈98×（约 100×）** |
+| 单核实时占用 | 0.0086% | **0.00009%** | 约 1/100 |
+| 剔除模拟设备写入后的纯处理 | — | ~80 ns | **≈214×** |
+
+- **零拷贝直写**：`spare_bytes` / `commit_spare` 让设备缓冲直接 memcpy 进正在拼装的帧缓冲，未满帧走快速通道，替掉旧实现 `VecDeque<u8>` 的逐字节 push/pop；帧缓冲按整帧 + 余量分配，不再逐帧扩容。
+- **RMS 向量化**：运行时派发 AVX-512（4 路 f32 累加器）→ AVX2 → f64 标量兜底，3200 采样 RMS 由 ~2.36 µs 降至 ~54 ns；`max_epi16(-32767)` 钳位避免 `-32768` 平方和溢出 `i32`，同时在切帧时顺带计算，删掉消费端二次扫描。
+- **时间戳由采样时钟推导**：`base + (seq + 1) × frame_ms`，`frame_ms` 构造期缓存免每帧整数除法；重锚只进不退，严格单调，1 小时逐帧零漂移。
+- **边界与容错**：事件超时按节拍补静音帧（单次 ≤10 帧，长休眠只重锚）；`DATA_DISCONTINUITY` 丢弃半帧并重锚；读包/等待错误不再吞掉，指数退避 500 ms → 5 s 上限自动重连；`try_send` 非阻塞背压计数；`AUTOCONVERTPCM` 失败自动回退原生格式（48k 立体声 float32/int16、44.1k 等）并下混 / 重采样到 16 kHz 单声道。
+- **测试覆盖**：`meeting-audio-core` 共 **52 项测试**（lib 单测 31 + 内录边界集成 21：空闲补静音、静音后恢复、超大包拆帧、半帧补齐、空包 / 单采样包、`SILENT` 脏数据、不连续重锚、退避序列、1 小时休眠 / 零漂移、burst 上限、格式回退、反相抵消、奇数字节包、背压、下游关闭、非法配置等）+ 前端 25 项；详见 [TEST_REPORT.md](TEST_REPORT.md)。
+
 ## 原型截图
 
 > 以下截图由 `prototype/meeting_decision_cockpit.html` 在 1440×900 视口下实际渲染截取；顶部为默认落地的「实时流 · 时间轴」主工作台，其余视图如下。
