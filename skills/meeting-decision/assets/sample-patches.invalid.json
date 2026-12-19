@@ -1,0 +1,40 @@
+{
+  "taskId": "t_8f21",
+  "patches": [
+    {
+      "op": "upsert",
+      "domain": "stances",
+      "entityId": "tp_01:zhang",
+      "value": { "score": -0.6, "label": "偏反对", "proposal": "首年预算压到 ¥1,400,000", "changed": true },
+      "confidence": 0.84,
+      "citations": ["u_118"]
+    },
+    {
+      "op": "upsert",
+      "domain": "claims",
+      "entityId": "cl_99",
+      "value": {
+        "speakerId": "zhang",
+        "topicId": "tp_01",
+        "claim": "首年预算封顶 140 万",
+        "attitude": "opposed"
+      },
+      "confidence": 0.8,
+      "citations": ["u_118"]
+    },
+    {
+      "op": "upsert",
+      "domain": "insights",
+      "entityId": "in_09",
+      "value": {
+        "kind": "conflict",
+        "severity": "high",
+        "title": "140 万上限与 9 月 30 日节点冲突",
+        "detail": "张明远给出 140 万上限",
+        "suggestion": "确认口径"
+      },
+      "confidence": 0.72,
+      "citations": ["u_118"]
+    }
+  ]
+}

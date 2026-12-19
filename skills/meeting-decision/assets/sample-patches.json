@@ -1,0 +1,44 @@
+{
+  "taskId": "t_8f21",
+  "patches": [
+    {
+      "op": "upsert",
+      "domain": "stances",
+      "entityId": "tp_01:zhang",
+      "value": { "score": -0.6, "label": "偏反对", "proposal": "首年预算压到 140 万", "changed": true },
+      "confidence": 0.84,
+      "citations": ["u_118", "u_119"],
+      "note": "由「预算再谈」改为「压到 140 万」"
+    },
+    {
+      "op": "upsert",
+      "domain": "claims",
+      "entityId": "cl_31",
+      "value": {
+        "speakerId": "zhang",
+        "topicId": "tp_01",
+        "claim": "首年预算封顶 140 万，再多要重新上会",
+        "premise": "今年盘子只批了 140 万",
+        "evidence": "去年同类项目实际花了 132 万",
+        "ask": "超出部分重新上会",
+        "attitude": "opposed"
+      },
+      "confidence": 0.8,
+      "citations": ["u_118", "u_119"]
+    },
+    {
+      "op": "upsert",
+      "domain": "insights",
+      "entityId": "in_09",
+      "value": {
+        "kind": "conflict",
+        "severity": "high",
+        "title": "140 万上限与 9 月 30 日节点冲突",
+        "detail": "张明远给出 140 万上限，李敏说压到 140 万三期迁移要往后放，我方要求 9 月 30 日上线不动",
+        "suggestion": "确认 140 万是否含三期迁移费用"
+      },
+      "confidence": 0.72,
+      "citations": ["u_118", "u_120", "u_121"]
+    }
+  ]
+}

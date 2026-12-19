@@ -6,7 +6,7 @@
 >
 > 无需安装任何环境，浏览器直接打开即可体验完整高保真交互原型。
 
-> **文档导航**：[整体架构方案说明](docs/ARCHITECTURE.md) · [会议 Agent 框架与选型](docs/AGENT_FRAMEWORK.md)（[交互版](docs/agent-framework.html)） · [编译环境指导](docs/BUILD_GUIDE.md) · [技术架构选型](docs/TECH_ARCHITECTURE.md) · [PRD / UX 设计规范](docs/PRD_UX_DESIGN.md) · [测试验证报告](TEST_REPORT.md)
+> **文档导航**：[整体架构方案说明](docs/ARCHITECTURE.md) · [会议 Agent 框架与选型](docs/AGENT_FRAMEWORK.md)（[交互版](docs/agent-framework.html)） · [Pi 集成与会议专用 Skill](docs/PI_AGENT_INTEGRATION.md) · [编译环境指导](docs/BUILD_GUIDE.md) · [技术架构选型](docs/TECH_ARCHITECTURE.md) · [PRD / UX 设计规范](docs/PRD_UX_DESIGN.md) · [测试验证报告](TEST_REPORT.md)
 
 ![会议决策系统 · 主工作台（首页双栏：实时字幕 + 发言分布 / 待办事项）](docs/screenshots/01-live-timeline.webp)
 
@@ -22,7 +22,12 @@ meeting-decision-cockpit/
 │   ├── TECH_ARCHITECTURE.md      # Windows 技术架构与 AI 管线选型
 │   ├── AGENT_FRAMEWORK.md        # 会议 Agent 框架方案与选型（五层管线 / 10 个处理单元 / 选型矩阵 / 成本试算）
 │   ├── agent-framework.html      # 交互版方案页：权重可调的选型矩阵 + 成本试算（可随 Pages 在线访问）
+│   ├── PI_AGENT_INTEGRATION.md   # Pi 集成方案：RPC 子进程、用户配置模型、会议专用 skill、工具面收敛与实测记录
 │   └── DATABASE_SCHEMA.sql       # SQLite + sqlite-vec 本地加密建表脚本
+├── skills/
+│   └── meeting-decision/         # 会议专用 skill（Pi Skill 规范）：SKILL.md + 4 份 references + 校验/回放脚本 + 样例
+├── integrations/
+│   └── pi/meeting-board.ts       # Pi 扩展：只注册 board_read / board_propose 两个会议黑板工具
 ├── prototype/
 │   └── meeting_decision_cockpit.html  # 独立可交互高保真原型（双击浏览器直接打开）
 ├── src/                          # React 18 + TypeScript 前端应用
@@ -101,6 +106,16 @@ meeting-decision-cockpit/
 ## 会议 Agent 框架（方案与选型）
 
 实时会议内容的处理不是「接一个大模型」：每个 Agent 何时触发、拿多少上下文、写回哪个状态域、失败怎么降级，都需要一套确定性框架。完整方案见 **[docs/AGENT_FRAMEWORK.md](docs/AGENT_FRAMEWORK.md)**，交互版（权重可拖的选型矩阵 + 成本试算）见 **[docs/agent-framework.html](docs/agent-framework.html)** · 在线版 <https://xiaopengs.github.io/meeting-decision-cockpit/agent-framework.html>。
+
+> **v1.1 落地选择（2026-12-20）**：Agent 运行时采用 **Pi（`@earendil-works/pi-coding-agent`）+ 会议专用 skill `meeting-decision`**，以 RPC 子进程方式集成；Rust 侧保留规则信号、调度、校验与黑板。详见 **[docs/PI_AGENT_INTEGRATION.md](docs/PI_AGENT_INTEGRATION.md)**。
+
+| 落地维度 | 结论 |
+| --- | --- |
+| 集成 | Pi 1.10.0 RPC 子进程（JSONL over stdio），由 Tauri 壳托管；固定版本 sidecar，`--agent-dir` 指向应用私有目录 |
+| 模型配置 | 设置页「会议 Agent」：服务商 / Base URL / 模型 ID / API Key / 思考档位；写私有 `models.json`，Key 仅经环境变量注入，不改 `~/.pi` |
+| 领域规则 | skill `meeting-decision`：8 个任务（topics / claims / stances / consensus / insights / todos / rebuttals / summary）+ 9 条硬规则 + 引用/数字校验器 |
+| 工具面 | 只暴露 `board_read` / `board_propose`；无文件、命令、网络工具；`--no-context-files` 防提示词注入 |
+| 实测（Pi 1.10.0） | 加载 `skill:meeting-decision` → 仅 2 个工具 → board_read → board_propose 被拒 → 修正重试 → 接受 → `agent_settled`（本地 mock 全程 0.3s） |
 
 | 维度 | 结论 |
 | --- | --- |
@@ -195,6 +210,11 @@ rustup default stable-x86_64-pc-windows-msvc
 | ![设置抽屉：三引擎切换、腾讯云凭证与测试连接结果](docs/screenshots/07-settings-tencent.webp) | ![设置抽屉：云知声 API Key、u2-asr 模型、语种、上下文、热词与测试连接结果](docs/screenshots/09-settings-unisound.webp) |
 | 三引擎切换（本地 / 腾讯云 / 云知声），腾讯云凭证、热词表与「测试连接」结果 | 云知声 API Key、`u2-asr` 模型、24 语种、上下文提示与热词、说话人分离开关及「测试连接」结果 |
 
+| 设置 · 会议 Agent（模型接入） | 移动端 · 会议 Agent |
+| --- | --- |
+| ![设置抽屉：会议 Agent 服务商、模型 ID、Base URL、API Key、思考档位与测试连接成功](docs/screenshots/13-settings-agent.webp) | ![移动端设置：会议 Agent 字段单列堆叠，测试按钮与状态可读](docs/screenshots/14-mobile-agent.webp) |
+| 服务商预设自动填 Base URL；「测试连接」校验端点 / 模型 / 工具调用；展示 skill 状态与两个黑板工具说明 | 390×844 视口：字段单列堆叠，启用开关与测试状态适配触控 |
+
 | 移动端 · 首页（单列堆叠） | 移动端 · 设置抽屉 |
 | --- | --- |
 | ![移动端首页：顶栏、横向滑动页签与实时字幕卡片](docs/screenshots/11-mobile-home.webp) | ![移动端设置：隐私保护、声纹与保存按钮](docs/screenshots/12-mobile-settings.webp) |
@@ -213,6 +233,7 @@ rustup default stable-x86_64-pc-windows-msvc
   - 转写开关：智能标点 `punctuation`、数字规范化 `post_proc`、说话人分离 `speaker_separate`（藏 / 哈 / 蒙 / 维语种不支持分离，会自动校验拦截）。
 - **转写选项**：智能标点、语气词过滤、说话人分离、断线自动回退本地识别。
 - **隐私保护与声纹**：防录屏保护开关（`WDA_EXCLUDEFROMCAPTURE`，默认开启）与保护状态；参会人声纹列表与「开始采样」模拟绑定（发言人B → 97.2%）。
+- **会议 Agent（模型接入）**：启用开关；服务商预设（DeepSeek / 智谱 BigModel / 阿里云百炼 / Moonshot / Anthropic / OpenAI / 本地 llama.cpp / 自定义 OpenAI 兼容）、模型 ID、Base URL（随服务商自动填入）、API Key（默认隐藏，仅保存在本机）、思考档位（关闭 / 低 / 中 / 高）；展示会议 skill `meeting-decision v1.0 · 8 个任务已就绪`；「测试连接」校验端点、模型与工具调用能力。保存后写入应用私有 `models.json` 并由模型进程以环境变量取 Key。
 - **测试连接**：
   - 腾讯云：按官方实时语音识别 WebSocket v2 协议生成 `HMAC-SHA1` 签名并握手 `wss://asr.cloud.tencent.com/asr/v2/{appId}`，返回真实握手延迟或可读错误。
   - 云知声：按 `wss://maas-api.unisound.com/v2/audio/asr/realtime?model=u2-asr` 生成 `Authorization: Bearer {API Key}` 握手头，浏览器内先完成协议预检（URL / Bearer 头 / `start` 帧 / 字段校验），注入原生 `connect` 时执行真实握手并返回延迟。
@@ -263,3 +284,14 @@ cargo run --release --example loopback_bench  # 内录热路径基准：旧链�
 cd src-tauri && cargo test                    # voiceprint 等壳内单测
 ```
 Windows 驱动还可单独做跨目标检查：`cd src-tauri/audio-core && cargo check --target x86_64-pc-windows-msvc`。
+
+### 7. 在 Pi 中试用会议专用 skill（可选）
+Pi 是独立的 agent 运行时，模型配置在它自己的 `~/.pi/agent/models.json` / `/login`，与桌面端设置互不影响；桌面端集成时用 `--skill` 指定同一份目录。
+```bash
+npm install -g --ignore-scripts @earendil-works/pi-coding-agent   # Node.js ≥ 22.19；或 curl -fsSL https://pi.dev/install.sh | sh
+cp -r skills/meeting-decision ~/.pi/agent/skills/                 # 也可不复制：pi --skill ./skills/meeting-decision
+node skills/meeting-decision/scripts/validate_patch.mjs \
+  skills/meeting-decision/assets/sample-task.json skills/meeting-decision/assets/sample-patches.json   # ✅ 3/3 通过
+node skills/meeting-decision/scripts/replay_eval.mjs your-dataset.jsonl                              # 回放集评测
+```
+在 Pi 里用 `/skill:meeting-decision` 显式加载；协议、黑板工具与启动参数见 [docs/PI_AGENT_INTEGRATION.md](docs/PI_AGENT_INTEGRATION.md) 与 [skills/meeting-decision/SKILL.md](skills/meeting-decision/SKILL.md)。

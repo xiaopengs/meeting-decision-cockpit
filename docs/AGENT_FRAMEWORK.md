@@ -3,6 +3,8 @@
 > 版本 v1.0 · 2026-12-20 · 配套交互版：[docs/agent-framework.html](./agent-framework.html)（权重可拖、成本可算）
 >
 > 在线阅读：<https://xiaopengs.github.io/meeting-decision-cockpit/agent-framework.html>
+>
+> **v1.1 更新（2026-12-20）**：Agent 运行时选型已调整为 **Pi agent（RPC 子进程）+ 会议专用 skill `meeting-decision`**，见 [PI_AGENT_INTEGRATION.md](./PI_AGENT_INTEGRATION.md)。本文的五层架构、A0–A9 能力清单、黑板数据契约、校验规则与成本口径继续有效；§7 的「自研黑板状态机」与「分档模型路由」由 Pi 运行时 + 宿主校验器/外骨骼承接（A0 规则信号与调度仍留 Rust）。
 
 会议决策系统里需要一条常驻后台的实时 Agent 管线：把每一句定稿字幕变成**可追溯的议题、立场、攻防与待办**。本文先给框架方案（谁在什么时机、拿什么上下文、做什么判断、写回哪里），再给每一层的选型结论与成本试算。
 
