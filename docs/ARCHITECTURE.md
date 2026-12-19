@@ -141,6 +141,7 @@ meeting-decision-cockpit/
 │   └── cockpit/                # 展现层组件、data、icons、clipboard、cockpit.css
 ├── src-tauri/                  # Cargo.toml / tauri.conf.json / capabilities / src/*.rs
 │   └── audio-core/             # meeting-audio-core：framer / rms / pump / convert / wasapi_driver + tests/
+├── scripts/                    # 工具脚本（verify-windows.ps1/.cmd：Windows 本机一键编译验证）
 ├── tests/                      # node:test 用例（decisionEngine / tencentAsr / unisoundAsr）
 ├── docs/                       # 本文档、构建指南、选型、PRD、数据库脚本、截图
 ├── README.md / TEST_REPORT.md

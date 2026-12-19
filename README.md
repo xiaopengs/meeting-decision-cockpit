@@ -56,6 +56,9 @@ meeting-decision-cockpit/
 │       ├── audio_capture.rs      # WASAPI 双轨内录（Loopback + Mic）线程编排与背压投递
 │       ├── privacy.rs            # Win32 WDA_EXCLUDEFROMCAPTURE 防录屏保护
 │       └── voiceprint.rs         # 余弦相似度声纹匹配与质心更新模块（含 Rust 单测）
+├── scripts/
+│   ├── verify-windows.ps1        # Windows 一键编译验证：环境体检 + 前端 / 音频核心 / Tauri 6 步测试（PASS/FAIL 汇总 + 日志）
+│   └── verify-windows.cmd        # 双击包装（Bypass 执行，结束时暂停显示结果）
 ├── tests/
 │   ├── decisionEngine.test.mjs   # 核心算法与工程完整性测试
 │   ├── tencentAsr.test.mjs       # 腾讯云 ASR 签名/解析/探测/流式会话与设置测试
@@ -181,6 +184,13 @@ npm test
 npm install
 npm run tauri dev
 ```
+
+### 4.1 Windows 一键编译验证（推荐）
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\verify-windows.ps1            # 环境体检 + npm test/build + audio-core 52 项 + src-tauri 编译与单测
+powershell -ExecutionPolicy Bypass -File .\scripts\verify-windows.ps1 -RunBench  # 追加内录基准（核对 ~100×）
+```
+也可双击 `scripts\verify-windows.cmd`。`-FullBuild` 追加 `npm run tauri build` 完整打包；`-KeepGoing` 失败后继续；日志写入 `verify-logs\<时间戳>\`（gitignore）。参数与退出码说明见 [docs/BUILD_GUIDE.md](docs/BUILD_GUIDE.md) 2.8 节。
 
 ### 5. 运行 Rust 音频核心测试与基准（Linux / Windows 均可，纯逻辑不依赖声卡）
 ```bash

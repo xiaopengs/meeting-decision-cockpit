@@ -125,3 +125,16 @@ cd .. && npm install && npm run tauri dev
 6. **背压**：下游 `try_send` 满则计入 `backpressure_drops` 并继续采集，`Closed` 立即停止。
 7. **格式回退**：`AUTOCONVERTPCM` 16 kHz 单声道失败时自动使用 `GetMixFormat()` 原生格式（如 48 kHz 立体声 float32 / int32 / 44.1 kHz int16），经 `Converter` 下混 + 抽取/线性重采样。
 8. **修复的缺陷**：大包跨多帧时第二帧起被误标 `is_silence`（`current_all_zero` 未重置）；`wasapi_driver` 末尾重复 `stop_stream()`；移除 `lib.rs` 中重复的 `calc_rms` 二次扫描。
+
+### 6.4 Windows 本机复验脚本
+
+Linux 容器无法编译 Tauri 壳与真机运行 WASAPI，Windows 本机可用仓库自带脚本一键复验并留档日志：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\verify-windows.ps1            # 环境体检 + 前端 + audio-core 52 项 + Tauri 壳编译/单测
+powershell -ExecutionPolicy Bypass -File .\scripts\verify-windows.ps1 -RunBench  # 追加内录基准（核对 ~100×）
+```
+
+- 每步输出写入 `verify-logs\<时间戳>\NN-*.log`（已 gitignore）；失败时控制台打印末尾 15 行并返回退出码 `1`，缺少必要工具返回 `2`。
+- 已验证的脚本自身行为：在 Linux PowerShell 7.4 下语法解析 0 错误；`-SkipFrontend -SkipTauri` 冒烟跑通 audio-core 52 项（退出码 0）；模拟 cargo 失败时正确回显末尾输出、记录 FAIL 并返回退出码 1。
+- 待在 Windows 本机执行后回填：MSVC 链接、`src-tauri cargo test`（Windows 分支真实编译）、`-RunBench` 基准复测与 4 条真机功能自查。

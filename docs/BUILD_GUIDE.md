@@ -140,6 +140,32 @@ cargo check --target x86_64-pc-windows-msvc
 
 `voiceprint.rs` 内含余弦相似度与三级阈值（0.78 / 0.65）单测。`audio-core` 为独立 crate（不依赖 Tauri），Linux 也能直接跑 `cargo test` 与基准，覆盖零拷贝帧切分、AVX-512/AVX2 RMS、格式回退转换与内录状态机 21 项边界（无播放静音、长休眠、数据不连续、设备失效/切换重连、背压、下游关闭、1 小时时钟零漂移等）。首次运行会编译整个依赖树，耗时与首次 `tauri dev` 相近。
 
+### 2.8 一键编译验证脚本（推荐先跑）
+
+仓库自带 Windows 一键验证脚本，自动完成「环境体检 → 前端单测与构建 → 音频核心 52 项测试 → Tauri 壳 Windows 分支编译与单测」，并逐项给出 PASS / FAIL：
+
+```powershell
+# 在仓库根执行（PowerShell）
+powershell -ExecutionPolicy Bypass -File .\scripts\verify-windows.ps1
+
+# 或双击 scripts\verify-windows.cmd（结束时暂停显示汇总；带参数时用法与 ps1 一致）
+```
+
+| 可选参数 | 作用 |
+| --- | --- |
+| `-RunBench` | 追加内录热路径基准 `loopback_bench`（release，输出 legacy / optimized / speedup） |
+| `-FullBuild` | 追加 `npm run tauri build` 完整打包（MSI / NSIS，最耗时） |
+| `-SkipFrontend` | 跳过 `npm install / npm test / npm run build` 三步 |
+| `-SkipTauri` | 跳过 `src-tauri` 的 `cargo test` |
+| `-ForceInstall` / `-SkipInstall` | 强制重装 / 不自动安装 `node_modules` |
+| `-KeepGoing` | 某步失败后继续跑完后续步骤，最后统一汇总 |
+| `-LogDir <路径>` | 指定日志目录（默认 `verify-logs\<yyyyMMdd-HHmmss>\`，已被 `.gitignore` 忽略） |
+
+- 退出码：`0` 全部通过；`1` 有步骤失败（控制台回显失败步骤末尾 15 行与日志路径）；`2` 缺少 Node.js / Rust 等必要工具。
+- 环境体检会打印 Node.js、npm、rustc host、cargo、MSVC 生成工具（`vswhere`）与 WebView2 Runtime 版本；缺失项只提示不自动安装。
+- 验证通过后脚本会列出 4 条真机功能自查项（实时字幕、静音过滤、切换默认输出设备重连、防录屏）；界面仍需手动 `npm run tauri dev` 启动验证。
+- 脚本的 `src-tauri cargo test` 步骤会在本机首次真实编译 Windows 分支（`audio_capture.rs` / `privacy.rs` / `wasapi_driver.rs`），即 Linux 容器无法覆盖的部分。
+
 ## 3. 仅前端 / 跨平台（macOS、Linux、容器）
 
 ```bash
@@ -171,6 +197,7 @@ npm test           # 运行 25 项 node:test 用例（约 0.1 s）
 | `cargo test`（`src-tauri/audio-core/` 下） | 音频核心 52 项单测+边界测试 | 纯逻辑，Linux/Windows 均可；不依赖声卡 |
 | `cargo run --release --example loopback_bench` | 内录热路径基准 | 单帧 3200 采样，对比旧字节队列链路 |
 | `cargo check --target x86_64-pc-windows-msvc` | 校验 Windows WASAPI 驱动编译 | 需安装该 rustup target |
+| `powershell -ExecutionPolicy Bypass -File .\scripts\verify-windows.ps1` | **一键编译验证**（环境体检 + 前端 + 音频核心 + Tauri 壳） | 支持 `-RunBench` / `-FullBuild` / `-KeepGoing`，详见 2.8 节 |
 
 ## 5. 环境自检清单
 
