@@ -189,7 +189,7 @@ test('Project Integrity: 校验原型 HTML、设计文档与 Tauri Rust 核心�
   assert.ok(protoHtml.includes('现场节奏'));
   assert.ok(protoHtml.includes('实时字幕'));
   assert.ok(protoHtml.includes('观点立场'));
-  assert.ok(protoHtml.includes('各方观点与立场'));
+  assert.ok(protoHtml.includes('观点立场矩阵'));
   assert.ok(protoHtml.includes('共识脑图'));
   assert.ok(protoHtml.includes('待办与责任人'));
 });

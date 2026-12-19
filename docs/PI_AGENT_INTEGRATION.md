@@ -271,7 +271,57 @@ A0–A9 对照：
 | M2 | 补齐 `consensus` / `insights` / `rebuttals` / `summary`；预算熔断、对账压缩；20 场回放集门禁 | 出处可定位 100%、幻觉 ≤ 2%、立场一致率 ≥ 80%、≤ ¥2/小时 |
 | M3 | 本地 llama.cpp 降级、深推演模型切换、Windows 安装包集成与体积验收 | 断网可运行；安装包增量达标 |
 
-## 12. 参考来源
+## 12. 参考宿主实现与自动化验证（2026-12-20）
+
+为了在 Rust 壳接入前把协议跑通，仓库内提供了一套可直接运行的 Node 参考宿主 `integrations/pi/host/`，并配套自动化测试 `tests/agent/`。
+
+| 模块 | 职责 |
+| --- | --- |
+| `rules.mjs` | A0 规则信号（决策 / 承诺 / 数字 / 日期 / 问句 / 分歧 / 否定 / 实体）与注入句识别 |
+| `scheduler.mjs` | 稳定窗 1500ms 去抖、微批、议题路由、优先级队列、会后任务 |
+| `board.mjs` | 会议黑板（8 域 + 版本号 + 已听字幕），`board_read` 过滤/分页/6000 字符截断，`applyValidated` 整批原子写入 |
+| `host-runtime.mjs` | 任务注册快照、`STALE_TASK`、整批原子 `propose`、重试上限 3、人工锁定（校验时取黑板最新摘要）、预算计数 |
+| `host-server.mjs` | 本地 HTTP `/tools/board_read` `/tools/board_propose` `/health`，一次性令牌 + 256KB 体积限制 |
+| `skill-context.mjs` | 显式 `/skill:meeting-decision` 展开 + `<meeting_task>` 信封 + 按任务类型裁剪的 `<task_reference>` |
+| `pi-rpc.mjs` | Pi RPC 子进程 JSONL 客户端：命令 id 关联、`agent_settled` 等待、超时 `abort`、退出检测 |
+| `fallback.mjs` | 超时 / 预算 / 重试耗尽 / worker 致命错误时的保守模板（仅 `todos` / `claims` / `stances`，仍走校验器） |
+| `view.mjs` | 视图模型（发言分布、待办、立场矩阵、洞察、共识、立论四象限、纪要）与出处审计 |
+| `mock-llm.mjs` | 本地 OpenAI 兼容 SSE mock，按 fixture 回放计划，支持 `selfHeal` / `retryExhausted` / `slow` / `malicious` 故障注入 |
+| `runner.mjs` / `cli.mjs` | 多 worker 调度、会话重置、报告与产物输出（`run-report.json` / `board-state.json` / `view-model.json`） |
+
+**关键修正（相较 §8 的单次探测）**
+
+- Pi 的渐进披露依赖 `read` / `bash`，本集成裁剪掉全部内置工具后宿主必须显式发送 `/skill:meeting-decision ` 前缀并附 `<task_reference>`；抓包确认每次模型请求都含 `<skill name="meeting-decision"` 与 `<task_reference>`。
+- 校验器读取的 `digest.locked` 改为在 `propose` 时合并黑板当前摘要，人工锁定在任务登记后生效也能立即拦截。
+- 降级模板修复了多条待办共用同一 id、负面词覆盖不全（最多 / 封顶 / 重新上会 / 超出）等问题；出处审计跳过 `note: "seed"` 的种子条目。
+
+**自动化测试结果**（`npm run test:agent`，Linux、Node v22.22.3、Pi 1.10.0）
+
+| 套件 | 数量 | 结果 |
+| --- | --- | --- |
+| `unit-rules` | 9 | 全部通过 |
+| `unit-config` | 5 | 全部通过 |
+| `unit-scheduler` | 5 | 全部通过 |
+| `unit-host` | 14 | 全部通过（含 HTTP 鉴权/400/404/405/413、并发版本单调、锁定、重试耗尽、引用范围） |
+| `unit-view` | 4 | 全部通过（首页发言分布、fixture 32 任务静态模拟与矩阵、出处审计） |
+| `e2e-pi`（真实 Pi RPC + mock 模型） | 8 | 7 通过，1 跳过（真实模型冒烟需自备 Key） |
+
+E2E 场景：
+
+| 场景 | 观测结果 |
+| --- | --- |
+| 全链路正常（3 worker） | 32/32 accepted；入库 patch 35；工具面仅 `board_read` / `board_propose`；`skillExpansionSeen` 与 `referenceSeen` 均为 true；峰值并发 3；12 次 `new_session`；黑板 v72，计数 `{topics:5,claims:15,stances:7,consensus:2,insights:4,todos:4,rebuttals:1,summary:1}`；出处审计 0 孤立条目 |
+| 自愈 | `claims/us` 首次引用 `u_404` 被拒（`BAD_CITATION`），模型修正后 accepted；任务 `attempts=2, rejectedProposals=1`，状态 `self-healed`；最终黑板与正常路径一致 |
+| 重试耗尽 | 指定 `insights` 连续 3 次数值被改写（`NUMBER_MISMATCH`），任务 `failed`；无安全模板 → `skipped-degraded`，保留旧值，`insights` 计数 4→3 |
+| 超时降级 | 指定 `todos` 延迟 3.5s、任务超时 700ms：自动 `abort` → `timeout-fallback`，保守模板产出 2 条待办（`td_07`/`td_08`）并通过校验，其余 31 个任务 accepted |
+| 预算熔断 | 预算 30k tokens：`budgetExhausted=true`，仅 13 次模型请求后停止调用；后续任务只走规则降级；有模板域（claims/stances/todos）计数完整，纯模型域（insights/consensus/rebuttals/summary）保留旧值；出处审计通过 |
+| 注入防护 | 注入句诱导的 `todos.status="completed"` 补丁被 `BAD_SCHEMA` 整批拒绝；任务由模板兜底，黑板待办全部 `open` 且无一条引用注入句 `u_106` |
+| worker 致命退出 | 任务执行中 `SIGKILL` 子进程：该任务走 `worker-fatal` 模板降级；runner 自动重启 worker，后续 31 个任务全部 accepted，`workerRestarts=1` |
+| 真实模型冒烟（跳过） | 需 `MEETING_MODEL_BASE_URL` / `MEETING_MODEL_ID` / `MEETING_MODEL_KEY`；本次未验证真实模型质量与延迟 |
+
+**尚未覆盖**：真实模型下的抽取质量、工具调用稳定性与 P95 延迟；worker 心跳看门狗（长时间挂起）的独立用例；Rust 壳托管 Pi sidecar 与前端设置页持久化（见 §11 M1）。
+
+## 13. 参考来源
 
 1. Pi 文档总入口：<https://docs.pi.dev/latest>（RPC：`/rpc`、Skills：`/skills`、SDK：`/sdk`、Models：`/models`、CLI：`/cli`、Extensions：`/extensions`、Packages：`/packages`、Environment variables：`/environment-variables`）
 2. 仓库与包：[earendil-works/pi](https://github.com/earendil-works/pi)、`@earendil-works/pi-coding-agent`（本次实测 1.10.0，MIT）

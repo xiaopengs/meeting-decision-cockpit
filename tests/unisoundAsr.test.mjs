@@ -313,7 +313,7 @@ test('createUnisoundAsrClient: 建连后先发 start 帧，再发送 PCM 二进�
 
 test('Project Integrity: 原型与 React 工程均包含实时字幕、观点立场与云知声 ASR 接入', () => {
   const protoHtml = fs.readFileSync(path.join(projectRoot, 'prototype/meeting_decision_cockpit.html'), 'utf-8');
-  for (const needle of ['实时字幕', 'liveModeSeg', 'subList', '各方观点与立场', 'stanceList', '云知声语音识别', 'asrUniKey', 'uniTestBtn']) {
+  for (const needle of ['实时字幕', 'liveModeSeg', 'subList', '观点立场矩阵', 'stanceMatrix', '云知声语音识别', 'asrUniKey', 'uniTestBtn']) {
     assert.ok(protoHtml.includes(needle), `原型缺少内容: ${needle}`);
   }
   const panel = fs.readFileSync(path.join(projectRoot, 'src/cockpit/SettingsPanel.tsx'), 'utf-8');

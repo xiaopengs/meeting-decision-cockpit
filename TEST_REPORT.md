@@ -138,3 +138,29 @@ powershell -ExecutionPolicy Bypass -File .\scripts\verify-windows.ps1 -RunBench 
 - 每步输出写入 `verify-logs\<时间戳>\NN-*.log`（已 gitignore）；失败时控制台打印末尾 15 行并返回退出码 `1`，缺少必要工具返回 `2`。
 - 已验证的脚本自身行为：在 Linux PowerShell 7.4 下语法解析 0 错误；`-SkipFrontend -SkipTauri` 冒烟跑通 audio-core 52 项（退出码 0）；模拟 cargo 失败时正确回显末尾输出、记录 FAIL 并返回退出码 1。
 - 待在 Windows 本机执行后回填：MSVC 链接、`src-tauri cargo test`（Windows 分支真实编译）、`-RunBench` 基准复测、`-FullBuild` 实际安装包体积（NSIS / MSI，脚本自动列出）与 4 条真机功能自查。
+
+
+## 7. 会议 Agent（Pi + 会议专用 skill）测试验证（2026-12-20）
+
+环境：Linux 容器、Node.js v22.22.3、Pi `@earendil-works/pi-coding-agent@1.10.0`（由 `scripts/setup-agent-e2e.sh` 安装到 `~/.cache/mdc-e2e/pi-1.10.0`）。
+
+### 7.1 执行命令与汇总
+
+```bash
+npm test                  # 既有 25 项
+npm run test:agent:unit   # Agent 单元 37 项
+bash scripts/setup-agent-e2e.sh
+npm run test:agent        # Agent 单元 + 真实 Pi RPC 端到端
+npm run test:all          # 25 + 45（含 1 项可选跳过）
+```
+
+| 套件 | 用例数 | 通过 | 失败 | 跳过 |
+| --- | --- | --- | --- | --- |
+| 既有核心 / ASR / 原型完整性（`npm test`） | 25 | 25 | 0 | 0 |
+| Agent 单元（`tests/agent/unit-*.test.mjs`） | 37 | 37 | 0 | 0 |
+| Agent 端到端（`tests/agent/e2e-pi.test.mjs`） | 8 | 7 | 0 | 1 |
+
+- 既有原型完整性断言已同步为当前命名：`观点立场矩阵` / `stanceMatrix`（替换旧文案「各方观点与立场」/ `stanceList`）。
+- Agent 端到端启动真实 Pi RPC 子进程 + 会议 skill + 黑板扩展 + 本地宿主 HTTP，模型由本地 OpenAI 兼容 mock 回放（验证接线与机制，不代表真实模型质量）。
+- 端到端场景覆盖：全链路 32/32 accepted、自愈、重试耗尽、超时降级、预算熔断、提示注入越权 patch、worker 意外退出自动重启。逐项观测结果见 [docs/PI_AGENT_INTEGRATION.md](docs/PI_AGENT_INTEGRATION.md) §12。
+- 真实模型冒烟默认跳过：提供 `MEETING_MODEL_BASE_URL` / `MEETING_MODEL_ID` / `MEETING_MODEL_KEY` 后重新运行 `npm run test:agent` 即自动启用。

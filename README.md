@@ -255,8 +255,14 @@ npm run build    # 类型检查 + 产物构建到 dist/
 
 ### 3. 运行核心业务逻辑自动化测试（Node 20 LTS+）
 ```bash
-npm test
+npm test                  # 核心算法 / ASR / 原型完整性：25 项
+npm run test:agent:unit   # 会议 Agent 单元测试：规则 / 配置 / 调度 / 宿主校验 / 视图：37 项
+bash scripts/setup-agent-e2e.sh   # 首次运行 E2E 前安装 Pi 1.10.0 到 ~/.cache/mdc-e2e（不污染项目依赖）
+npm run test:agent        # Agent 单元 + 真实 Pi RPC 端到端（mock 模型）：44 项通过，1 项真实模型冒烟默认跳过
+npm run test:all          # 以上全部
+npm run e2e:agent         # 直接跑一场 fixture 会议并打印任务/延迟/tokens/出处审计报告（--out 可落盘 3 份 JSON）
 ```
+Agent 端到端测试会启动真实 `pi --mode rpc` 子进程、加载 `skills/meeting-decision`、只暴露 `board_read` / `board_propose` 两个工具，并经由本地宿主 HTTP 校验落库；模型由本地 OpenAI 兼容 mock 按 fixture 回放（验证接线与机制，不代表真实模型质量）。真实模型冒烟需提供 `MEETING_MODEL_BASE_URL` / `MEETING_MODEL_ID` / `MEETING_MODEL_KEY` 后自动启用，或手动执行 `npm run e2e:agent -- --real`。
 
 ### 4. 在 Windows 10/11 本机启动完整桌面应用
 前置环境：Node.js 20 LTS+、VS 2022 C++ 生成工具（MSVC + Windows SDK）、Rust stable-msvc（≥1.77.2）、WebView2 Runtime（Win11 已内置）。从零安装、环境自检与排错见 [docs/BUILD_GUIDE.md](docs/BUILD_GUIDE.md)。
