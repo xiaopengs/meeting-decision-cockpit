@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>会议决策系统 · Meeting Decision System</title>
-<meta name="description" content="会议决策系统——实时字幕声纹识别、发言分布、待办事项、讲解策略、共识脑图与各方观点立场梳理的高保真交互原型。">
+<meta name="description" content="会议决策系统——实时字幕声纹识别、发言分布、待办事项、立论策略、共识脑图与观点立场矩阵的高保真交互原型。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
@@ -206,33 +206,82 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
 .subNow.is-paused .bars i{animation-play-state:paused;opacity:.45}
 .liveCard[data-mode="subtitle"] .liveFoot .glass-card:nth-child(2){display:none}
 
-/* ===== strategy ===== */
-.stratGrid{flex:1;min-height:0;display:grid;grid-template-columns:1.08fr 1fr;gap:12px}
-.stratCol{background:var(--soft);border-radius:22px;padding:12px;display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto}
-.colHead{display:flex;align-items:center;gap:8px;justify-content:space-between;flex:none;padding:0 2px}
-.colHead h2{font-size:14px;font-weight:600;letter-spacing:-.005em}
+/* ===== strategy · 立论策略 ===== */
+.argueBoard{flex:1;min-height:0;display:grid;grid-template-columns:228px minmax(0,1fr);gap:10px}
+.argueSide{background:var(--soft);border-radius:22px;padding:12px 10px 10px;display:flex;flex-direction:column;gap:8px;min-height:0}
+.argueSideHead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 4px;flex:none}
+.argueSideHead h2{font-size:14px;font-weight:600;letter-spacing:-.005em}
+.argueSideHead small{font-size:10.5px;color:var(--muted);white-space:nowrap}
+.argueQs{display:flex;flex-direction:column;gap:6px;min-height:0;overflow:auto;padding-right:1px}
+.argueQ{flex:none;display:flex;flex-direction:column;gap:5px;width:100%;background:#fff;border:0;border-radius:16px;padding:11px 12px 12px;box-shadow:0 1px 2px rgba(16,20,24,.04), 0 0 0 1px rgba(16,20,24,.03);transition:box-shadow .16s,transform .16s}
+.argueQ:hover{transform:translateY(-1px);box-shadow:0 6px 16px -10px rgba(16,20,24,.25), 0 0 0 1px rgba(16,20,24,.05)}
+.argueQ.is-sel{box-shadow:0 0 0 2px var(--ink), 0 8px 18px -12px rgba(16,20,24,.4)}
+.argueQTop{display:flex;align-items:center;gap:6px}
+.argueQNo{font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted);letter-spacing:.05em}
+.argueQTop .sp{flex:1}
+.argueQTop .tag{height:19px;font-size:10px;padding:0 7px}
+.argueQ b{font-size:13px;font-weight:600;line-height:1.45;letter-spacing:-.005em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.argueQ small{font-size:11.5px;color:#6b7278;line-height:1.55;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.argueMain{background:var(--soft);border-radius:22px;padding:12px;display:flex;flex-direction:column;min-height:0;min-width:0}
+.argueDetail{display:none;flex:1;min-height:0;flex-direction:column;gap:11px;overflow:auto;padding-right:2px}
+.argueDetail.is-sel{display:flex}
+.argueHead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex:none;padding:2px 2px 0}
+.argueHead h2{font-size:20px;font-weight:600;line-height:1.3;letter-spacing:-.012em}
+.argueHead p{font-size:12.5px;color:#5e656c;line-height:1.62;margin-top:4px;max-width:70ch;text-wrap:pretty}
+.argueHeadTags{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none;padding-top:2px}
+.argueGrid{display:grid;grid-template-columns:1fr 1fr;gap:11px;flex:none;align-items:stretch}
+.aqBox{background:#fff;border-radius:16px;padding:13px 14px 14px;display:flex;flex-direction:column;gap:9px;min-width:0;box-shadow:0 1px 2px rgba(16,20,24,.04), 0 0 0 1px rgba(16,20,24,.03)}
+.aqHead{display:flex;align-items:center;gap:6px;min-height:26px;flex-wrap:wrap}
+.aqHead h3{font-size:13px;font-weight:600;letter-spacing:-.005em;white-space:nowrap}
+.aqHead .sp{flex:1}
+.aqHead .chip{height:20px;font-size:10.5px;padding:0 8px}
+.aqK{width:6px;height:6px;border-radius:50%;flex:none}
+.aqK.mint{background:var(--mint-3)}
+.aqK.lilac{background:var(--lilac-2)}
+.aqK.gray{background:#b3bac0}
+.aqK.pink{background:var(--pink-2)}
+.aqBox .tag{align-self:flex-start;height:20px;font-size:10.5px;padding:0 8px}
+.aqSay{font-size:13.5px;line-height:1.72;color:var(--ink);text-wrap:pretty}
+.aqSay b{font-weight:600}
+.aqWhy{font-size:12px;line-height:1.6;color:#6b7278;background:var(--soft);border-radius:10px;padding:8px 10px;text-wrap:pretty}
+.aqWhy b{color:var(--ink-2);font-weight:600}
+.aqBox.is-done .aqSay{opacity:.5;text-decoration:line-through;text-decoration-color:rgba(17,19,21,.3)}
+.aqAlt{display:flex;flex-direction:column;gap:6px}
+.aqAlt li{background:var(--soft);border-radius:12px;padding:8px 10px 9px;display:flex;flex-direction:column;gap:3px}
+.aqAltTop{display:flex;align-items:center;gap:6px}
+.aqAltTop b{flex:1;font-size:12.5px;font-weight:600;line-height:1.35;min-width:0}
+.aqAltTop .mini{height:22px;padding:0 6px;background:#fff}
+.aqAltTop .mini .ic{width:11px;height:11px}
+.aqAlt p{font-size:12px;line-height:1.6;color:#5e656c;text-wrap:pretty}
+.aqChain{display:flex;flex-direction:column;gap:6px}
+.aqChain li{display:grid;grid-template-columns:36px minmax(0,1fr);gap:8px;align-items:start}
+.aqChain small{font-size:11px;font-weight:600;color:var(--muted);line-height:1.78;letter-spacing:.02em;white-space:nowrap}
+.aqChain p{font-size:12.5px;line-height:1.62;color:var(--ink-2);text-wrap:pretty}
+.aqChain p b{font-weight:600;color:var(--ink)}
+.aqHole{font-size:13px;line-height:1.66;color:var(--ink);text-wrap:pretty}
+.aqHole b{display:inline-block;font-size:10.5px;font-weight:600;color:var(--pink-ink);background:var(--pink);border-radius:6px;padding:0 6px;margin-right:6px;vertical-align:1px;line-height:1.55}
+.aqBox blockquote{font-size:13px;line-height:1.64;color:var(--ink-2);background:var(--soft);border-radius:10px;padding:9px 11px;text-wrap:pretty}
+.aqBox blockquote b{font-weight:600;color:var(--pink-ink);margin-right:4px}
+.aqBox.is-done .aqSay,
+.aqBox.is-done .aqWhy{opacity:.55}
+
+/* shared pills */
 .chip{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap;flex:none}
 .chip-mint{background:var(--mint);color:var(--mint-ink)}
 .chip-pink{background:var(--pink);color:var(--pink-ink)}
-.stratCard{background:#fff;border-radius:16px;padding:10px 12px 11px;display:flex;flex-direction:column;gap:6px;box-shadow:0 1px 2px rgba(16,20,24,.04), 0 0 0 1px rgba(16,20,24,.03);transition:opacity .2s}
-.stratTop{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
-.stratTop .sp{flex:1}
+.chip-lilac{background:var(--lilac);color:var(--lilac-ink)}
+.chip-gray{background:var(--soft-2);color:var(--ink-2)}
 .tag{display:inline-flex;align-items:center;height:21px;padding:0 8px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap}
 .tag-mint{background:var(--mint);color:var(--mint-ink)}
 .tag-lilac{background:var(--lilac);color:var(--lilac-ink)}
 .tag-pink{background:var(--pink);color:var(--pink-ink)}
 .tag-gray{background:var(--soft-2);color:var(--ink-2)}
-.mini{height:24px;padding:0 9px;border-radius:999px;border:0;background:var(--soft);color:var(--ink-2);font-size:11.5px;font-weight:500;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;transition:background .15s,color .15s}
+.mini{height:24px;padding:0 9px;border-radius:999px;border:0;background:var(--soft);color:var(--ink-2);font-size:11.5px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;transition:background .15s,color .15s}
 .mini:hover{background:var(--soft-2)}
 .mini .ic{width:12px;height:12px}
 .mini.is-ok{background:var(--ink);color:#fff}
 .mini[hidden]{display:none}
-.stratMain{font-size:13.5px;font-weight:600;line-height:1.42;color:var(--ink);letter-spacing:-.005em}
-.stratSub{font-size:12px;color:#6b7278;line-height:1.6}
-.stratCard blockquote{font-size:12px;line-height:1.55;color:var(--ink-2);background:var(--soft);border-radius:10px;padding:7px 10px}
-.stratCard.is-done{opacity:.5}
-.stratCard.is-done .stratMain{text-decoration:line-through;text-decoration-color:rgba(17,19,21,.35)}
-.stratCard.is-hidden,.todo.is-hidden,.insight.is-hidden{display:none}
+.is-hidden{display:none !important}
 
 /* ===== map ===== */
 .mapCard{flex:1;min-height:0;background:var(--soft);border-radius:22px;padding:14px 16px 12px;display:flex;flex-direction:column;gap:6px}
@@ -268,44 +317,60 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
 .node.is-sel{outline:2px solid var(--ink);outline-offset:2px}
 .mapLines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
 
-/* ===== stance ===== */
-.stanceCard{flex:1;min-height:0;background:var(--soft);border-radius:22px;padding:12px 16px 12px;display:flex;flex-direction:column;gap:8px}
+/* ===== stance · 观点立场矩阵（纵轴讨论点 × 横轴各方立场） ===== */
+.stanceCard{flex:1;min-height:0;background:var(--soft);border-radius:22px;padding:12px 14px 12px;display:flex;flex-direction:column;gap:8px}
 .stanceHead{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex:none}
 .stanceHead h2{font-size:19px;font-weight:600;line-height:1.25;letter-spacing:-.01em}
-.stanceHead p{font-size:11.5px;color:var(--muted);margin-top:2px}
+.stanceHead p{font-size:11.5px;color:var(--muted);margin-top:2px;line-height:1.55;text-wrap:pretty}
+.stanceHead p b{color:var(--ink-2);font-weight:600}
+.tipMob{display:none}
 .stanceHead .chip{margin-top:2px}
-.stanceCols,.stanceRow{display:grid;grid-template-columns:172px 128px minmax(0,1.12fr) minmax(0,1fr) 108px;gap:12px;align-items:center}
-.stanceCols{padding:0 14px;font-size:10.5px;font-weight:600;letter-spacing:.04em;color:#9aa1a8;flex:none}
-.stanceList{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:6px;padding-right:2px}
-.stanceRow{flex:none;width:100%;background:#fff;border:0;border-radius:16px;padding:8px 14px;text-align:left;color:inherit;font:inherit;box-shadow:0 1px 2px rgba(16,20,24,.04), 0 0 0 1px rgba(16,20,24,.03);transition:box-shadow .16s,transform .16s}
-.stanceRow:hover{transform:translateY(-1px);box-shadow:0 6px 16px -10px rgba(16,20,24,.25), 0 0 0 1px rgba(16,20,24,.05)}
-.stanceRow.is-sel{box-shadow:0 0 0 2px var(--ink), 0 8px 18px -12px rgba(16,20,24,.4)}
-.stWho{display:flex;align-items:center;gap:9px;min-width:0}
-.stWho .av{width:30px;height:30px;font-size:11.5px}
-.stName{min-width:0}
-.stName b{display:block;font-size:12.5px;font-weight:600;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.stName small{display:block;font-size:10.5px;color:var(--muted);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.stPos{display:flex;flex-direction:column;gap:5px;min-width:0}
-.stPosTop{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
-.stPosTop b{font-size:12px;font-weight:600}
-.stPosTop b.st-pos{color:var(--mint-ink)}
-.stPosTop b.st-neg{color:var(--pink-ink)}
-.stPosTop em{font-style:normal;font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink-2)}
-.stPosBar{position:relative;height:6px;border-radius:999px;background:var(--soft-2);display:block}
-.stPosBar::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1.5px;background:#c3c9cf;transform:translateX(-50%)}
-.stPosBar i{position:absolute;top:0;bottom:0;display:block}
-.stPosBar i.pos{left:50%;background:#7fb8aa;border-radius:0 999px 999px 0}
-.stPosBar i.neg{right:50%;background:#dba7bc;border-radius:999px 0 0 999px}
-.stCell{min-width:0}
-.stCell b{display:block;font-size:12px;font-weight:600;line-height:1.4;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.stCell small{display:block;font-size:11px;color:#6b7278;line-height:1.42;margin-top:1px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.stMeters{display:flex;flex-direction:column;gap:5px;min-width:0}
-.meter{display:grid;grid-template-columns:24px 1fr 18px;align-items:center;gap:6px;font-size:10.5px;color:var(--muted);line-height:1.2}
-.meter small{font-size:10.5px;white-space:nowrap}
-.meter i{height:5px;border-radius:999px;background:var(--soft-2);overflow:hidden;display:block}
-.meter i b{display:block;height:100%;border-radius:999px;background:var(--ink)}
-.meter:nth-child(2) i b{background:#a58fd6}
-.meter em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--ink-2);font-weight:600;text-align:right}
+.stMatrix{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:7px;padding-right:2px}
+.stAxis,.stRow{display:grid;grid-template-columns:minmax(196px,1.24fr) repeat(4,minmax(0,1fr));gap:7px}
+.stAxis{position:sticky;top:0;z-index:3;background:var(--soft);padding:0 0 2px;flex:none}
+.stAxisCorner{display:flex;flex-direction:column;justify-content:flex-end;gap:1px;padding:4px 8px 5px}
+.stAxisCorner b{font-size:12px;font-weight:600}
+.stAxisCorner small{font-size:10px;color:var(--muted);letter-spacing:.01em;white-space:nowrap}
+.stAxisWho{display:flex;align-items:center;gap:7px;min-width:0;background:transparent;border:0;border-radius:13px;padding:5px 7px;transition:background .15s,box-shadow .15s}
+.stAxisWho:hover{background:#fff}
+.stAxisWho.is-focus{background:#fff;box-shadow:0 0 0 2px var(--ink)}
+.stAxisWho .av{width:24px;height:24px;font-size:10px;border-width:1.5px}
+.stWhoTx{min-width:0;flex:1}
+.stWhoTx b{display:flex;align-items:baseline;justify-content:space-between;gap:6px;font-size:12px;font-weight:600;line-height:1.35;white-space:nowrap}
+.stWhoTx b span{overflow:hidden;text-overflow:ellipsis}
+.stWhoTx em{font-style:normal;font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;flex:none}
+.stWhoTx em.pos{color:var(--mint-ink)}
+.stWhoTx em.neg{color:var(--pink-ink)}
+.stWhoTx small{display:block;font-size:10px;color:var(--muted);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stRow{flex:none;align-items:stretch}
+.stIssue{border-radius:16px;padding:9px 9px 10px 10px;display:flex;flex-direction:column;gap:4px;min-width:0;background:#edf0f2}
+.stIssueTop{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.stNo{font:600 10.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink-2);letter-spacing:.05em}
+.stTime{font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}
+.stIssueTop .tag{height:18px;font-size:10px;padding:0 6px;margin-left:auto}
+.stIssue b{font-size:13px;font-weight:600;line-height:1.42;letter-spacing:-.005em;text-wrap:pretty}
+.stIssue p{font-size:11px;line-height:1.6;color:#5e656c;text-wrap:pretty}
+.stP{display:flex;flex-direction:column;gap:4px;min-width:0;background:#fff;border:0;border-radius:16px;padding:8px 10px 9px;text-align:left;color:inherit;font:inherit;box-shadow:0 1px 2px rgba(16,20,24,.04), 0 0 0 1px rgba(16,20,24,.03);transition:box-shadow .16s,transform .16s,opacity .16s}
+.stP:hover{transform:translateY(-1px);box-shadow:0 6px 16px -10px rgba(16,20,24,.25), 0 0 0 1px rgba(16,20,24,.05)}
+.stP.is-sel{box-shadow:0 0 0 2px var(--ink), 0 8px 18px -12px rgba(16,20,24,.4)}
+.stPSpeaker{display:none;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--ink-2);line-height:1.3}
+.stPSpeaker .av{width:20px;height:20px;font-size:9px;border-width:1.5px}
+.stPStance{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:600;line-height:1.3;letter-spacing:.01em}
+.stPStance i{width:6px;height:6px;border-radius:50%;flex:none}
+.stP.pos .stPStance{color:var(--mint-ink)}
+.stP.pos .stPStance i{background:var(--mint-3)}
+.stP.neg .stPStance{color:var(--pink-ink)}
+.stP.neg .stPStance i{background:var(--pink-2)}
+.stP.mid .stPStance{color:#5e656c}
+.stP.mid .stPStance i{background:#b3bac0}
+.stP b{font-size:12px;font-weight:600;line-height:1.42;letter-spacing:-.005em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.stP small{font-size:11px;line-height:1.5;color:#6b7278;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media (min-width:901px){
+  .stMatrix[data-focus="us"] .stP:not([data-col="us"]), .stMatrix[data-focus="us"] .stAxisWho:not([data-col="us"]),
+  .stMatrix[data-focus="zhang"] .stP:not([data-col="zhang"]), .stMatrix[data-focus="zhang"] .stAxisWho:not([data-col="zhang"]),
+  .stMatrix[data-focus="li"] .stP:not([data-col="li"]), .stMatrix[data-focus="li"] .stAxisWho:not([data-col="li"]),
+  .stMatrix[data-focus="b"] .stP:not([data-col="b"]), .stMatrix[data-focus="b"] .stAxisWho:not([data-col="b"]){opacity:.24}
+}
 .stanceDetail{flex:none;display:flex;align-items:center;gap:12px;background:#fff;border-radius:16px;padding:8px 12px 8px 14px;box-shadow:0 1px 2px rgba(16,20,24,.04), 0 0 0 1px rgba(16,20,24,.03)}
 .stDetailMain{flex:1;min-width:0}
 .stDetailMain small{display:block;font-size:10.5px;font-weight:600;color:var(--muted);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -495,14 +560,10 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
   .tabs{overflow-x:auto;padding-bottom:2px}
   .main{padding:12px;border-radius:24px;min-height:0}
   .hero{min-height:420px}
-  .stratGrid{grid-template-columns:1fr}
   .bottom{grid-template-columns:1fr;height:auto}
   .card{min-height:176px}
   .side{grid-template-columns:1fr}
   .mapGroups{max-width:none}
-  .stanceCols{display:none}
-  .stanceRow{grid-template-columns:minmax(0,1fr) minmax(0,1fr);row-gap:8px}
-  .stCell{grid-column:1/-1}
   .stanceDetail{flex-wrap:wrap}
   .hero{min-height:470px}
   .liveCard{padding:12px 12px}
@@ -748,7 +809,9 @@ h1{font-size:clamp(28px,2.4vw,36px)}
   .shareCard .shareBody{height:168px}
   .insightBoard{min-height:0}
   .insightGrid{overflow:visible}
-  .stratGrid{min-height:600px}
+  .argueBoard{min-height:560px}
+  .aqHead .mini[data-act="copy"] span{display:none}
+  .aqHead .mini[data-act="copy"]{padding:0 6px}
   .mapCard{min-height:560px}
   .stanceCard{min-height:560px}
   .homeGrid .glass-card b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.38}
@@ -799,7 +862,35 @@ h1{font-size:clamp(28px,2.4vw,36px)}
   .insightGrid{grid-template-columns:1fr;overflow:visible}
   .mapCard{min-height:0}
   .mapCanvas{flex-direction:column;gap:14px}
-  .stanceCard{padding:12px 12px}
+  .argueBoard{grid-template-columns:minmax(0,1fr);min-height:0;gap:8px}
+  .argueSide{background:transparent;border-radius:0;padding:0;gap:6px}
+  .argueSideHead{padding:0 2px}
+  .argueQs{flex-direction:row;overflow-x:auto;gap:6px;padding:0 0 2px;scrollbar-width:none}
+  .argueQs::-webkit-scrollbar{display:none}
+  .argueQ{width:204px;flex:none;box-shadow:0 1px 2px rgba(16,20,24,.04), 0 0 0 1px rgba(16,20,24,.05)}
+  .argueMain{padding:12px 12px;border-radius:20px}
+  .argueDetail{overflow:visible;padding-right:0}
+  .argueHead{flex-direction:column;gap:6px}
+  .argueHead h2{font-size:17px}
+  .argueHeadTags{flex-direction:row;flex-wrap:wrap;align-items:center;padding-top:0}
+  .argueGrid{grid-template-columns:1fr}
+  .tipDesk{display:none}
+  .tipMob{display:inline}
+  .stanceCard{padding:12px 12px;min-height:0;border-radius:20px}
+  .stanceHead{flex-direction:column;gap:6px}
+  .stMatrix{overflow:visible;padding-right:0;gap:9px}
+  .stAxis{display:none}
+  .stRow{grid-template-columns:minmax(0,1fr);gap:6px;background:#fff;border-radius:18px;padding:9px 9px 9px;box-shadow:0 1px 2px rgba(16,20,24,.04), 0 0 0 1px rgba(16,20,24,.03)}
+  .stIssue{background:transparent;border-radius:0;padding:1px 2px 4px}
+  .stIssue b{font-size:14px}
+  .stIssue p{font-size:11.5px}
+  .stP{background:var(--soft);box-shadow:none;border-radius:13px;padding:8px 10px 9px;gap:3px}
+  .stP:hover{transform:none;box-shadow:none}
+  .stP.is-sel{background:#fff;box-shadow:0 0 0 2px var(--ink)}
+  .stPSpeaker{display:flex}
+  .stP b{-webkit-line-clamp:3}
+  .stP small{-webkit-line-clamp:3}
+  .stDetailMain p{-webkit-line-clamp:3}
 }
 @media (max-width:520px){
   .top-actions{gap:6px}
@@ -871,7 +962,7 @@ h1{font-size:clamp(28px,2.4vw,36px)}
     <aside class="rail" aria-label="功能导航">
       <button class="rail-logo" type="button" aria-label="会议决策系统"><svg class="ic"><use href="#i-mic"/></svg></button>
       <button class="rail-btn is-active" data-go="live" type="button" aria-label="实时字幕" title="实时字幕"><svg class="ic"><use href="#i-home"/></svg></button>
-      <button class="rail-btn" data-go="strategy" type="button" aria-label="讲解策略" title="讲解策略"><svg class="ic"><use href="#i-activity"/></svg></button>
+      <button class="rail-btn" data-go="strategy" type="button" aria-label="立论策略" title="立论策略"><svg class="ic"><use href="#i-activity"/></svg></button>
       <button class="rail-btn" data-go="insights" type="button" aria-label="关键洞察" title="关键洞察"><svg class="ic"><use href="#i-bulb"/></svg></button>
       <button class="rail-btn" data-go="map" type="button" aria-label="共识脑图" title="共识脑图"><svg class="ic"><use href="#i-nodes"/></svg></button>
       <button class="rail-btn" data-go="stance" type="button" aria-label="观点立场" title="观点立场"><svg class="ic"><use href="#i-table"/></svg></button>
@@ -923,7 +1014,7 @@ h1{font-size:clamp(28px,2.4vw,36px)}
 
       <nav class="tabs" role="tablist" aria-label="会议决策视图">
         <button class="tab is-active" role="tab" aria-selected="true" data-tab="live" type="button">实时字幕</button>
-        <button class="tab" role="tab" aria-selected="false" data-tab="strategy" type="button">讲解策略 <i class="tab-dot"></i></button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="strategy" type="button">立论策略 <i class="tab-dot"></i></button>
         <button class="tab" role="tab" aria-selected="false" data-tab="insights" type="button">关键洞察</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="map" type="button">共识脑图</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="stance" type="button">观点立场</button>
@@ -1068,84 +1159,247 @@ h1{font-size:clamp(28px,2.4vw,36px)}
           </div>
         </div>
 
-        <!-- strategy -->
+        <!-- strategy · 立论策略：以问题讨论点为起点 -->
         <div class="panel" data-panel="strategy" role="tabpanel">
-          <div class="stratGrid">
-            <section class="stratCol">
-              <header class="colHead"><h2>我方观点 · 实时讲解策略</h2><span class="chip chip-mint">3 条可用</span></header>
+          <div class="argueBoard">
+            <aside class="argueSide" aria-label="问题讨论点">
+              <header class="argueSideHead"><h2>问题讨论点</h2><small>3 个 · 按争议排序</small></header>
+              <div class="argueQs" role="tablist" aria-label="问题讨论点">
+                <button class="argueQ is-sel searchable" type="button" role="tab" aria-selected="true" data-q="1">
+                  <span class="argueQTop"><span class="argueQNo">01</span><span class="sp"></span><span class="tag tag-mint">预算</span></span>
+                  <b>守 180 万，还是压到 140 万？</b>
+                  <small>总价比价，还是同口径拆人天</small>
+                </button>
+                <button class="argueQ searchable" type="button" role="tab" aria-selected="false" data-q="2">
+                  <span class="argueQTop"><span class="argueQNo">02</span><span class="sp"></span><span class="tag tag-lilac">范围</span></span>
+                  <b>三期迁移能不能免费打包进首期？</b>
+                  <small>脏数据量级未评估，节点却不让</small>
+                </button>
+                <button class="argueQ searchable" type="button" role="tab" aria-selected="false" data-q="3">
+                  <span class="argueQTop"><span class="argueQNo">03</span><span class="sp"></span><span class="tag tag-pink">节点与风险</span></span>
+                  <b>9·30 硬节点，停机 48 小时谁兜底？</b>
+                  <small>要节点、拒顺延、SLA 不书面</small>
+                </button>
+              </div>
+            </aside>
 
-              <article class="stratCard searchable" data-copy="借力架构师李敏，拆解“加人硬塞范围”诉求。先让对方承认三期迁移的脏数据量级未知，再抛出分阶段灰度方案，把“加人”转化为“分期”。">
-                <div class="stratTop">
-                  <span class="tag tag-mint">优制切入</span>
-                  <span class="sp"></span>
-                  <button class="mini" type="button" data-act="copy"><svg class="ic"><use href="#i-copy"/></svg><span>复制</span></button>
-                  <button class="mini" type="button" data-act="done"><span>标记已讲</span></button>
+            <div class="argueMain">
+              <!-- Q1 -->
+              <div class="argueDetail is-sel" data-q="1" role="tabpanel">
+                <header class="argueHead">
+                  <div>
+                    <h2>首年预算：守 180 万，还是压到 140 万？</h2>
+                    <p>张明远引用竞品 140 万全包价要求让价，我方首年报价 180 万——真正的分歧是「按总价比价」，还是「按模块 × 人天同口径比价」。</p>
+                  </div>
+                  <div class="argueHeadTags">
+                    <span class="chip chip-mint">问题 01 · 预算</span>
+                    <span class="tag tag-gray">14:04–14:14</span>
+                  </div>
+                </header>
+                <div class="argueGrid">
+                  <section class="aqBox">
+                    <div class="aqHead">
+                      <i class="aqK mint"></i><h3>我方切入点</h3>
+                      <span class="chip chip-mint">主推</span>
+                      <span class="sp"></span>
+                      <button class="mini" type="button" data-act="copy" aria-label="复制话术" title="复制话术" data-copy="同口径拆解：把 180 万和 140 万都拆成模块清单 × 实施人天逐项对表——同口径下我方单价并不高，贵的是 48 小时回滚与停机兜底。"><svg class="ic"><use href="#i-copy"/></svg><span>复制</span></button>
+                      <button class="mini" type="button" data-act="done"><span>标记已讲</span></button>
+                    </div>
+                    <span class="tag tag-mint">同口径拆解</span>
+                    <p class="aqSay">把 180 万和 140 万都拆成「模块清单 × 实施人天」逐项对表——同口径下我方单价并不高，贵的是 48 小时回滚与停机兜底。</p>
+                    <p class="aqWhy"><b>为什么有效</b>　把“贵 40 万”翻译成“买的是零事故上线”，让价格回到可比较的口径上。</p>
+                  </section>
+
+                  <section class="aqBox">
+                    <div class="aqHead">
+                      <i class="aqK lilac"></i><h3>其他切入点</h3>
+                      <span class="chip chip-lilac">还能找到 2 条</span>
+                    </div>
+                    <ul class="aqAlt">
+                      <li>
+                        <div class="aqAltTop"><b>借力李敏</b>
+                          <button class="mini" type="button" data-act="copy" data-copy="借力李敏：请李敏先讲清不唯低价、先看交付清单与 SLA，把比价标准从总价拉回口径。" aria-label="复制切入点：借力李敏"><svg class="ic"><use href="#i-copy"/></svg></button>
+                        </div>
+                        <p>请李敏先讲清「不唯低价、先看交付清单与 SLA」，把比价标准从总价拉回口径。</p>
+                      </li>
+                      <li>
+                        <div class="aqAltTop"><b>风险兜底单列价</b>
+                          <button class="mini" type="button" data-act="copy" data-copy="风险兜底单列价：把 48 小时回滚窗口与停机赔付单独列价，让 180 万里的每一分钱都对应一条可核对的条款。" aria-label="复制切入点：风险兜底单列价"><svg class="ic"><use href="#i-copy"/></svg></button>
+                        </div>
+                        <p>把 48 小时回滚窗口与停机赔付单独列价，让 180 万里的每一分钱都对应一条可核对的条款。</p>
+                      </li>
+                    </ul>
+                  </section>
+
+                  <section class="aqBox">
+                    <div class="aqHead">
+                      <i class="aqK gray"></i><h3>对方逻辑点与论点</h3>
+                      <span class="tag tag-gray">张明远 · 发言人B</span>
+                    </div>
+                    <ol class="aqChain">
+                      <li><small>前提</small><p><b>发言人B</b>称“140 万全包、含三期迁移、两周启动”；<b>张明远</b>称预算审批有上限。</p></li>
+                      <li><small>推论</small><p>同口径下你方贵 40 万，启动还更慢，没有理由选你。</p></li>
+                      <li><small>结论</small><p>按 140 万重报，否则把预算转给竞品。</p></li>
+                    </ol>
+                  </section>
+
+                  <section class="aqBox">
+                    <div class="aqHead">
+                      <i class="aqK pink"></i><h3>对方漏洞</h3>
+                      <span class="chip chip-pink">1 处待追问</span>
+                      <span class="sp"></span>
+                      <button class="mini" type="button" data-act="copy" data-copy="追问发言人B：请把 140 万拆成模块清单和人天；没有停机赔付条款的报价，我们不进比价表。"><svg class="ic"><use href="#i-copy"/></svg><span>复制追问</span></button>
+                    </div>
+                    <p class="aqHole"><b>漏洞</b>「全包」没有交付边界——无模块明细、无实施人天、无 SLA 赔付条款。</p>
+                    <blockquote><b>追问</b>“请把 140 万拆成模块清单和人天；没有停机赔付条款的报价，我们不进比价表。”</blockquote>
+                  </section>
                 </div>
-                <p class="stratMain">借力架构师李敏，拆解“加人硬塞范围”诉求</p>
-                <p class="stratSub">先让对方承认三期迁移的脏数据量级未知，再抛出分阶段灰度方案，把“加人”转化为“分期”。</p>
-              </article>
+              </div>
 
-              <article class="stratCard searchable is-done" data-copy="商务反制：反问竞品 140 万报价的交付清单与停机赔偿条款——没有 SLA 的全包价，省下的是预算，赔进去的是上线窗口。">
-                <div class="stratTop">
-                  <span class="tag tag-lilac">商务反制</span>
-                  <span class="sp"></span>
-                  <button class="mini" type="button" data-act="copy"><svg class="ic"><use href="#i-copy"/></svg><span>复制</span></button>
-                  <button class="mini" type="button" data-act="done"><span>已讲</span></button>
+              <!-- Q2 -->
+              <div class="argueDetail" data-q="2" role="tabpanel">
+                <header class="argueHead">
+                  <div>
+                    <h2>三期迁移：并入首期免费打包，还是单独立项？</h2>
+                    <p>老 ERP 三期数据脏、量级没人评估过；张明远要求随首期 9 月底一起上线且不另计价，连李敏都承认「脏数据量级还没盘」。</p>
+                  </div>
+                  <div class="argueHeadTags">
+                    <span class="chip chip-lilac">问题 02 · 范围</span>
+                    <span class="tag tag-gray">14:18–14:26</span>
+                  </div>
+                </header>
+                <div class="argueGrid">
+                  <section class="aqBox">
+                    <div class="aqHead">
+                      <i class="aqK mint"></i><h3>我方切入点</h3>
+                      <span class="chip chip-mint">主推</span>
+                      <span class="sp"></span>
+                      <button class="mini" type="button" data-act="copy" aria-label="复制话术" title="复制话术" data-copy="借力李敏：三期脏数据量级连李敏都还没评估——量级未知，没人能对 9 月底零事故上线负责。建议三期单独立项，先给一天做盘点再定价。"><svg class="ic"><use href="#i-copy"/></svg><span>复制</span></button>
+                      <button class="mini" type="button" data-act="done"><span>标记已讲</span></button>
+                    </div>
+                    <span class="tag tag-mint">借力李敏 · 量级未知</span>
+                    <p class="aqSay">三期脏数据量级连李敏都还没评估——量级未知，没人能对「9 月底零事故上线」负责。建议三期单独立项，先给一天做盘点再定价。</p>
+                    <p class="aqWhy"><b>为什么有效</b>　把“加人硬塞范围”的诉求，转成“先盘点、再分期”的流程问题，不正面拒绝对方。</p>
+                  </section>
+
+                  <section class="aqBox">
+                    <div class="aqHead">
+                      <i class="aqK lilac"></i><h3>其他切入点</h3>
+                      <span class="chip chip-lilac">还能找到 2 条</span>
+                    </div>
+                    <ul class="aqAlt">
+                      <li>
+                        <div class="aqAltTop"><b>分期换范围</b>
+                          <button class="mini" type="button" data-act="copy" data-copy="分期换范围：核心报表 9 月底上线不变，其余模块二期切——用分期交付接住对方的节点诉求，把加人变成分期。" aria-label="复制切入点：分期换范围"><svg class="ic"><use href="#i-copy"/></svg></button>
+                        </div>
+                        <p>核心报表 9 月底上线不变，其余模块二期切——用「分期交付」接住对方的节点诉求，把“加人”变成“分期”。</p>
+                      </li>
+                      <li>
+                        <div class="aqAltTop"><b>灰度样板</b>
+                          <button class="mini" type="button" data-act="copy" data-copy="灰度样板：先迁一个业务域做样板，用真实的脏数据比例说话，再谈剩余模块的范围与报价。" aria-label="复制切入点：灰度样板"><svg class="ic"><use href="#i-copy"/></svg></button>
+                        </div>
+                        <p>先迁一个业务域做样板，用真实的脏数据比例说话，再谈剩余模块的范围与报价。</p>
+                      </li>
+                    </ul>
+                  </section>
+
+                  <section class="aqBox">
+                    <div class="aqHead">
+                      <i class="aqK gray"></i><h3>对方逻辑点与论点</h3>
+                      <span class="tag tag-gray">张明远 · 发言人B</span>
+                    </div>
+                    <ol class="aqChain">
+                      <li><small>前提</small><p><b>发言人B</b>称“全包价已含迁移、无需另付费”；<b>张明远</b>称 9 月底必须上线。</p></li>
+                      <li><small>推论</small><p>三期应随首期一并交付，不另立项、不追加预算。</p></li>
+                      <li><small>结论</small><p>三期不进首期，就是没诚意配合节点。</p></li>
+                    </ol>
+                  </section>
+
+                  <section class="aqBox">
+                    <div class="aqHead">
+                      <i class="aqK pink"></i><h3>对方漏洞</h3>
+                      <span class="chip chip-pink">1 处待追问</span>
+                      <span class="sp"></span>
+                      <button class="mini" type="button" data-act="copy" data-copy="追问张明远：如果迁移导致老系统停机超 48 小时，是否接受 Q3 上线节点顺延至 Q4？"><svg class="ic"><use href="#i-copy"/></svg><span>复制追问</span></button>
+                    </div>
+                    <p class="aqHole"><b>漏洞</b>把「未评估的脏数据」当成「零成本的范围」——量级未知时，工期与报价都不成立。</p>
+                    <blockquote><b>追问</b>“如果迁移导致老系统停机超 48 小时，是否接受 Q3 上线节点顺延至 Q4？”</blockquote>
+                  </section>
                 </div>
-                <p class="stratMain">反问竞品 140 万报价的交付清单与停机赔偿条款</p>
-                <p class="stratSub">没有 SLA 的全包价，省下的是预算，赔进去的是上线窗口。</p>
-              </article>
+              </div>
 
-              <article class="stratCard searchable" data-copy="价值锚定：首年 180 万对应核心报表 9 月底零事故上线 + 48 小时回滚窗口 + 分阶段灰度，单看人天已经低于竞品同口径报价。">
-                <div class="stratTop">
-                  <span class="tag tag-gray">价值锚定</span>
-                  <span class="sp"></span>
-                  <button class="mini" type="button" data-act="copy"><svg class="ic"><use href="#i-copy"/></svg><span>复制</span></button>
-                  <button class="mini" type="button" data-act="done"><span>标记已讲</span></button>
+              <!-- Q3 -->
+              <div class="argueDetail" data-q="3" role="tabpanel">
+                <header class="argueHead">
+                  <div>
+                    <h2>9 月 30 日硬节点：停机 48 小时谁来兜底？</h2>
+                    <p>张明远把 9 月 30 日定为一天不让的硬节点，却不愿谈顺延；李敏坚持要 48 小时回滚窗口——SLA 至今没有书面约定。</p>
+                  </div>
+                  <div class="argueHeadTags">
+                    <span class="chip chip-pink">问题 03 · 节点与风险</span>
+                    <span class="tag tag-gray">14:28–14:38</span>
+                  </div>
+                </header>
+                <div class="argueGrid">
+                  <section class="aqBox">
+                    <div class="aqHead">
+                      <i class="aqK mint"></i><h3>我方切入点</h3>
+                      <span class="chip chip-mint">主推</span>
+                      <span class="sp"></span>
+                      <button class="mini" type="button" data-act="copy" aria-label="复制话术" title="复制话术" data-copy="保节点换条款：节点我们可以保，前提是把 48 小时回滚窗口与停机赔付写进合同：超时则节点顺延——这是对双方都公平的兜底。"><svg class="ic"><use href="#i-copy"/></svg><span>复制</span></button>
+                      <button class="mini" type="button" data-act="done"><span>标记已讲</span></button>
+                    </div>
+                    <span class="tag tag-mint">保节点 · 换条款</span>
+                    <p class="aqSay">节点我们可以保，前提是把 48 小时回滚窗口与停机赔付写进合同：超时则节点顺延——这是对双方都公平的兜底。</p>
+                    <p class="aqWhy"><b>为什么有效</b>　先接住节点诉求，再用“顺延”把技术风险变成双方共担的决策。</p>
+                  </section>
+
+                  <section class="aqBox">
+                    <div class="aqHead">
+                      <i class="aqK lilac"></i><h3>其他切入点</h3>
+                      <span class="chip chip-lilac">还能找到 2 条</span>
+                    </div>
+                    <ul class="aqAlt">
+                      <li>
+                        <div class="aqAltTop"><b>周末窗口换计价</b>
+                          <button class="mini" type="button" data-act="copy" data-copy="周末窗口换计价：张明远已松口回滚放周末做——顺势提出周末窗口单独计价，换三期迁移另行立项。" aria-label="复制切入点：周末窗口换计价"><svg class="ic"><use href="#i-copy"/></svg></button>
+                        </div>
+                        <p>张明远已松口“回滚放周末做”——顺势提出周末窗口单独计价，换三期迁移另行立项。</p>
+                      </li>
+                      <li>
+                        <div class="aqAltTop"><b>技术背书</b>
+                          <button class="mini" type="button" data-act="copy" data-copy="技术背书：请李敏以架构师身份在桌上确认没有回滚窗口就不签字，把风险约束变成客户内部共识。" aria-label="复制切入点：技术背书"><svg class="ic"><use href="#i-copy"/></svg></button>
+                        </div>
+                        <p>请李敏以架构师身份在桌上确认“没有回滚窗口就不签字”，把风险约束变成客户内部共识。</p>
+                      </li>
+                    </ul>
+                  </section>
+
+                  <section class="aqBox">
+                    <div class="aqHead">
+                      <i class="aqK gray"></i><h3>对方逻辑点与论点</h3>
+                      <span class="tag tag-gray">张明远 · 发言人B</span>
+                    </div>
+                    <ol class="aqChain">
+                      <li><small>前提</small><p><b>张明远</b>称“9·30 一天不让、不接受顺延”；<b>发言人B</b>称免费驻场两周。</p></li>
+                      <li><small>推论</small><p>SLA 与节点顺延都是多余条款，先签约上线。</p></li>
+                      <li><small>结论</small><p>风险以后再谈，节点与预算先锁死。</p></li>
+                    </ol>
+                  </section>
+
+                  <section class="aqBox">
+                    <div class="aqHead">
+                      <i class="aqK pink"></i><h3>对方漏洞</h3>
+                      <span class="chip chip-pink">1 处待追问</span>
+                      <span class="sp"></span>
+                      <button class="mini" type="button" data-act="copy" data-copy="追问发言人B：如果切换当天老系统停机 48 小时，两位免费驻场的工程师，能赔回上线窗口吗？"><svg class="ic"><use href="#i-copy"/></svg><span>复制追问</span></button>
+                    </div>
+                    <p class="aqHole"><b>漏洞</b>用「免费驻场」偷换「停机赔付」——驻场是人力支持，不是结果担保。</p>
+                    <blockquote><b>追问</b>“如果切换当天老系统停机 48 小时，两位免费驻场的工程师，能赔回上线窗口吗？”</blockquote>
+                  </section>
                 </div>
-                <p class="stratMain">把 180 万锚定到“零事故上线 + 48 小时回滚”</p>
-                <p class="stratSub">同口径拆人天：我方单价比竞品更低，贵的是风险兜底，不是报价。</p>
-              </article>
-            </section>
-
-            <section class="stratCol">
-              <header class="colHead"><h2>对方漏洞 · 逻辑预警</h2><span class="chip chip-pink">2 处待追问</span></header>
-
-              <article class="stratCard searchable" data-copy="追问张明远：既要求 9 月底零事故上线，又要求免费并入高风控的三期数据迁移——如果迁移导致老系统停机超 48 小时，是否接受 Q3 上线节点延后至 Q4？">
-                <div class="stratTop">
-                  <span class="tag tag-pink">逻辑漏洞</span>
-                  <span class="tag tag-gray">张明远</span>
-                  <span class="sp"></span>
-                  <button class="mini" type="button" data-act="copy"><svg class="ic"><use href="#i-copy"/></svg><span>复制</span></button>
-                </div>
-                <p class="stratMain">工期约束与范围扩张冲突</p>
-                <p class="stratSub">既要求 9 月底零事故上线，又要求免费并入高风控的三期数据迁移。</p>
-                <blockquote>“如果迁移导致老系统停机超 48 小时，是否接受 Q3 上线节点延后至 Q4？”</blockquote>
-              </article>
-
-              <article class="stratCard searchable" data-copy="追问发言人B：140 万全包的交付边界在哪里？请提供模块明细、实施人天与 SLA 违约赔付比例；空口压价不进入比价表。">
-                <div class="stratTop">
-                  <span class="tag tag-pink">发言缺口</span>
-                  <span class="tag tag-gray">发言人B</span>
-                  <span class="sp"></span>
-                  <button class="mini" type="button" data-act="copy"><svg class="ic"><use href="#i-copy"/></svg><span>复制</span></button>
-                </div>
-                <p class="stratMain">空口竞品压价，无明细支撑</p>
-                <p class="stratSub">声称竞品 140 万全包，但未提供模块明细、实施人天及 SLA 违约赔付。</p>
-                <blockquote>“请把 140 万拆成模块清单和人天；没有停机赔付条款的报价，我们不进比价表。”</blockquote>
-              </article>
-
-              <article class="stratCard searchable" data-copy="时间挤压预警：对方反复用 9 月 30 日节点压缩我方评估时间，建议把“数据量级评估”设为下次会谈前置条件。">
-                <div class="stratTop">
-                  <span class="tag tag-pink">节奏预警</span>
-                  <span class="tag tag-gray">张明远</span>
-                  <span class="sp"></span>
-                  <button class="mini" type="button" data-act="copy"><svg class="ic"><use href="#i-copy"/></svg><span>复制</span></button>
-                </div>
-                <p class="stratMain">用上线节点挤压评估窗口</p>
-                <p class="stratSub">对方 7 次提及 9 月 30 日，意图让我方在信息不全时先承诺范围。</p>
-              </article>
-            </section>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -1245,79 +1499,207 @@ h1{font-size:clamp(28px,2.4vw,36px)}
           </div>
         </div>
 
-        <!-- stance -->
+        <!-- stance · 观点立场：纵轴问题讨论点 × 横轴各方立场与方案 -->
         <div class="panel" data-panel="stance" role="tabpanel">
           <div class="stanceCard">
             <div class="stanceHead">
               <div>
-                <h2>各方观点与立场</h2>
-                <p>同一张表看清谁支持、谁反对、手里有什么牌 · 点击任意一行查看应对建议</p>
+                <h2>观点立场</h2>
+                <p><b>纵轴</b>是问题讨论点（到底在争什么），<b>横轴</b>是各方的立场与方案<span class="tipDesk"> · 点击任意格子看应对建议，点列头可聚焦某方</span><span class="tipMob"> · 点击任意一格看应对建议</span></p>
               </div>
-              <span class="chip chip-mint">4 方 · 2 支持 / 2 反对</span>
+              <span class="chip chip-mint">4 个讨论点 · 4 方表态</span>
             </div>
 
-            <div class="stanceCols" aria-hidden="true">
-              <span>发言人</span><span>立场</span><span>核心观点</span><span>诉求与筹码</span><span>权重 · 紧迫</span>
-            </div>
+            <div class="stMatrix" id="stanceMatrix" role="group" aria-label="问题讨论点与各方立场矩阵">
+              <div class="stAxis">
+                <div class="stAxisCorner"><b>问题讨论点</b><small>纵轴 争议问题 · 横轴 各方立场与方案</small></div>
+                <button class="stAxisWho" type="button" data-col="us" aria-label="聚焦我方 · 林知远">
+                  <span class="av av-us">林</span>
+                  <span class="stWhoTx"><b><span>林知远</span><em class="pos">+0.8</em></b><small>我方 · 主讲</small></span>
+                </button>
+                <button class="stAxisWho" type="button" data-col="zhang" aria-label="聚焦张明远">
+                  <span class="av av-zhang">张</span>
+                  <span class="stWhoTx"><b><span>张明远</span><em class="neg">-0.2</em></b><small>客户方 · 决策人</small></span>
+                </button>
+                <button class="stAxisWho" type="button" data-col="li" aria-label="聚焦李敏">
+                  <span class="av av-li">李</span>
+                  <span class="stWhoTx"><b><span>李敏</span><em class="pos">+0.4</em></b><small>客户方 · 架构师</small></span>
+                </button>
+                <button class="stAxisWho" type="button" data-col="b" aria-label="聚焦发言人B">
+                  <span class="av av-b">B</span>
+                  <span class="stWhoTx"><b><span>发言人B</span><em class="neg">-0.7</em></b><small>竞品关联 · 未绑定</small></span>
+                </button>
+              </div>
 
-            <div class="stanceList" id="stanceList" role="group" aria-label="各方观点与立场明细">
-              <button class="stanceRow is-sel" type="button" data-stance="us"
-                data-meta="我方 · 林知远 · 支持 +0.8 · 权重 0.9"
-                data-note="守住 180 万锚点，把“加人”转化为“分期”，所有让步都要换回范围或付款节点。">
-                <span class="stWho"><span class="av av-us">林</span><span class="stName"><b>我方 · 林知远</b><small>我方主讲 · 表态 6 次</small></span></span>
-                <span class="stPos"><span class="stPosTop"><b class="stLabel st-pos">支持</b><em>+0.8</em></span><span class="stPosBar"><i class="pos" style="width:80%"></i></span></span>
-                <span class="stCell"><b>首年 180 万，不降价换范围</b><small>分期交付保 9 月底上线；贵的是风险兜底，不是报价</small></span>
-                <span class="stCell"><b>主打：分阶段灰度 + 48h 回滚</b><small>筹码：驻场支持、周末回滚窗口单独计价</small></span>
-                <span class="stMeters">
-                  <span class="meter"><small>权重</small><i><b style="width:90%"></b></i><em>0.9</em></span>
-                  <span class="meter"><small>紧迫</small><i><b style="width:70%"></b></i><em>0.7</em></span>
-                </span>
-              </button>
+              <!-- 讨论点 01 -->
+              <div class="stRow searchable">
+                <div class="stIssue">
+                  <div class="stIssueTop"><span class="stNo">01</span><span class="stTime">14:04–14:14</span><span class="tag tag-mint">预算</span></div>
+                  <b>首年预算：守 180 万，还是压到 140 万？</b>
+                  <p>张明远引用竞品 140 万全包价压价；我方报价 180 万。分歧在按总价比价，还是按「模块 × 人天」同口径比价。</p>
+                </div>
+                <button class="stP pos is-sel" type="button" data-col="us"
+                  data-meta="01 预算口径 × 我方 · 林知远 · 反对降价"
+                  data-note="守住 180 万锚点：把两家报价都拆成“模块清单 × 实施人天”逐项对表再谈总价；任何让步都要换回范围或付款节点。">
+                  <span class="stPSpeaker"><span class="av av-us">林</span>我方 · 林知远</span>
+                  <span class="stPStance"><i></i>反对降价</span>
+                  <b>180 万锚定零事故上线</b>
+                  <small>同口径拆模块与人天，贵的是风险兜底</small>
+                </button>
+                <button class="stP neg" type="button" data-col="zhang"
+                  data-meta="01 预算口径 × 张明远 · 主张压价"
+                  data-note="不接 140 万口价：先让他把“预算上限”落到书面数字，再用分期交付清单换让价空间。">
+                  <span class="stPSpeaker"><span class="av av-zhang">张</span>张明远</span>
+                  <span class="stPStance"><i></i>主张压价</span>
+                  <b>按 140 万全包口径比价</b>
+                  <small>预算审批有上限，要求本周给出让价空间</small>
+                </button>
+                <button class="stP mid" type="button" data-col="li"
+                  data-meta="01 预算口径 × 李敏 · 中立偏我方"
+                  data-note="借力技术支点：请李敏在桌上讲清“不唯低价、先看交付清单与 SLA”，把比价标准从总价拉回口径。">
+                  <span class="stPSpeaker"><span class="av av-li">李</span>李敏</span>
+                  <span class="stPStance"><i></i>中立偏我方</span>
+                  <b>先对齐交付清单与 SLA</b>
+                  <small>不唯低价，先看迁移范围与回滚条款</small>
+                </button>
+                <button class="stP neg" type="button" data-col="b"
+                  data-meta="01 预算口径 × 发言人B · 支持 140 万"
+                  data-note="不进比价表：要求把 140 万拆成模块清单、实施人天与停机赔付；没有 SLA 的全包价只当参考口径。">
+                  <span class="stPSpeaker"><span class="av av-b">B</span>发言人B</span>
+                  <span class="stPStance"><i></i>支持 140 万</span>
+                  <b>140 万全包、两周启动</b>
+                  <small>不拆人天，用低价锚定比价基准</small>
+                </button>
+              </div>
 
-              <button class="stanceRow" type="button" data-stance="zhang"
-                data-meta="张明远 · 客户方决策人 · 偏反对 -0.2 · 权重 0.8"
-                data-note="不接 140 万口价：先让三期脏数据量级上桌，用“保 9 月底节点”换“分期范围”。">
-                <span class="stWho"><span class="av av-zhang">张</span><span class="stName"><b>张明远</b><small>客户方 · 决策拍板人</small></span></span>
-                <span class="stPos"><span class="stPosTop"><b class="stLabel st-neg">偏反对</b><em>-0.2</em></span><span class="stPosBar"><i class="neg" style="width:20%"></i></span></span>
-                <span class="stCell"><b>9 月 30 日上线节点一天不让</b><small>把三期迁移打包进范围，价格往 140 万压</small></span>
-                <span class="stCell"><b>诉求：保节点、缩范围，三期想免费打包</b><small>筹码：预算审批权、竞品 140 万比价口径</small></span>
-                <span class="stMeters">
-                  <span class="meter"><small>权重</small><i><b style="width:80%"></b></i><em>0.8</em></span>
-                  <span class="meter"><small>紧迫</small><i><b style="width:90%"></b></i><em>0.9</em></span>
-                </span>
-              </button>
+              <!-- 讨论点 02 -->
+              <div class="stRow searchable">
+                <div class="stIssue">
+                  <div class="stIssueTop"><span class="stNo">02</span><span class="stTime">14:18–14:26</span><span class="tag tag-lilac">范围</span></div>
+                  <b>三期迁移：并入首期免费打包，还是单独立项？</b>
+                  <p>老 ERP 三期脏数据量级没人评估过；张明远要求随首期 9 月底上线且不另计价，李敏承认量级还没盘。</p>
+                </div>
+                <button class="stP pos" type="button" data-col="us"
+                  data-meta="02 三期迁移 × 我方 · 林知远 · 反对打包"
+                  data-note="先让李敏承认“脏数据量级未知”，再抛出分阶段灰度方案，把“加人硬塞范围”转成“先盘点、再分期”。">
+                  <span class="stPSpeaker"><span class="av av-us">林</span>我方 · 林知远</span>
+                  <span class="stPStance"><i></i>反对打包</span>
+                  <b>三期单独立项、单独计价</b>
+                  <small>先评估脏数据量级，再谈范围与工期</small>
+                </button>
+                <button class="stP neg" type="button" data-col="zhang"
+                  data-meta="02 三期迁移 × 张明远 · 支持打包"
+                  data-note="用节点压力反制：把“缩范围”和“加预算”摆成二选一——9 月底要零事故，三期就必须单独计价。">
+                  <span class="stPSpeaker"><span class="av av-zhang">张</span>张明远</span>
+                  <span class="stPStance"><i></i>支持打包</span>
+                  <b>三期随首期一并交付</b>
+                  <small>不另立项、不追加预算，视为首期范围</small>
+                </button>
+                <button class="stP mid" type="button" data-col="li"
+                  data-meta="02 三期迁移 × 李敏 · 偏反对打包"
+                  data-note="把盘点变成共同动作：请李敏牵头一天脏数据盘点，用真实量级决定三期范围与报价。">
+                  <span class="stPSpeaker"><span class="av av-li">李</span>李敏</span>
+                  <span class="stPStance"><i></i>偏反对打包</span>
+                  <b>先做一天脏数据盘点</b>
+                  <small>量级清楚前，不承诺 9 月底同步切换</small>
+                </button>
+                <button class="stP neg" type="button" data-col="b"
+                  data-meta="02 三期迁移 × 发言人B · 附和张明远"
+                  data-note="当众要清单：请发言人B说明 140 万里含多少迁移人天、谁来做盘点——说不出来，“全包”就不成立。">
+                  <span class="stPSpeaker"><span class="av av-b">B</span>发言人B</span>
+                  <span class="stPStance"><i></i>附和张明远</span>
+                  <b>全包价已含迁移</b>
+                  <small>无需另付费，可作压价佐证</small>
+                </button>
+              </div>
 
-              <button class="stanceRow" type="button" data-stance="li"
-                data-meta="李敏 · 客户方架构师 · 偏支持 +0.4 · 权重 0.5"
-                data-note="借力技术支点：让李敏先把“脏数据量级未知”说出口，再顺势抛出分期灰度方案。">
-                <span class="stWho"><span class="av av-li">李</span><span class="stName"><b>李敏</b><small>客户方 · 架构师</small></span></span>
-                <span class="stPos"><span class="stPosTop"><b class="stLabel st-pos">偏支持</b><em>+0.4</em></span><span class="stPosBar"><i class="pos" style="width:40%"></i></span></span>
-                <span class="stCell"><b>分阶段灰度更稳妥</b><small>首期只上核心报表，其余模块二期再切</small></span>
-                <span class="stCell"><b>诉求：先评估脏数据量级与风险等级</b><small>筹码：技术方案话语权，明确要 48h 回滚窗口</small></span>
-                <span class="stMeters">
-                  <span class="meter"><small>权重</small><i><b style="width:50%"></b></i><em>0.5</em></span>
-                  <span class="meter"><small>紧迫</small><i><b style="width:60%"></b></i><em>0.6</em></span>
-                </span>
-              </button>
+              <!-- 讨论点 03 -->
+              <div class="stRow searchable">
+                <div class="stIssue">
+                  <div class="stIssueTop"><span class="stNo">03</span><span class="stTime">14:04–14:24</span><span class="tag tag-lilac">节点</span></div>
+                  <b>9 月 30 日核心报表上线，一天都不让？</b>
+                  <p>客户方把 9 月 30 日定为硬节点；我方主张节点可与范围绑定——分期交付同样能保住上线。</p>
+                </div>
+                <button class="stP pos" type="button" data-col="us"
+                  data-meta="03 上线节点 × 我方 · 林知远 · 有条件支持"
+                  data-note="接住节点再换范围：承诺核心报表 9 月底上线，其余模块二期切换，把“缩范围”落实成书面分期清单。">
+                  <span class="stPSpeaker"><span class="av av-us">林</span>我方 · 林知远</span>
+                  <span class="stPStance"><i></i>有条件支持</span>
+                  <b>保 9 月底核心报表，其余二期切</b>
+                  <small>节点不动，范围按灰度切分</small>
+                </button>
+                <button class="stP neg" type="button" data-col="zhang"
+                  data-meta="03 上线节点 × 张明远 · 支持硬节点"
+                  data-note="把顺延摆上桌：追问“零事故”的验收口径——若迁移导致停机超 48 小时，节点是否顺延？逼他二选一。">
+                  <span class="stPSpeaker"><span class="av av-zhang">张</span>张明远</span>
+                  <span class="stPStance"><i></i>支持硬节点</span>
+                  <b>9 月 30 日零事故上线</b>
+                  <small>节点与预算一起考核，不接受顺延</small>
+                </button>
+                <button class="stP pos" type="button" data-col="li"
+                  data-meta="03 上线节点 × 李敏 · 条件支持"
+                  data-note="顺势绑定李敏：把“分期灰度 + 48h 回滚”写成技术方案附议，让节点承诺与回滚窗口同时生效。">
+                  <span class="stPSpeaker"><span class="av av-li">李</span>李敏</span>
+                  <span class="stPStance"><i></i>条件支持</span>
+                  <b>分阶段灰度可保节点</b>
+                  <small>前提是预留 48 小时回滚窗口</small>
+                </button>
+                <button class="stP neg" type="button" data-col="b"
+                  data-meta="03 上线节点 × 发言人B · 附和支持"
+                  data-note="追问交付边界：两周启动是否含数据迁移与联调？请把“全量上线”拆成可验收的里程碑，空口速度不进方案。">
+                  <span class="stPSpeaker"><span class="av av-b">B</span>发言人B</span>
+                  <span class="stPStance"><i></i>附和支持</span>
+                  <b>两周启动、9 月底全量上线</b>
+                  <small>无需分期，用速度换信任</small>
+                </button>
+              </div>
 
-              <button class="stanceRow" type="button" data-stance="b"
-                data-meta="发言人B · 竞品关联 · 反对 -0.7 · 权重 0.3"
-                data-note="不进比价表：要求 140 万拆成模块清单、实施人天与停机赔付，否则只当参考口径。">
-                <span class="stWho"><span class="av av-b">B</span><span class="stName"><b>发言人B</b><small>竞品关联 · 待绑定声纹</small></span></span>
-                <span class="stPos"><span class="stPosTop"><b class="stLabel st-neg">反对</b><em>-0.7</em></span><span class="stPosBar"><i class="neg" style="width:70%"></i></span></span>
-                <span class="stCell"><b>140 万全包，签约两周即可启动</b><small>用免费驻场与演示替代 SLA 与停机赔付</small></span>
-                <span class="stCell"><b>意图：阻止我方拆开人天逐项对标</b><small>筹码：低价口径、两周免费驻场</small></span>
-                <span class="stMeters">
-                  <span class="meter"><small>权重</small><i><b style="width:30%"></b></i><em>0.3</em></span>
-                  <span class="meter"><small>紧迫</small><i><b style="width:40%"></b></i><em>0.4</em></span>
-                </span>
-              </button>
+              <!-- 讨论点 04 -->
+              <div class="stRow searchable">
+                <div class="stIssue">
+                  <div class="stIssueTop"><span class="stNo">04</span><span class="stTime">14:28–14:38</span><span class="tag tag-pink">风险</span></div>
+                  <b>停机超 48 小时谁负责，节点顺不顺延？</b>
+                  <p>切换若导致老系统停机超过 48 小时，赔偿与节点顺延尚无书面约定；对方用“免费驻场”替代 SLA。</p>
+                </div>
+                <button class="stP pos" type="button" data-col="us"
+                  data-meta="04 风险兜底 × 我方 · 林知远 · 主张对等"
+                  data-note="给出对等条款：48 小时回滚窗口单独计价；超时则节点顺延并触发赔付——把风险变成双方共同约束。">
+                  <span class="stPSpeaker"><span class="av av-us">林</span>我方 · 林知远</span>
+                  <span class="stPStance"><i></i>主张对等</span>
+                  <b>回滚窗口单独计价，超时顺延</b>
+                  <small>风险与责任对等，写进合同条款</small>
+                </button>
+                <button class="stP neg" type="button" data-col="zhang"
+                  data-meta="04 风险兜底 × 张明远 · 回避书面"
+                  data-note="把“不书面”的代价摆明：没有顺延与赔付条款，我方无法承诺 9 月底零事故上线，请他在两个诉求里取舍。">
+                  <span class="stPSpeaker"><span class="av av-zhang">张</span>张明远</span>
+                  <span class="stPStance"><i></i>回避书面</span>
+                  <b>先上线再谈 SLA，不顺延</b>
+                  <small>不接受节点顺延，避免自加约束</small>
+                </button>
+                <button class="stP pos" type="button" data-col="li"
+                  data-meta="04 风险兜底 × 李敏 · 支持书面化"
+                  data-note="请李敏背书：让架构师在桌上确认“没有 48h 回滚就不签字”，把书面 SLA 变成客户内部共识。">
+                  <span class="stPSpeaker"><span class="av av-li">李</span>李敏</span>
+                  <span class="stPStance"><i></i>支持书面化</span>
+                  <b>SLA 与 48h 回滚写进合同</b>
+                  <small>没有回滚窗口，技术侧不敢签字</small>
+                </button>
+                <button class="stP neg" type="button" data-col="b"
+                  data-meta="04 风险兜底 × 发言人B · 不支持赔付"
+                  data-note="戳破口径置换：驻场是人力支持，不是结果担保——追问“停机 48 小时，两位驻场工程师能赔回上线窗口吗？”">
+                  <span class="stPSpeaker"><span class="av av-b">B</span>发言人B</span>
+                  <span class="stPStance"><i></i>不支持赔付</span>
+                  <b>免费驻场两周替代赔付</b>
+                  <small>不设停机赔偿，只给口头包票</small>
+                </button>
+              </div>
             </div>
 
             <div class="stanceDetail" id="stanceDetail" aria-live="polite">
               <div class="stDetailMain">
-                <small id="stDetailMeta">我方 · 林知远 · 支持 +0.8 · 权重 0.9</small>
-                <p id="stDetailText"><b>应对建议：</b>守住 180 万锚点，把“加人”转化为“分期”，所有让步都要换回范围或付款节点。</p>
+                <small id="stDetailMeta">01 预算口径 × 我方 · 林知远 · 反对降价</small>
+                <p id="stDetailText"><b>应对建议：</b>守住 180 万锚点：把两家报价都拆成“模块清单 × 实施人天”逐项对表再谈总价；任何让步都要换回范围或付款节点。</p>
               </div>
               <button class="mini" id="stanceCopy" type="button"><svg class="ic"><use href="#i-copy"/></svg><span>复制建议</span></button>
             </div>
@@ -1988,29 +2370,45 @@ h1{font-size:clamp(28px,2.4vw,36px)}
     return ok;
   }
 
-  /* ---------- strategy cards ---------- */
-  var strat = $('.stratGrid');
-  strat.addEventListener('click', function(e){
+  /* ---------- strategy · 立论策略（问题讨论点 → 立论四象限） ---------- */
+  var argueBoard = $('.argueBoard');
+  var argueQs = $$('.argueQ', argueBoard);
+  var argueDetails = $$('.argueDetail', argueBoard);
+  function showArgue(q){
+    argueQs.forEach(function(b){
+      var on = b.dataset.q === q;
+      b.classList.toggle('is-sel', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    argueDetails.forEach(function(d){ d.classList.toggle('is-sel', d.dataset.q === q); });
+  }
+  argueBoard.addEventListener('click', function(e){
+    var qBtn = e.target.closest('.argueQ');
+    if(qBtn){ showArgue(qBtn.dataset.q); return; }
     var btn = e.target.closest('.mini');
     if(!btn) return;
-    var card = btn.closest('.stratCard');
     var act = btn.dataset.act;
     if(act === 'copy'){
-      copyText(card.dataset.copy || '').then(function(ok){
+      copyText(btn.dataset.copy || '').then(function(ok){
+        var lab = btn.querySelector('span'), ico = btn.querySelector('use');
+        var label = lab ? lab.textContent : '';
         btn.classList.add('is-ok');
-        btn.querySelector('use').setAttribute('href', '#i-check');
-        btn.querySelector('span').textContent = '已复制';
-        toast(ok ? '已复制讲解要点，可直接粘贴给主讲' : '复制受限，请手动选择文本');
+        if(ico) ico.setAttribute('href', '#i-check');
+        if(lab && label) lab.textContent = '已复制';
+        toast(ok ? '已复制话术，可直接粘贴给主讲' : '复制受限，请手动选择文本');
         setTimeout(function(){
           btn.classList.remove('is-ok');
-          btn.querySelector('use').setAttribute('href', '#i-copy');
-          btn.querySelector('span').textContent = '复制';
+          if(ico) ico.setAttribute('href', '#i-copy');
+          if(lab && label) lab.textContent = label;
         }, 1800);
       });
     }
     if(act === 'done'){
-      var done = card.classList.toggle('is-done');
-      btn.querySelector('span').textContent = done ? '已讲' : '标记已讲';
+      var box = btn.closest('.aqBox');
+      if(!box) return;
+      var done = box.classList.toggle('is-done');
+      var sp = btn.querySelector('span');
+      if(sp) sp.textContent = done ? '已讲' : '标记已讲';
       toast(done ? '已标记为已讲' : '已恢复为待讲');
     }
   });
@@ -2079,28 +2477,40 @@ h1{font-size:clamp(28px,2.4vw,36px)}
     });
   }
 
-  /* ---------- stance table ---------- */
-  var stanceList = $('#stanceList');
+  /* ---------- stance · 讨论点 × 各方立场矩阵 ---------- */
+  var stanceMatrix = $('#stanceMatrix');
   var stanceMeta = $('#stDetailMeta'), stanceText = $('#stDetailText'), stanceCopyBtn = $('#stanceCopy');
-  var curStance = 'us';
-  function selectStance(row){
-    if(!row) return;
-    $$('.stanceRow', stanceList).forEach(function(r){ r.classList.toggle('is-sel', r === row); });
-    curStance = row.dataset.stance;
-    stanceMeta.textContent = row.dataset.meta || '';
+  var curStanceCell = $('.stP.is-sel', stanceMatrix);
+  function selectStanceCell(cell){
+    if(!cell) return;
+    $$('.stP', stanceMatrix).forEach(function(c){ c.classList.toggle('is-sel', c === cell); });
+    curStanceCell = cell;
+    stanceMeta.textContent = cell.dataset.meta || '';
     stanceText.textContent = '';
     var b = document.createElement('b'); b.textContent = '应对建议：';
     stanceText.appendChild(b);
-    stanceText.appendChild(document.createTextNode(row.dataset.note || ''));
+    stanceText.appendChild(document.createTextNode(cell.dataset.note || ''));
   }
-  stanceList.addEventListener('click', function(e){
-    var row = e.target.closest('.stanceRow');
-    if(row) selectStance(row);
+  stanceMatrix.addEventListener('click', function(e){
+    var cell = e.target.closest('.stP');
+    if(cell){ selectStanceCell(cell); return; }
+    var who = e.target.closest('.stAxisWho');
+    if(who){
+      var cur = stanceMatrix.dataset.focus || '';
+      var next = (cur === who.dataset.col) ? '' : who.dataset.col;
+      if(next) stanceMatrix.dataset.focus = next; else stanceMatrix.removeAttribute('data-focus');
+      $$('.stAxisWho', stanceMatrix).forEach(function(w){ w.classList.toggle('is-focus', w.dataset.col === next); });
+      if(next){
+        var nm = who.querySelector('.stWhoTx b span');
+        toast('已聚焦 ' + (nm ? nm.textContent : '该方') + '，再点一次取消');
+      }
+      return;
+    }
   });
   stanceCopyBtn.addEventListener('click', function(){
-    var row = $('.stanceRow[data-stance="' + curStance + '"]', stanceList);
-    if(!row) return;
-    copyText(row.dataset.meta + '｜应对建议：' + row.dataset.note).then(function(ok){
+    if(!curStanceCell) return;
+    var cell = curStanceCell;
+    copyText(cell.dataset.meta + '｜应对建议：' + cell.dataset.note).then(function(ok){
       var sp = stanceCopyBtn.querySelector('span');
       stanceCopyBtn.classList.add('is-ok');
       stanceCopyBtn.querySelector('use').setAttribute('href', '#i-check');
