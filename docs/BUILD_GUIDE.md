@@ -115,6 +115,22 @@ npm run tauri build
 - **图标**：仓库当前未提交 `src-tauri/icons/`。若构建时提示找不到图标，准备一张 1024×1024 PNG 后执行 `npm run tauri icon .\logo.png` 生成整套图标再构建。
 - 中文 `productName` / 标识符在 `src-tauri/tauri.conf.json` 中配置；安装包名称与版本号随 `package.json` / `tauri.conf.json` 的 `version`。
 
+#### 安装包体积与优化（估算）
+
+| 组成 | 估算大小 | 说明 |
+| --- | --- | --- |
+| 前端 `dist/`（实测） | **276 KB**（gzip 80 KB） | JS 218 KB（gzip 70.9 KB）+ CSS 45.8 KB（gzip 9.5 KB）；Vite 已 tree-shake，无进一步压缩空间 |
+| 可执行文件（release） | 约 **4–7 MB** | 已启用 `[profile.release]`：`strip = true`、`lto = true`、`opt-level = "s"`、`panic = "abort"`、`codegen-units = 1`（未启用时通常 12–20 MB） |
+| NSIS 安装包（主分发） | 约 **2–4 MB** | LZMA 压缩；默认 `webviewInstallMode = downloadBootstrapper`，**不含** WebView2 运行时 |
+| MSI 安装包（GPO 分发） | 约 **3–5 MB** | WiX，通常比 NSIS 略大 |
+| 安装后磁盘占用 | 约 **8–15 MB** | WebView2 复用系统已装版本（Win11 内置、Win10 按需由引导器安装） |
+
+- 上表除前端 `dist/` 为 Linux 容器实测外，其余为 Tauri 2 同量级应用的经验区间；以本机 `npm run tauri build` 实际产物为准。用 `verify-windows.ps1 -FullBuild` 时脚本会在结束后列出每个 `.msi` / `.exe` 的 MB 大小。
+- **不建议**勾选 WebView2 离线安装器（`offlineInstaller` / 固定版会让安装包 +100 MB 以上）；仅当目标机完全无法联网时才用 `embedBootstrapper`（约 +2 MB）。
+- 只想要一个安装包可执行 `npm run tauri build -- --bundles nsis`（减少打包时间，不改变体积构成）。
+- 依赖侧已收敛：`tokio` 仅启用 `sync`（未用 `full`）；`audio-core` 除 Windows 下 `wasapi` 外无其他依赖；前端仅 `react / react-dom / zustand / lucide-react` 四个运行时依赖。
+- **打包前置**：当前仓库未提交 `src-tauri/icons/`，Windows 资源编译 / 打包需要图标；请先按上方「图标」说明用 1024×1024 PNG 执行 `npm run tauri icon .\logo.png` 生成整套图标。
+
 ### 2.6 运行时系统设置（录音与防录屏）
 
 - **麦克风权限**：设置 → 隐私和安全性 → 麦克风 → 允许桌面应用访问麦克风。
@@ -154,7 +170,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\verify-windows.ps1
 | 可选参数 | 作用 |
 | --- | --- |
 | `-RunBench` | 追加内录热路径基准 `loopback_bench`（release，输出 legacy / optimized / speedup） |
-| `-FullBuild` | 追加 `npm run tauri build` 完整打包（MSI / NSIS，最耗时） |
+| `-FullBuild` | 追加 `npm run tauri build` 完整打包（MSI / NSIS，最耗时；结束后列出各安装包 MB 大小） |
 | `-SkipFrontend` | 跳过 `npm install / npm test / npm run build` 三步 |
 | `-SkipTauri` | 跳过 `src-tauri` 的 `cargo test` |
 | `-ForceInstall` / `-SkipInstall` | 强制重装 / 不自动安装 `node_modules` |

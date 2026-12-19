@@ -137,4 +137,4 @@ powershell -ExecutionPolicy Bypass -File .\scripts\verify-windows.ps1 -RunBench 
 
 - 每步输出写入 `verify-logs\<时间戳>\NN-*.log`（已 gitignore）；失败时控制台打印末尾 15 行并返回退出码 `1`，缺少必要工具返回 `2`。
 - 已验证的脚本自身行为：在 Linux PowerShell 7.4 下语法解析 0 错误；`-SkipFrontend -SkipTauri` 冒烟跑通 audio-core 52 项（退出码 0）；模拟 cargo 失败时正确回显末尾输出、记录 FAIL 并返回退出码 1。
-- 待在 Windows 本机执行后回填：MSVC 链接、`src-tauri cargo test`（Windows 分支真实编译）、`-RunBench` 基准复测与 4 条真机功能自查。
+- 待在 Windows 本机执行后回填：MSVC 链接、`src-tauri cargo test`（Windows 分支真实编译）、`-RunBench` 基准复测、`-FullBuild` 实际安装包体积（NSIS / MSI，脚本自动列出）与 4 条真机功能自查。

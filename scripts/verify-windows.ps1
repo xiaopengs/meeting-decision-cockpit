@@ -25,7 +25,7 @@
     追加内录热路径基准（cargo run --release --example loopback_bench）。
 
 .PARAMETER FullBuild
-    追加 npm run tauri build 完整打包（MSI / NSIS，耗时最长）。
+    追加 npm run tauri build 完整打包（MSI / NSIS，耗时最长）；完成后列出各安装包的 MB 大小。
 
 .PARAMETER ForceInstall
     即使 node_modules 已存在也重新执行 npm install。
@@ -389,6 +389,21 @@ if ($FullBuild) {
         Write-Host '[提示] 未发现 src-tauri\icons，tauri build 可能提示缺少图标；可先准备 logo.png 后执行 npm run tauri icon .\logo.png（见 docs\BUILD_GUIDE.md 2.5）。' -ForegroundColor DarkYellow
     }
     Invoke-VerifyStep -Name 'npm run tauri build（完整打包 MSI / NSIS）' -FilePath $npm -Arguments @('run', 'tauri', 'build')
+    if (-not $script:Failed) {
+        $bundleDir = Join-Path (Join-Path (Join-Path (Join-Path $RepoRoot 'src-tauri') 'target') 'release') 'bundle'
+        if (Test-Path -LiteralPath $bundleDir) {
+            Write-Host ''
+            Write-Host '安装包产物（体积）：' -ForegroundColor Cyan
+            $arts = @(Get-ChildItem -LiteralPath $bundleDir -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -eq '.msi' -or $_.Extension -eq '.exe' })
+            if ($arts.Count -gt 0) {
+                foreach ($a in ($arts | Sort-Object Length -Descending)) {
+                    Write-Host ("  {0,8:N2} MB  {1}" -f ($a.Length / 1MB), $a.FullName)
+                }
+            } else {
+                Write-Host '  （未找到 .msi / .exe 产物，请检查打包输出）' -ForegroundColor DarkYellow
+            }
+        }
+    }
 }
 
 # ---------------------------------------------------------------------------
