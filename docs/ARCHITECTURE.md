@@ -6,7 +6,7 @@
 
 ## 1. 方案定位与设计原则
 
-面向 Windows PC 会议场景的实时决策辅助工作台：把会议语音流转化为「3 秒可读」的战术界面，覆盖**实时流（时间轴 / 实时字幕双形态）、讲解策略、共识脑图、观点立场表、待办与责任人**五大工作页签，以及声纹、关键洞察、决策推演与云端 ASR 设置。
+面向 Windows PC 会议场景的实时决策辅助工作台：把会议语音流转化为「3 秒可读」的战术界面，覆盖**实时流（首页双栏：实时字幕 2/3 + 发言分布 / 待办）、立论策略、关键洞察、共识脑图、观点立场矩阵**等工作页签，以及声纹、决策推演与云端 ASR 设置。
 
 | 原则 | 落地方式 |
 | --- | --- |
@@ -213,7 +213,7 @@ sequenceDiagram
 | `cols: ChartCol[]` | `MeetingCockpit` | 实时流演示列，定时器每 3 秒追加，超过 21 列轮转 |
 | `playing` / `filterWho` / `selectedT` | `MeetingCockpit` | 暂停播放（同时影响字幕「已暂停」提示）、发言人过滤、点击回看 |
 | `mode: 'chart' \| 'subtitle'` | `LivePanel` 内部 | 实时流形态切换，独立于全局页签 |
-| `selected: 'us' \| 'zhang' \| 'li' \| 'b'` | `StancePanel` 内部 | 观点立场表选中行与应对建议展开 |
+| `selected: 'us' \| 'zhang' \| 'li' \| 'b'` | `StancePanel` 内部 | 观点立场矩阵选中格与应对建议展开 |
 | 设置表单与测试状态 | `SettingsPanel` 内部 | 引擎、字段、字段错误、测试中/成功/失败、抽屉显隐 |
 
 - **键盘**：`Ctrl/Cmd + K` 聚焦全局搜索；`Esc` 关闭推演弹窗 / 设置抽屉。
@@ -249,9 +249,9 @@ sequenceDiagram
 | `TranscriptEvent` | `types/meeting.ts`、`lib.rs`（camelCase 序列化） | 转写事件：`utteranceId`、`track`、`speakerId/Name`、`confidence`、`text`、`isFinal`、`timestampMs` |
 | `XFileProfile` / `CubeCoordinate` | `types/meeting.ts`、`DATABASE_SCHEMA.sql` | 人物档案（角色、关系、192 维声纹、观点、项目、立场三维坐标） |
 | `MindmapNode` / `MindmapBranch` | `types/meeting.ts`、`DATABASE_SCHEMA.sql` | 共识脑图节点（`locked` 人工锁）与分支 |
-| `TacticItem` / `LoopholeAlert` | `types/meeting.ts` | 讲解策略与漏洞预警条目 |
+| `TacticItem` / `LoopholeAlert` | `types/meeting.ts` | 立论策略（问题讨论点 × 切入点 / 逻辑 / 漏洞）与漏洞预警条目 |
 | `AsrSettings` | `core/asrSettings.js` | 三引擎配置；持久化键 `meeting-cockpit.asr.v1` |
-| `ChartCol` / `StanceItem` / `SpeakerProfile` / `TodoItem` | `cockpit/data.ts` | 实时流列、观点立场行、发言人档案与待办（演示数据） |
+| `ChartCol` / `StanceItem` / `SpeakerProfile` / `TodoItem` | `cockpit/data.ts` | 实时流列、观点立场矩阵（讨论点 × 发言人）、发言人档案与待办（演示数据） |
 
 SQLite 侧已给出 6 张表的建表脚本（`docs/DATABASE_SCHEMA.sql`）：`meetings`、`xfile_profiles`、`voiceprint_embeddings`、`transcript_segments`、`mindmap_nodes`、`tactical_snapshots`。当前运行时尚未接入 SQLite，界面数据为内存态演示数据。
 
