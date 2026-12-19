@@ -282,12 +282,13 @@ SQLite 侧已给出 6 张表的建表脚本（`docs/DATABASE_SCHEMA.sql`）：`m
 | ASR 接入 | 设置、校验、协议客户端、响应解析完成；原型测试为模拟 | 在 Rust 侧建立 WebSocket 客户端（TLS + 自定义头），把 PCM 帧接入腾讯云 / 云知声，并复用 `meeting:transcript` 事件 |
 | 本地 ASR | 设置项与回退开关就绪 | 集成 Sherpa-ONNX / SenseVoice 模型推理 |
 | 声纹 | JS/Rust 匹配与更新算法完成，原型为演示置信度 | 接入 CAM++ / WeSpeaker 提取 192 维向量，绑定 X 档案 |
-| 智能总结/策略 | 演示数据驱动 | 接入 LLM 定时/手动总结，遵守 `locked` 节点保护 |
+| 智能总结/策略 | 演示数据驱动 | 按 [AGENT_FRAMEWORK.md](./AGENT_FRAMEWORK.md) 落地会议 Agent 框架：规则信号层 → 黑板运行时 → 分档模型路由，遵守 `locked` 节点保护 |
 | 持久化 | localStorage 仅存 ASR 设置 | SQLite + SQLCipher + sqlite-vec 落地建表脚本 |
 | 原生壳 | Tauri 窗口/命令/事件/防录屏完成 | Windows 打包（图标、MSI/NSIS）、自动更新与代码签名 |
 
 ## 13. 相关文档
 
+- [AGENT_FRAMEWORK.md](./AGENT_FRAMEWORK.md) —— 会议 Agent 框架方案与选型（五层管线、调度、10 个处理单元、选型矩阵、成本试算）；交互版 [agent-framework.html](./agent-framework.html)
 - [BUILD_GUIDE.md](./BUILD_GUIDE.md) —— 编译环境搭建、构建打包、排错与发布流程
 - [TECH_ARCHITECTURE.md](./TECH_ARCHITECTURE.md) —— Windows 技术选型与 AI 管线选型
 - [PRD_UX_DESIGN.md](./PRD_UX_DESIGN.md) —— 产品需求与 UX 交互规范

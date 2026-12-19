@@ -6,7 +6,7 @@
 >
 > 无需安装任何环境，浏览器直接打开即可体验完整高保真交互原型。
 
-> **文档导航**：[整体架构方案说明](docs/ARCHITECTURE.md) · [编译环境指导](docs/BUILD_GUIDE.md) · [技术架构选型](docs/TECH_ARCHITECTURE.md) · [PRD / UX 设计规范](docs/PRD_UX_DESIGN.md) · [测试验证报告](TEST_REPORT.md)
+> **文档导航**：[整体架构方案说明](docs/ARCHITECTURE.md) · [会议 Agent 框架与选型](docs/AGENT_FRAMEWORK.md)（[交互版](docs/agent-framework.html)） · [编译环境指导](docs/BUILD_GUIDE.md) · [技术架构选型](docs/TECH_ARCHITECTURE.md) · [PRD / UX 设计规范](docs/PRD_UX_DESIGN.md) · [测试验证报告](TEST_REPORT.md)
 
 ![会议决策系统 · 主工作台（首页双栏：实时字幕 + 发言分布 / 待办事项）](docs/screenshots/01-live-timeline.webp)
 
@@ -20,6 +20,8 @@ meeting-decision-cockpit/
 │   ├── BUILD_GUIDE.md            # 编译环境指导（Windows/MSVC/Rust/WebView2 安装、自检、排错、CI 与发布）
 │   ├── PRD_UX_DESIGN.md          # 产品需求与 UX 交互设计规范
 │   ├── TECH_ARCHITECTURE.md      # Windows 技术架构与 AI 管线选型
+│   ├── AGENT_FRAMEWORK.md        # 会议 Agent 框架方案与选型（五层管线 / 10 个处理单元 / 选型矩阵 / 成本试算）
+│   ├── agent-framework.html      # 交互版方案页：权重可调的选型矩阵 + 成本试算（可随 Pages 在线访问）
 │   └── DATABASE_SCHEMA.sql       # SQLite + sqlite-vec 本地加密建表脚本
 ├── prototype/
 │   └── meeting_decision_cockpit.html  # 独立可交互高保真原型（双击浏览器直接打开）
@@ -95,6 +97,20 @@ meeting-decision-cockpit/
 - **状态模型**：`MeetingCockpit` 集中持有页签、筛选、播放等状态；`LivePanel` 持有「时间轴 / 实时字幕」形态切换；`StancePanel` / `SettingsPanel` 各自持有局部状态。
 - **响应式**：断点 1180 / 900 / 520 px；实时字幕区在窄视口按 360 / 320 / 300 px 固定高度并内部滚动。
 - 完整的分层说明、模块清单、时序图、云端协议对比、数据模型、安全边界、现状与演进路线见 **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**。
+
+## 会议 Agent 框架（方案与选型）
+
+实时会议内容的处理不是「接一个大模型」：每个 Agent 何时触发、拿多少上下文、写回哪个状态域、失败怎么降级，都需要一套确定性框架。完整方案见 **[docs/AGENT_FRAMEWORK.md](docs/AGENT_FRAMEWORK.md)**，交互版（权重可拖的选型矩阵 + 成本试算）见 **[docs/agent-framework.html](docs/agent-framework.html)** · 在线版 <https://xiaopengs.github.io/meeting-decision-cockpit/agent-framework.html>。
+
+| 维度 | 结论 |
+| --- | --- |
+| 架构 | 五层：采集（已有）→ 感知（已有）→ **规则信号层** → **Agent 运行时** → 视图模型合成 |
+| 编排 | 自研确定性黑板状态机：Agent 之间不对话，单一写入者 + 版本号 + 出处校验；编排器本身不调用 LLM |
+| 单元 | 1 个规则信号层 A0 + 9 个专职 Agent（字幕规整、议题、论点、立场、共识、攻防推演、洞察、待办、纪要） |
+| 调度 | 事件 / 节拍 / 用户三类触发；1.5s 稳定窗 + 1s 微批；并发 3 路；单会预算 300k tokens，超限熔断只走本地 |
+| 模型路由 | Tier 0 规则 → Tier 1 本地 Qwen3-4B/8B → Tier 2 云中档（GLM-5.3-Flash / DeepSeek V4 Flash 等实测择一）→ Tier 3 云深档（DeepSeek V4 / GLM-5） |
+| 成本 | 均衡混合默认约 **¥1.58 / 会议小时**（40h/月 ≈ ¥63）；经济组合 ¥1.01；全本地 ¥0 API；全云高配 ¥3.86 |
+| 实时目标 | 定稿 → 卡片增量端到端 P95 ≤ 3s；轻任务 1.5s、中档 3s、深档 8s；100% 出处可定位、幻觉率 ≤ 2% |
 
 ## 编译环境要求
 
