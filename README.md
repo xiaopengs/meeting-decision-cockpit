@@ -1,4 +1,4 @@
-# 会议决策驾驶舱（Meeting Decision Cockpit）
+# 会议决策系统（Meeting Decision System）
 
 基于 **Tauri 2.0 (Rust) + React 18 + TypeScript + Tailwind CSS** 的 Windows PC 会议决策桌面应用工程框架与高保真原型。
 
@@ -8,7 +8,7 @@
 
 > **文档导航**：[整体架构方案说明](docs/ARCHITECTURE.md) · [编译环境指导](docs/BUILD_GUIDE.md) · [技术架构选型](docs/TECH_ARCHITECTURE.md) · [PRD / UX 设计规范](docs/PRD_UX_DESIGN.md) · [测试验证报告](TEST_REPORT.md)
 
-![会议决策驾驶舱 · 主工作台（实时流）](docs/screenshots/01-live-timeline.webp)
+![会议决策系统 · 主工作台（首页双栏：实时字幕 + 发言分布 / 待办事项）](docs/screenshots/01-live-timeline.webp)
 
 ## 目录结构
 
@@ -31,7 +31,7 @@ meeting-decision-cockpit/
 │   ├── core/tencentAsr.js        # 腾讯云实时语音识别（WebSocket v2 签名/流式会话/连通性探测/结果解析）
 │   ├── core/unisoundAsr.js       # 云知声 MaaS 实时语音转写（Bearer 握手/start 帧/PCM 流/结果与错误码解析）
 │   ├── hooks/useMeetingStream.ts # Tauri 2.0 流式字幕监听与双模式降级 Hook
-│   └── cockpit/                  # 会议决策驾驶舱工作台（按定稿 v1 原型 1:1 迁移为 React 组件）
+│   └── cockpit/                  # 会议决策系统工作台（按定稿 v1 原型 1:1 迁移为 React 组件）
 │       ├── MeetingCockpit.tsx    # 主界面状态与布局（顶栏/导航/三栏网格/全局搜索/快捷键/Toast）
 │       ├── LivePanel.tsx         # 实时流：时间轴形态（发言强度/悬停原话/回看/过滤）与实时字幕形态（说话人+字幕垂直滚动）
 │       ├── StrategyPanel.tsx     # 讲解策略：我方观点 / 对方漏洞，一键复制与已讲标记
@@ -150,29 +150,39 @@ rustup default stable-x86_64-pc-windows-msvc
 
 ## 原型截图
 
-> 以下截图由 `prototype/meeting_decision_cockpit.html` 在 1440×900 视口下实际渲染截取；顶部为默认落地的「实时流 · 时间轴」主工作台，其余视图如下。
+> 以下截图由 `prototype/meeting_decision_cockpit.html` 实际渲染截取（桌面 1440×900，移动端 390×844）；顶部为主页默认落地的双栏主工作台。
 
-**实时流支持两种形态**：主面板头部可一键在「时间轴」与「实时字幕」之间切换——时间轴看发言强度与节奏，实时字幕按说话人逐句字幕垂直滚动（字幕区固定高度、内部可滚动，新句自动贴底），底部条实时标注当前发言人。
+**首页双栏排版**：左侧 **2/3 为实时字幕**（可一键切到「时间轴」看发言强度与节奏），右侧 **1/3 只放「发言分布」与「待办事项」**；防录屏保护、声纹采样一并收进设置抽屉。实时字幕按发言顺序垂直滚动、新句自动贴底，底部条实时标注当前发言人；宽度 ≤ 900px 自动改为单列堆叠，≤ 520px 工具栏与筛选条横向滑动，触控目标不小于 34px。
 
-| 实时字幕形态 | 观点立场 |
+| 首页 · 实时字幕（左 2/3）+ 发言分布 / 待办（右 1/3） | 时间轴形态（现场节奏） |
 | --- | --- |
-| ![实时字幕：说话人 + 字幕逐条垂直滚动，底部显示正在说话的人](docs/screenshots/08-live-subtitle.webp) | ![各方观点与立场：表格卡片式梳理，含立场评分、核心观点、诉求筹码、权重与紧迫度](docs/screenshots/04-stance.webp) |
-| 按说话人垂直滚动字幕、新句自动贴底，底部条显示「正在说话 · 实时转写中…」 | 表格卡片梳理各方立场（分值条）、核心观点、诉求与筹码、权重 / 紧迫度双条与应对建议 |
+| ![首页双栏：左侧实时字幕，右侧发言分布与待办事项](docs/screenshots/01-live-timeline.webp) | ![时间轴：每 2 分钟发言强度柱状图，可点击色块回看原话](docs/screenshots/05-timeline.webp) |
+| 实时字幕逐条滚动、声纹置信度与当前发言人；右栏发言占比可点击高亮，待办可勾选 / 新增 | 与实时字幕互切的时间轴视图，按声纹归属显示发言强度，点击色块回看该段原话 |
 
 | 讲解策略 | 共识脑图 |
 | --- | --- |
 | ![讲解策略：我方观点与对方漏洞双栏卡片](docs/screenshots/02-strategy.webp) | ![共识脑图：议题根节点、分支与叶子结论](docs/screenshots/03-consensus-map.webp) |
 | 我方观点 / 对方漏洞双栏卡片，支持一键复制与「已讲」标记 | 以议题为根节点的共识树，可锁定共识并查看出处 |
 
-| 待办与责任人 | 决策推演弹窗 |
+| 观点立场 | 关键洞察 |
 | --- | --- |
-| ![待办与责任人：勾选完成、回车新增](docs/screenshots/05-todos.webp) | ![决策推演弹窗：四维评分与下一步建议](docs/screenshots/06-decision-modal.webp) |
-| 勾选完成、回车新增，已完成数与待处理数实时联动 | 四维评分（锚定清晰度 / 漏洞覆盖 / 时间压迫 / 分工落地）与下一步建议 |
+| ![各方观点与立场：表格卡片式梳理，含立场评分、核心观点、诉求筹码、权重与紧迫度](docs/screenshots/04-stance.webp) | ![关键洞察：双列卡片，点击展开应对提示](docs/screenshots/08-insights.webp) |
+| 表格卡片梳理各方立场（分值条）、核心观点、诉求与筹码、权重 / 紧迫度双条与应对建议 | 从对话实时提炼的 7 条关键洞察，双列卡片点击展开应对提示 |
+
+| 决策推演弹窗 | 设置 · 隐私保护与声纹 |
+| --- | --- |
+| ![决策推演弹窗：四维评分与下一步建议](docs/screenshots/06-decision-modal.webp) | ![设置抽屉：防录屏保护开关与参会人声纹采样](docs/screenshots/10-settings-privacy.webp) |
+| 由顶栏「决策准备度 17/20」打开，四维评分与下一步建议 | 防录屏保护（WDA_EXCLUDEFROMCAPTURE）开关、保护状态与参会人声纹采样 / 绑定 |
 
 | 设置 · 腾讯云 ASR | 设置 · 云知声 MaaS 实时转写 |
 | --- | --- |
 | ![设置抽屉：三引擎切换、腾讯云凭证与测试连接结果](docs/screenshots/07-settings-tencent.webp) | ![设置抽屉：云知声 API Key、u2-asr 模型、语种、上下文、热词与测试连接结果](docs/screenshots/09-settings-unisound.webp) |
 | 三引擎切换（本地 / 腾讯云 / 云知声），腾讯云凭证、热词表与「测试连接」结果 | 云知声 API Key、`u2-asr` 模型、24 语种、上下文提示与热词、说话人分离开关及「测试连接」结果 |
+
+| 移动端 · 首页（单列堆叠） | 移动端 · 设置抽屉 |
+| --- | --- |
+| ![移动端首页：顶栏、横向滑动页签与实时字幕卡片](docs/screenshots/11-mobile-home.webp) | ![移动端设置：隐私保护、声纹与保存按钮](docs/screenshots/12-mobile-settings.webp) |
+| 390×844 视口：实时字幕、发言分布、待办事项依次单列堆叠，内部滚动 | 设置抽屉全屏展开，表单与开关适配触控 |
 
 ## 设置面板与云端 ASR（腾讯云 / 云知声 MaaS）
 
@@ -186,6 +196,7 @@ rustup default stable-x86_64-pc-windows-msvc
   - 热词 `hotwords`（逗号或空格分隔，最多 500 条，单个词不超过 5 个汉字或英文单词，仅中文 / 英语语种生效）；
   - 转写开关：智能标点 `punctuation`、数字规范化 `post_proc`、说话人分离 `speaker_separate`（藏 / 哈 / 蒙 / 维语种不支持分离，会自动校验拦截）。
 - **转写选项**：智能标点、语气词过滤、说话人分离、断线自动回退本地识别。
+- **隐私保护与声纹**：防录屏保护开关（`WDA_EXCLUDEFROMCAPTURE`，默认开启）与保护状态；参会人声纹列表与「开始采样」模拟绑定（发言人B → 97.2%）。
 - **测试连接**：
   - 腾讯云：按官方实时语音识别 WebSocket v2 协议生成 `HMAC-SHA1` 签名并握手 `wss://asr.cloud.tencent.com/asr/v2/{appId}`，返回真实握手延迟或可读错误。
   - 云知声：按 `wss://maas-api.unisound.com/v2/audio/asr/realtime?model=u2-asr` 生成 `Authorization: Bearer {API Key}` 握手头，浏览器内先完成协议预检（URL / Bearer 头 / `start` 帧 / 字段校验），注入原生 `connect` 时执行真实握手并返回延迟。
@@ -198,7 +209,7 @@ rustup default stable-x86_64-pc-windows-msvc
 ### 1. 直接体验高保真交互原型（无需环境）
 直接用 Chrome / Edge 双击打开 `prototype/meeting_decision_cockpit.html`，或访问在线版 <https://xiaopengs.github.io/meeting-decision-cockpit/>。
 
-### 2. 本地运行 React 版驾驶舱工作台（Node 20 LTS+，最低 18.18）
+### 2. 本地运行 React 版系统工作台（Node 20 LTS+，最低 18.18）
 ```bash
 npm install
 npm run dev      # http://localhost:1420
