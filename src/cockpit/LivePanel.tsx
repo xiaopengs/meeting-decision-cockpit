@@ -86,10 +86,13 @@ export const LivePanel: React.FC<LivePanelProps> = ({
     const el = subListRef.current;
     if (!el) return;
     const id = window.requestAnimationFrame(() => {
+      const prev = el.style.scrollBehavior;
+      el.style.scrollBehavior = 'auto';
       el.scrollTop = el.scrollHeight;
+      el.style.scrollBehavior = prev;
     });
     return () => window.cancelAnimationFrame(id);
-  }, [mode, cols.length, active]);
+  }, [mode, cols.length, newestT, active]);
 
   const handleOver = (e: React.PointerEvent<HTMLDivElement>) => {
     const col = (e.target as HTMLElement).closest('.col') as HTMLElement | null;

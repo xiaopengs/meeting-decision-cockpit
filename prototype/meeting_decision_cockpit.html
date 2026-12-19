@@ -481,6 +481,7 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
   .side{grid-column:1/-1;display:grid;grid-template-columns:1.1fr 1.2fr 1fr;gap:10px;padding:10px 2px 4px;align-items:start}
   .insightCard{min-height:200px}
   .side-black{margin-top:0}
+  .subWrap{flex:none;height:360px}
 }
 @media (max-width:900px){
   .stage{padding:6px}
@@ -504,6 +505,7 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
   .stanceDetail{flex-wrap:wrap}
   .hero{min-height:470px}
   .liveCard{padding:12px 12px}
+  .subWrap{height:320px}
   .liveHead{flex-direction:column;gap:6px}
   .liveTools{justify-content:flex-start}
   .chart{gap:3px}
@@ -607,6 +609,7 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
   .search{width:100%}
 }
 @media (max-width:520px){
+  .subWrap{height:300px}
   .settingsPanel{width:100%;border-radius:0}
   .fieldGrid{grid-template-columns:1fr}
   .field.wide{grid-column:auto}
@@ -1727,8 +1730,10 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
     item.appendChild(av); item.appendChild(body);
     return item;
   }
-  function scrollSubToEnd(){
+  function scrollSubToEnd(instant){
+    if(instant) subList.style.scrollBehavior = 'auto';
     subList.scrollTop = subList.scrollHeight;
+    if(instant) subList.style.scrollBehavior = '';
   }
   function paintSubs(){
     subList.innerHTML = '';
@@ -1737,7 +1742,7 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
     subList.appendChild(frag);
     subList.dataset.filter = curFilter;
     subRendered = true;
-    scrollSubToEnd();
+    scrollSubToEnd(true);
   }
   function appendSub(c){
     if(!subRendered) return;
