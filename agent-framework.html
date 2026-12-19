@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>会议 Agent 框架方案与选型 · 会议决策系统</title>
+<meta name="description" content="会议决策系统的实时会议 Agent 框架：五层管线、确定性黑板编排、10 个处理单元、四档模型路由，以及模型/运行时/存储的加权选型矩阵与成本试算。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#e4e7ea;
+  --paper:#ffffff;
+  --soft:#f3f5f6;
+  --soft-2:#e9ecef;
+  --ink:#111315;
+  --ink-2:#3a4046;
+  --muted:#7b838a;
+  --faint:#a9b0b7;
+  --line:#e7eaed;
+  --line-2:#d9dde1;
+  --mint:#d9ebe5;
+  --mint-2:#b3d9cf;
+  --mint-3:#8fc3b6;
+  --mint-ink:#27584e;
+  --lilac:#e7def8;
+  --lilac-2:#c9b6ee;
+  --lilac-ink:#5a3fa6;
+  --pink:#f7e1e9;
+  --pink-ink:#8f3a5c;
+  --amber:#f6ead1;
+  --amber-ink:#74551a;
+  --red:#c4453a;
+  --font:"DM Sans","SF Pro Display","Segoe UI","PingFang SC","HarmonyOS Sans SC","MiSans","Microsoft YaHei",system-ui,sans-serif;
+  --mono:ui-monospace,"SF Mono","JetBrains Mono","Cascadia Mono",Menlo,Consolas,monospace;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 14.5px/1.72 var(--font);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+h1,h2,h3,h4,p,ul,ol,dl,dd,figure,blockquote{margin:0}
+ul,ol{padding:0;list-style:none}
+button{font:inherit;color:inherit;cursor:pointer}
+code{font-family:var(--mono);font-size:.88em;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:1px 5px;color:var(--ink-2);white-space:nowrap}
+::selection{background:var(--mint-2)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:8px}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-thumb{background:#c8ced4;border-radius:999px}
+
+.shell{max-width:1240px;margin:0 auto;padding:22px 16px 56px}
+.paper{background:var(--paper);border:1px solid #d3d8dc;border-radius:32px;box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 34px 70px -48px rgba(16,20,24,.55);overflow:clip}
+
+/* ===== hero ===== */
+.hero{padding:34px 44px 30px;border-bottom:1px solid var(--line)}
+.heroTop{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-size:12.5px;font-weight:600;letter-spacing:.02em;color:var(--ink-2)}
+.brandMark{width:30px;height:30px;border-radius:50%;background:var(--ink);display:grid;place-items:center;flex:none}
+.brandMark svg{width:15px;height:15px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.stamp{font:500 11.5px/1 var(--mono);letter-spacing:.08em;color:var(--muted);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.stamp i{width:3px;height:3px;border-radius:50%;background:var(--faint);display:inline-block}
+.hero h1{margin-top:26px;font-size:clamp(36px,5.6vw,64px);font-weight:600;line-height:1.06;letter-spacing:-.035em;text-wrap:balance}
+.hero h1 span{display:block}
+.hero h1 em{font-style:normal;color:var(--muted)}
+.heroLede{margin-top:18px;max-width:66ch;font-size:clamp(14.5px,1.6vw,16.5px);line-height:1.78;color:var(--ink-2);text-wrap:pretty}
+.heroLede b{font-weight:600;color:var(--ink)}
+.stats{margin-top:26px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.stat{background:var(--soft);border-radius:16px;padding:12px 14px 11px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat b{font:600 22px/1.2 var(--font);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.stat b small{font-size:12.5px;font-weight:500;color:var(--muted);letter-spacing:0;margin-left:2px}
+.stat span{font-size:11.5px;color:var(--muted);line-height:1.45}
+.flow{margin-top:16px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--ink-2)}
+.flow i{display:inline-flex;align-items:center;height:28px;padding:0 11px;border-radius:999px;background:#fff;border:1px solid var(--line-2);font-style:normal;font-weight:500;white-space:nowrap}
+.flow u{text-decoration:none;color:var(--faint);font-size:12px;line-height:1}
+.flow i.k{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+/* ===== layout ===== */
+.layout{display:grid;grid-template-columns:206px minmax(0,1fr);gap:0;align-items:start}
+.toc{position:sticky;top:0;padding:28px 12px 28px 26px;max-height:100vh;overflow:auto}
+.tocTitle{font:600 10.5px/1 var(--mono);letter-spacing:.14em;color:var(--faint);margin-bottom:12px;padding-left:10px}
+.toc a{display:flex;gap:8px;align-items:baseline;padding:6px 10px;border-radius:9px;color:var(--muted);text-decoration:none;font-size:12.5px;line-height:1.4;transition:background .15s,color .15s}
+.toc a b{font:500 10.5px/1 var(--mono);color:var(--faint);flex:none;width:16px}
+.toc a:hover{color:var(--ink);background:var(--soft)}
+.toc a.is-on{color:var(--ink);background:var(--soft);font-weight:600}
+.toc a.is-on b{color:var(--ink)}
+.content{padding:0 44px 44px 20px;min-width:0}
+.tocMob{display:none}
+
+/* ===== sections ===== */
+.sec{padding:42px 0 10px;border-top:1px solid var(--line)}
+.sec:first-child{border-top:0;padding-top:34px}
+.secKicker{display:flex;align-items:center;gap:10px;font:600 11px/1 var(--mono);letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
+.secKicker b{color:var(--ink);font-weight:600}
+.secKicker i{height:1px;flex:0 0 26px;background:var(--line-2)}
+.sec h2{margin-top:12px;font-size:clamp(24px,3.2vw,34px);font-weight:600;line-height:1.22;letter-spacing:-.025em;text-wrap:balance}
+.secLede{margin-top:10px;max-width:74ch;color:var(--ink-2);font-size:14.5px;line-height:1.8;text-wrap:pretty}
+.secLede b{font-weight:600;color:var(--ink)}
+h3.blk{margin:28px 0 12px;font-size:15px;font-weight:600;letter-spacing:-.005em;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+h3.blk small{font:500 11px/1 var(--mono);color:var(--faint);letter-spacing:.06em;margin-left:auto;white-space:nowrap}
+
+/* ===== 01 stances ===== */
+.stances{margin-top:22px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.stance{background:var(--soft);border-radius:20px;padding:18px 18px 17px;display:flex;flex-direction:column;gap:8px}
+.stanceNo{font:600 11px/1 var(--mono);letter-spacing:.1em;color:var(--muted)}
+.stance h3{font-size:16px;font-weight:600;line-height:1.35;letter-spacing:-.01em}
+.stance p{font-size:13px;line-height:1.75;color:var(--ink-2);text-wrap:pretty}
+.stance p b{font-weight:600;color:var(--ink)}
+
+/* ===== 02 architecture ===== */
+.arch{margin-top:22px;display:flex;flex-direction:column}
+.layer{display:grid;grid-template-columns:112px minmax(0,1fr) 148px;gap:16px;align-items:center;background:var(--soft);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+.layerTag{display:flex;flex-direction:column;gap:2px}
+.layerTag b{font:600 11px/1 var(--mono);letter-spacing:.08em;color:var(--muted)}
+.layerTag strong{font-size:14.5px;font-weight:600;letter-spacing:-.01em;line-height:1.3}
+.layerTag span{font-size:11px;color:var(--muted);line-height:1.4}
+.mods{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.mod{display:inline-flex;align-items:center;height:27px;padding:0 10px;background:#fff;border:1px solid var(--line);border-radius:9px;font-size:12px;color:var(--ink-2);white-space:nowrap}
+.mod.is-key{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:500}
+.mod.is-mint{background:var(--mint);border-color:var(--mint-2);color:var(--mint-ink);font-weight:500}
+.mod.is-lilac{background:var(--lilac);border-color:var(--lilac-2);color:var(--lilac-ink);font-weight:500}
+.budget{text-align:right;font:500 10.5px/1.55 var(--mono);color:var(--muted);letter-spacing:.02em}
+.budget b{display:block;font:600 11px/1.5 var(--mono);color:var(--ink-2);letter-spacing:.03em}
+.layer.is-core{background:#fff;border-color:var(--ink);box-shadow:0 14px 30px -24px rgba(16,20,24,.55)}
+.archLink{display:flex;align-items:center;justify-content:center;height:22px;color:var(--faint)}
+.archLink svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.archNote{margin-top:12px;font-size:12px;color:var(--muted);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.archNote i{font-style:normal;display:inline-flex;align-items:center;gap:5px}
+.archNote s{width:8px;height:8px;border-radius:3px;text-decoration:none;display:inline-block}
+
+/* ===== 03 schedule ===== */
+.figure{margin-top:20px;background:var(--soft);border-radius:20px;padding:16px 16px 12px;border:1px solid var(--line)}
+.figureCap{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:8px;padding:0 2px}
+.figureCap b{font-size:13px;font-weight:600}
+.figureCap span{font-size:11.5px;color:var(--muted)}
+.svgScroll{overflow-x:auto}
+.tlSvg{display:block;width:100%;min-width:640px;height:auto}
+.legend{display:flex;gap:14px;flex-wrap:wrap;padding:8px 2px 2px;font-size:11.5px;color:var(--muted)}
+.legend i{display:inline-flex;align-items:center;gap:6px;font-style:normal}
+.legend s{width:14px;height:9px;border-radius:3px;display:inline-block;text-decoration:none}
+.trig{margin-top:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.trigCard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 15px}
+.trigCard b{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600}
+.trigCard b em{font:600 10px/1 var(--mono);font-style:normal;letter-spacing:.08em;padding:4px 6px;border-radius:6px;background:var(--soft-2);color:var(--ink-2)}
+.trigCard p{margin-top:7px;font-size:12.5px;line-height:1.7;color:var(--ink-2);text-wrap:pretty}
+.trigCard p code{margin-right:2px}
+.rules{margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:0 26px}
+.rule{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;padding:11px 0;border-top:1px solid var(--line)}
+.rule i{font:500 11px/1.9 var(--mono);color:var(--faint);font-style:normal}
+.rule b{display:block;font-size:13.5px;font-weight:600;line-height:1.5}
+.rule p{font-size:12.5px;line-height:1.72;color:var(--ink-2);text-wrap:pretty}
+
+/* ===== 04 roster ===== */
+.roster{margin-top:22px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ag{background:var(--soft);border-radius:20px;padding:16px 16px 14px;display:flex;flex-direction:column;gap:9px;min-width:0;transition:background .18s,box-shadow .18s}
+.ag:hover{background:#fff;box-shadow:0 0 0 1px var(--line-2),0 18px 34px -28px rgba(16,20,24,.45)}
+.agHead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.agNo{font:600 11px/1 var(--mono);color:var(--muted);letter-spacing:.06em}
+.agHead h3{font-size:15.5px;font-weight:600;letter-spacing:-.01em}
+.tier{margin-left:auto;font:600 10.5px/1 var(--font);letter-spacing:.02em;padding:5px 8px;border-radius:999px;white-space:nowrap}
+.tier.t0{background:var(--mint);color:var(--mint-ink)}
+.tier.t1{background:var(--mint);color:var(--mint-ink)}
+.tier.t2{background:var(--lilac);color:var(--lilac-ink)}
+.tier.t3{background:var(--ink);color:#fff}
+.agWhat{font-size:13px;line-height:1.72;color:var(--ink-2);text-wrap:pretty}
+.agMeta{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;padding-top:9px;border-top:1px solid rgba(16,20,24,.07);margin-top:auto}
+.agMeta div{display:flex;gap:6px;align-items:baseline;min-width:0;font-size:11.5px;line-height:1.55}
+.agMeta dt{color:var(--muted);flex:none;font-size:11px}
+.agMeta dd{color:var(--ink-2);min-width:0;text-wrap:pretty}
+.agGuard{font-size:11.5px;line-height:1.65;color:var(--muted);text-wrap:pretty}
+.agGuard b{color:var(--ink-2);font-weight:600}
+
+/* ===== 05 contract ===== */
+.tblWrap{margin-top:18px;overflow-x:auto;border:1px solid var(--line);border-radius:18px}
+table.tbl{width:100%;border-collapse:collapse;font-size:12.5px;min-width:600px}
+.tbl th{text-align:left;font:600 11px/1.4 var(--font);letter-spacing:.04em;color:var(--muted);padding:11px 14px;background:var(--soft);border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.62;color:var(--ink-2)}
+.tbl tr:last-child td{border-bottom:0}
+.tbl td:first-child{color:var(--ink);font-weight:500;white-space:nowrap}
+.tbl td code{font-size:11.5px}
+.tbl tr.is-hi td{background:#fcfdfd}
+.jsonGrid{margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.jsonCard{background:#15181b;border-radius:18px;padding:14px 16px 12px;min-width:0;overflow:hidden}
+.jsonCard header{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
+.jsonCard header b{font-size:12px;font-weight:600;color:#fff;letter-spacing:.02em}
+.jsonCard header span{font:500 10.5px/1 var(--mono);color:#7f878f;letter-spacing:.06em}
+.jsonCard pre{margin:0;overflow-x:auto;font:400 11.5px/1.72 var(--mono);color:#c9d0d6}
+.jsonCard .k{color:#9cc8bc}
+.jsonCard .s{color:#d9c2a6}
+.jsonCard .n{color:#c7b3ee}
+.jsonCard .c{color:#69727a}
+.checks{margin-top:14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 22px}
+.check{display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;font-size:12.5px;line-height:1.7;color:var(--ink-2);padding:9px 0;border-top:1px solid var(--line)}
+.check i{width:16px;height:16px;border-radius:50%;background:var(--mint);color:var(--mint-ink);display:grid;place-items:center;margin-top:2px}
+.check i svg{width:9px;height:9px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.check b{color:var(--ink);font-weight:600}
+
+/* ===== 06 mapping ===== */
+/* uses .tbl */
+
+/* ===== 07 matrix ===== */
+.weights{margin-top:20px;background:var(--soft);border-radius:20px;padding:16px 18px 14px;border:1px solid var(--line)}
+.wTop{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.wTop b{font-size:13.5px;font-weight:600}
+.presets{display:flex;gap:6px;flex-wrap:wrap}
+.preset{height:30px;padding:0 11px;border-radius:999px;border:1px solid var(--line-2);background:#fff;font-size:12px;font-weight:500;color:var(--ink-2);display:inline-flex;align-items:center;gap:6px;transition:background .15s,color .15s,border-color .15s}
+.preset:hover{border-color:var(--ink-2)}
+.preset.is-on{background:var(--ink);border-color:var(--ink);color:#fff}
+.wGrid{margin-top:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 22px}
+.wItem{display:flex;flex-direction:column;gap:5px;min-width:0}
+.wItem label{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;font-weight:500;color:var(--ink-2)}
+.wItem label output{font:600 11.5px/1 var(--mono);color:var(--ink);font-variant-numeric:tabular-nums}
+.wItem label output small{color:var(--muted);font-weight:500;margin-left:3px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:18px;background:transparent;margin:0;display:block}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:999px;background:linear-gradient(to right,var(--ink) var(--fill,50%),#d7dce0 var(--fill,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;border:1.5px solid var(--ink);margin-top:-6px;box-shadow:0 2px 5px rgba(16,20,24,.2);cursor:grab}
+input[type=range]::-moz-range-track{height:4px;border-radius:999px;background:#d7dce0}
+input[type=range]::-moz-range-progress{height:4px;border-radius:999px;background:var(--ink)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:1.5px solid var(--ink);cursor:grab}
+.mx{margin-top:18px;border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.mxHead{display:grid;grid-template-columns:minmax(190px,1.45fr) minmax(280px,1.7fr) 86px;gap:14px;align-items:end;padding:11px 16px 10px;background:var(--soft);border-bottom:1px solid var(--line);font:600 10.5px/1.3 var(--mono);letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
+.mxHead .mxDims{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;text-align:center}
+.mxHead .mxSum{text-align:right}
+.mxGroup{display:flex;align-items:baseline;gap:9px;padding:11px 16px 9px;background:#fbfcfc;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.mxGroup:first-of-type{border-top:0}
+.mxGroup b{font:600 10.5px/1 var(--mono);color:var(--muted);letter-spacing:.08em}
+.mxGroup strong{font-size:13.5px;font-weight:600;letter-spacing:-.005em}
+.mxGroup span{font-size:11.5px;color:var(--muted);margin-left:auto;text-align:right}
+.mxRow{display:grid;grid-template-columns:minmax(190px,1.45fr) minmax(280px,1.7fr) 86px;gap:14px;align-items:center;padding:11px 16px;border-bottom:1px solid var(--line);cursor:pointer;transition:background .15s}
+.mxRow:last-child{border-bottom:0}
+.mxRow:hover{background:#fafbfb}
+.mxRow.is-open{background:#fbfcfc}
+.mxWho{min-width:0}
+.mxWho b{display:flex;align-items:center;gap:7px;font-size:13.5px;font-weight:600;letter-spacing:-.005em;line-height:1.35;flex-wrap:wrap}
+.mxWho > span{display:block;font-size:11.5px;color:var(--muted);line-height:1.5;margin-top:2px}
+[hidden]{display:none !important}
+.mxBadge{font:600 10px/1 var(--font);padding:4px 7px;border-radius:999px;background:var(--mint);color:var(--mint-ink);letter-spacing:.02em;white-space:nowrap}
+.mxBadge.alt{background:var(--soft-2);color:var(--ink-2)}
+.mxDims{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.sc{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.sc b{font:600 12px/1 var(--mono);color:var(--ink);font-variant-numeric:tabular-nums}
+.sc i{display:block;width:100%;max-width:38px;height:4px;border-radius:999px;background:var(--soft-2);position:relative;overflow:hidden}
+.sc i::after{content:"";position:absolute;inset:0;right:auto;width:calc(var(--s,3)/5*100%);background:var(--ink);border-radius:999px;transition:width .25s}
+.sc.is-low b{color:var(--muted)}
+.sc.is-low i::after{background:var(--faint)}
+.sc.is-top i::after{background:var(--mint-3)}
+.mxSum{text-align:right;font:600 16px/1 var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em;transition:color .2s}
+.mxSum small{display:block;font:500 10px/1.5 var(--font);color:var(--muted);letter-spacing:.02em;margin-top:3px}
+.mxNote{grid-column:1/-1;display:none;padding:2px 0 4px;font-size:12.5px;line-height:1.75;color:var(--ink-2);border-top:1px dashed var(--line-2);margin-top:2px;padding-top:10px;text-wrap:pretty}
+.mxNote b{color:var(--ink);font-weight:600}
+.mxRow.is-open .mxNote{display:block}
+.mxFoot{margin-top:10px;font-size:11.5px;color:var(--muted);line-height:1.7;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mxFoot i{font-style:normal;display:inline-flex;align-items:center;gap:5px}
+.mxFoot s{width:8px;height:8px;border-radius:50%;display:inline-block;text-decoration:none}
+
+/* ===== 08 cost ===== */
+.costBox{margin-top:20px;background:var(--soft);border-radius:20px;padding:16px 18px 18px;border:1px solid var(--line)}
+.costInputs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 22px}
+.costAssump{margin-top:10px;font-size:11.5px;line-height:1.7;color:var(--muted);text-wrap:pretty}
+.combos{margin-top:14px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.combo{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px 14px 13px;display:flex;flex-direction:column;gap:6px;min-width:0;position:relative}
+.combo.is-rec{border-color:var(--ink);box-shadow:0 16px 30px -26px rgba(16,20,24,.55)}
+.comboTag{font:600 10px/1 var(--mono);letter-spacing:.06em;color:var(--muted);display:flex;justify-content:space-between;gap:6px;align-items:center}
+.comboTag em{font-style:normal;background:var(--ink);color:#fff;padding:4px 7px;border-radius:999px;font:600 10px/1 var(--font);letter-spacing:.02em}
+.combo h4{font-size:14.5px;font-weight:600;letter-spacing:-.01em;line-height:1.35}
+.combo .mix{font-size:11.5px;line-height:1.6;color:var(--muted)}
+.combo .big{font:600 26px/1.1 var(--font);letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin-top:4px}
+.combo .big small{font:500 11.5px/1 var(--font);color:var(--muted);letter-spacing:0;margin-left:3px}
+.combo .mon{font-size:11.5px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.combo .bar{height:4px;border-radius:999px;background:var(--soft-2);overflow:hidden;margin-top:2px}
+.combo .bar i{display:block;height:100%;border-radius:999px;background:var(--ink);width:0;transition:width .3s}
+.combo.is-rec .bar i{background:var(--mint-3)}
+.combo p{font-size:11.5px;line-height:1.65;color:var(--muted);text-wrap:pretty}
+
+/* ===== 09 recommendations ===== */
+.recs{margin-top:20px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.rec{border-radius:20px;padding:17px 17px 15px;display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);background:var(--soft)}
+.rec.is-primary{background:var(--ink);border-color:var(--ink);color:#fff}
+.recTag{display:flex;align-items:center;gap:7px;font:600 10.5px/1 var(--mono);letter-spacing:.08em;color:var(--muted)}
+.rec.is-primary .recTag{color:#9aa2a9}
+.rec h3{font-size:17px;font-weight:600;letter-spacing:-.015em;line-height:1.3}
+.rec ul{display:flex;flex-direction:column;gap:5px;margin-top:2px}
+.rec li{position:relative;padding-left:13px;font-size:12.5px;line-height:1.66;color:var(--ink-2)}
+.rec li::before{content:"";position:absolute;left:0;top:.72em;width:5px;height:5px;border-radius:50%;background:var(--mint-3)}
+.rec.is-primary li{color:#d5dade}
+.rec.is-primary li::before{background:var(--mint-3)}
+.rec .when{font-size:11.5px;line-height:1.6;color:var(--muted);margin-top:auto;padding-top:8px;border-top:1px solid rgba(16,20,24,.08)}
+.rec.is-primary .when{color:#9aa2a9;border-color:rgba(255,255,255,.14)}
+.road{margin-top:18px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.step{background:#fff;border:1px solid var(--line);border-radius:18px;padding:13px 14px 12px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.stepTop{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.stepTop b{font:600 11px/1 var(--mono);letter-spacing:.08em}
+.stepTop span{font:500 10.5px/1 var(--mono);color:var(--muted)}
+.step h4{font-size:13.5px;font-weight:600;line-height:1.4;letter-spacing:-.005em}
+.step p{font-size:12px;line-height:1.68;color:var(--ink-2);text-wrap:pretty}
+.step .gate{font-size:11.5px;line-height:1.6;color:var(--mint-ink);background:var(--mint);border-radius:10px;padding:7px 9px;margin-top:auto}
+.step.is-now{border-color:var(--ink)}
+
+/* ===== 10 risks & kpi ===== */
+.kpis{margin-top:18px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.kpi{background:var(--soft);border-radius:16px;padding:13px 14px 12px}
+.kpi b{display:block;font:600 21px/1.2 var(--font);letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+.kpi span{display:block;font-size:11.5px;color:var(--muted);line-height:1.5;margin-top:2px}
+.src{margin-top:22px;padding-top:16px;border-top:1px solid var(--line);font-size:11.5px;line-height:1.8;color:var(--muted)}
+.src b{color:var(--ink-2);font-weight:600}
+.src a{color:var(--ink-2);text-decoration:underline;text-decoration-color:var(--line-2);text-underline-offset:2px}
+.src a:hover{color:var(--ink)}
+.src ol{padding-left:16px;list-style:decimal}
+.foot{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:center;padding:22px 44px 26px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.foot b{color:var(--ink-2);font-weight:600}
+
+/* ===== responsive ===== */
+@media (max-width:1080px){
+  .layout{grid-template-columns:1fr}
+  .toc{display:none}
+  .content{padding:0 26px 34px}
+  .hero{padding:26px 26px 24px}
+  .foot{padding:20px 26px 24px}
+  .tocMob{display:flex;gap:6px;overflow-x:auto;padding:10px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);z-index:20;scrollbar-width:none}
+  .tocMob::-webkit-scrollbar{display:none}
+  .tocMob a{flex:none;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:999px;background:var(--soft);color:var(--ink-2);text-decoration:none;font-size:12px;white-space:nowrap}
+  .tocMob a b{font:500 10px/1 var(--mono);color:var(--faint)}
+  .tocMob a.is-on{background:var(--ink);color:#fff}
+  .tocMob a.is-on b{color:#9aa2a9}
+  .shell{padding:12px 10px 40px}
+  .paper{border-radius:24px}
+}
+@media (max-width:860px){
+  .stances{grid-template-columns:1fr}
+  .layer{grid-template-columns:92px minmax(0,1fr);gap:8px 12px;padding:13px 14px}
+  .budget{grid-column:2;text-align:left}
+  .budget b{display:inline;margin-right:6px}
+  .roster{grid-template-columns:1fr}
+  .trig{grid-template-columns:1fr}
+  .rules{grid-template-columns:1fr}
+  .jsonGrid{grid-template-columns:1fr}
+  .checks{grid-template-columns:1fr}
+  .wGrid{grid-template-columns:1fr 1fr}
+  .combos{grid-template-columns:1fr 1fr}
+  .recs{grid-template-columns:1fr}
+  .road{grid-template-columns:1fr 1fr}
+  .kpis{grid-template-columns:1fr 1fr}
+  .costInputs{grid-template-columns:1fr}
+  .mxHead{display:none}
+  .mxRow{grid-template-columns:1fr;gap:9px;padding:13px 14px}
+  .mxSum{text-align:left;display:flex;align-items:baseline;gap:8px}
+  .mxSum small{display:inline;margin:0}
+  .sc::before{content:attr(data-l);font-size:9.5px;color:var(--muted);line-height:1;white-space:nowrap}
+  .mxNote{padding-top:9px}
+}
+@media (max-width:560px){
+  body{font-size:14px}
+  .hero{padding:22px 18px 20px}
+  .content{padding:0 18px 28px}
+  .foot{padding:18px 18px 22px}
+  .stats{grid-template-columns:1fr 1fr}
+  .layer{grid-template-columns:1fr}
+  .budget{grid-column:1}
+  .archead{font-size:12px}
+  .agnMeta,.agMeta{grid-template-columns:1fr}
+  .wGrid{grid-template-columns:1fr}
+  .combos,.road,.kpis{grid-template-columns:1fr}
+  .combo .big{font-size:24px}
+  .mxGroup{flex-wrap:wrap}
+  .mxGroup span{margin-left:0;text-align:left;flex-basis:100%}
+  .figure{padding:12px 10px 10px}
+  .weights,.costBox{padding:14px 14px 14px}
+  h3.blk small{white-space:normal;margin-left:0;flex-basis:100%;line-height:1.55}
+  .sec{padding-top:34px}
+  .tocMob{padding:9px 14px}
+}
+@media print{
+  body{background:#fff}
+  .shell{padding:0;max-width:none}
+  .paper{border:0;border-radius:0;box-shadow:none}
+  .toc,.tocMob{display:none !important}
+  .layout{display:block}
+  .content{padding:0 30px 20px}
+  .mxNote{display:block}
+  .mxRow{break-inside:avoid}
+  .ag,.rec,.step,.layer{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+<article class="paper">
+
+<header class="hero">
+  <div class="heroTop">
+    <div class="brand">
+      <span class="brandMark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 17V8l8 6 8-6v9"/><path d="M4 7h16"/></svg></span>
+      会议决策系统 · Meeting Decision System
+    </div>
+    <div class="stamp"><span>方案稿 v1.0</span><i></i><span>2026-12-20</span><i></i><span>MEETING AGENT FRAMEWORK</span></div>
+  </div>
+  <h1><span>会议 Agent 框架</span><span><em>方案与选型</em></span></h1>
+  <p class="heroLede">把每一句定稿字幕，变成<b>可追溯的议题、立场、攻防与待办</b>。系统里需要一条常驻后台的实时 Agent 管线：先定框架——谁在什么时机、拿什么上下文、做什么判断、写回哪里；再为每一层选定模型、运行时与存储。</p>
+  <div class="stats">
+    <div class="stat"><b>5<small>层</small></b><span>采集 → 感知 → 信号 → Agent → 视图</span></div>
+    <div class="stat"><b>10<small>个单元</small></b><span>1 个规则信号层 + 9 个专职 Agent</span></div>
+    <div class="stat"><b>4<small>档路由</small></b><span>规则 / 本地 / 云中档 / 云深档</span></div>
+    <div class="stat"><b>≤3<small>s</small></b><span>端到端 P95：定稿到卡片增量出现</span></div>
+  </div>
+  <div class="flow" aria-label="数据流向">
+    <i>定稿字幕</i><u>→</u><i>语义信号</i><u>→</u><i>黑板状态</i><u>→</u><i>10 个处理单元</i><u>→</u><i>增量 Patch</i><u>→</u><i class="k">页面卡片</i>
+  </div>
+</header>
+
+<nav class="tocMob" id="tocMob" aria-label="章节导航">
+  <a href="#s01"><b>01</b>设计约束</a>
+  <a href="#s02"><b>02</b>总体架构</a>
+  <a href="#s03"><b>03</b>实时调度</a>
+  <a href="#s04"><b>04</b>Agent 名册</a>
+  <a href="#s05"><b>05</b>数据契约</a>
+  <a href="#s06"><b>06</b>界面映射</a>
+  <a href="#s07"><b>07</b>选型矩阵</a>
+  <a href="#s08"><b>08</b>成本试算</a>
+  <a href="#s09"><b>09</b>推荐与路线</a>
+  <a href="#s10"><b>10</b>风险与验收</a>
+</nav>
+
+<div class="layout">
+  <aside class="toc" id="toc" aria-label="目录">
+    <div class="tocTitle">CONTENTS</div>
+    <a href="#s01"><b>01</b>设计约束与立场</a>
+    <a href="#s02"><b>02</b>五层总体架构</a>
+    <a href="#s03"><b>03</b>实时调度与记忆</a>
+    <a href="#s04"><b>04</b>Agent 名册</a>
+    <a href="#s05"><b>05</b>黑板与数据契约</a>
+    <a href="#s06"><b>06</b>界面映射</a>
+    <a href="#s07"><b>07</b>选型矩阵</a>
+    <a href="#s08"><b>08</b>成本试算</a>
+    <a href="#s09"><b>09</b>推荐组合与路线</a>
+    <a href="#s10"><b>10</b>风险与验收指标</a>
+  </aside>
+
+  <main class="content">
+
+    <!-- 01 -->
+    <section class="sec" id="s01">
+      <div class="secKicker"><b>01</b><i></i>CONSTRAINTS</div>
+      <h2>先定约束，再谈 Agent：这不是一个聊天机器人</h2>
+      <p class="secLede">会议每秒钟都在产生新事实，页面上的卡片必须在几秒内跟着变，而且不能编。通用 Agent 框架解决的是「让模型自己决定下一步」，这里要解决的是相反的问题——<b>让模型只在被安排的格子里做判断</b>。</p>
+      <div class="stances">
+        <div class="stance">
+          <span class="stanceNo">立场 01</span>
+          <h3>编排不用 LLM，用事件驱动状态机</h3>
+          <p>什么时机调用谁、用哪个档位、超时怎么办，全部由<b>确定性调度器</b>决定。模型只负责语义判断与生成，不负责「下一步做什么」——否则延迟、成本和结果都无法预测。</p>
+        </div>
+        <div class="stance">
+          <span class="stanceNo">立场 02</span>
+          <h3>Agent 之间不对话，只读写同一块黑板</h3>
+          <p>每个状态域只有一个写入者，其他 Agent 只读。没有多 Agent 互相聊天、转述、争论——<b>消灭级联幻觉与轮次膨胀</b>，任何一张卡片都能回放到具体某次运行。</p>
+        </div>
+        <div class="stance">
+          <span class="stanceNo">立场 03</span>
+          <h3>没有出处，就不上屏</h3>
+          <p>每条抽取结果必须带 <code>citations</code>，校验器核对引用能在原文字符串中定位；数字、日期必须与原文一致；置信度不够就写「倾向未明」，不硬猜。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 -->
+    <section class="sec" id="s02">
+      <div class="secKicker"><b>02</b><i></i>ARCHITECTURE</div>
+      <h2>五层管线：从 PCM 到决策卡片</h2>
+      <p class="secLede">L0、L1 复用现有能力（WASAPI 双轨、三引擎 ASR、声纹匹配）；新增的是 <b>L2 规则信号层</b>、<b>L3 Agent 运行时</b> 与 <b>L4 视图模型合成</b>。数据自下而上，预算自上而下。</p>
+      <div class="arch">
+        <div class="layer">
+          <div class="layerTag"><b>L5</b><strong>交互与反馈</strong><span>用户看到的</span></div>
+          <div class="mods">
+            <span class="mod">首页双栏 · 实时字幕 / 发言分布 / 待办</span>
+            <span class="mod">立论策略</span>
+            <span class="mod">观点立场矩阵</span>
+            <span class="mod">共识脑图</span>
+            <span class="mod">关键洞察</span>
+            <span class="mod">顶栏 · 决策准备度</span>
+            <span class="mod">反馈：采纳 / 忽略 / 已讲 / 锁定共识</span>
+          </div>
+          <div class="budget"><b>≤16ms</b>渲染与交互；反馈只改排序与提示，不训练模型</div>
+        </div>
+        <div class="archLink" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></div>
+        <div class="layer">
+          <div class="layerTag"><b>L4</b><strong>视图模型合成</strong><span>Patch → 页面</span></div>
+          <div class="mods">
+            <span class="mod">增量 Patch 合并（version + diff）</span>
+            <span class="mod">置信度过滤与排序</span>
+            <span class="mod">决策准备度四维评分</span>
+            <span class="mod">人工锁定只读保护</span>
+            <span class="mod">搜索（FTS5 + 向量）</span>
+          </div>
+          <div class="budget"><b>≤20ms</b>纯前端状态，无模型调用</div>
+        </div>
+        <div class="archLink" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></div>
+        <div class="layer is-core">
+          <div class="layerTag"><b>L3</b><strong>Agent 运行时</strong><span>黑板 · 调度 · 校验</span></div>
+          <div class="mods">
+            <span class="mod is-key">黑板（单一写入者）</span>
+            <span class="mod is-key">触发器：事件 / 节拍 / 用户</span>
+            <span class="mod is-lilac">优先级队列 · 去抖 · 抢占取消</span>
+            <span class="mod is-mint">10 个处理单元 A0–A9</span>
+            <span class="mod">校验器：Schema / 出处 / 数字</span>
+            <span class="mod is-lilac">预算熔断与降级链</span>
+            <span class="mod">Trace 回放日志</span>
+          </div>
+          <div class="budget"><b>P95 1.5 / 3 / 8s</b>轻任务 / 中档 / 深档</div>
+        </div>
+        <div class="archLink" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></div>
+        <div class="layer">
+          <div class="layerTag"><b>L2</b><strong>信号层</strong><span>零模型，先算一遍</span></div>
+          <div class="mods">
+            <span class="mod is-mint">决策词 / 承诺词</span>
+            <span class="mod is-mint">数字 · 日期 · 金额</span>
+            <span class="mod is-mint">问句 / 分歧词 / 否定</span>
+            <span class="mod is-mint">热词与实体</span>
+            <span class="mod is-mint">发言量 · 打断统计</span>
+            <span class="mod">话题相似度（embedding）</span>
+          </div>
+          <div class="budget"><b>≤30ms</b>每条定稿即时计算；也是所有 Agent 的兜底</div>
+        </div>
+        <div class="archLink" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></div>
+        <div class="layer">
+          <div class="layerTag"><b>L1</b><strong>感知层</strong><span>现有能力，复用</span></div>
+          <div class="mods">
+            <span class="mod">流式 ASR：本地 / 腾讯云 / 云知声</span>
+            <span class="mod">三重定稿断句：VAD · 标点 · 换人</span>
+            <span class="mod">声纹绑定（CAM++ / WeSpeaker 192 维）</span>
+            <span class="mod">语义单元切分：Utterance + 话轮</span>
+          </div>
+          <div class="budget"><b>已有</b>输出统一 TranscriptEvent</div>
+        </div>
+        <div class="archLink" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></div>
+        <div class="layer">
+          <div class="layerTag"><b>L0</b><strong>采集层</strong><span>已完成</span></div>
+          <div class="mods">
+            <span class="mod">WASAPI 双轨内录（Loopback + Mic）</span>
+            <span class="mod">16 kHz / 16-bit / 单声道 PCM 帧</span>
+            <span class="mod">防录屏 WDA_EXCLUDEFROMCAPTURE</span>
+            <span class="mod">静音补帧 · 重锚 · 背压</span>
+          </div>
+          <div class="budget"><b>~175ns / 帧</b>meeting-audio-core · 52 项测试</div>
+        </div>
+      </div>
+      <div class="archNote">
+        <i><s style="background:var(--mint)"></s>规则 / 本地（零上传）</i>
+        <i><s style="background:var(--lilac)"></s>云端中档（主力抽取）</i>
+        <i><s style="background:var(--ink)"></s>核心运行时</i>
+        <i style="margin-left:auto">存储：SQLite + FTS5 + sqlite-vec（沿用现有建表脚本扩展）</i>
+      </div>
+    </section>
+
+    <!-- 03 -->
+    <section class="sec" id="s03">
+      <div class="secKicker"><b>03</b><i></i>REAL-TIME SCHEDULING</div>
+      <h2>一句定稿之后，12 秒内发生了什么</h2>
+      <p class="secLede">实时性的关键不是「模型更快」，而是<b>不重复算、不乱序算、不算没用的</b>：定稿先过 1.5 秒稳定窗，再按微批触发；未定稿只做轻量预览；同一议题的新结果直接替换旧结果。</p>
+      <div class="figure">
+        <div class="figureCap"><b>单条时间轴：从定稿字幕到界面增量（示例 12 秒）</b><span>同一时刻并发上限 3 路，深档任务不阻塞中档</span></div>
+        <div class="svgScroll">
+        <svg class="tlSvg" viewBox="0 0 680 272" role="img" aria-label="实时调度时间轴：字幕定稿、信号命中、1.5 秒稳定窗、Agent 调用与界面增量">
+          <g stroke="#eceff1" stroke-width="1">
+            <line x1="76" y1="14" x2="76" y2="246"/><line x1="224" y1="14" x2="224" y2="246"/><line x1="372" y1="14" x2="372" y2="246"/><line x1="520" y1="14" x2="520" y2="246"/><line x1="668" y1="14" x2="668" y2="246"/>
+          </g>
+          <g font-family="DM Sans, PingFang SC, sans-serif" font-size="10" fill="#7b838a">
+            <text x="0" y="34">字幕 final</text>
+            <text x="0" y="80">信号层</text>
+            <text x="0" y="124">稳定窗</text>
+            <text x="0" y="176">Agent 调用</text>
+            <text x="0" y="234">界面增量</text>
+          </g>
+          <!-- row1 utterances -->
+          <g font-family="DM Sans, PingFang SC, sans-serif" font-size="9.5" fill="#3a4046">
+            <rect x="86" y="19" width="108" height="22" rx="7" fill="#fff" stroke="#d9dde1"/><text x="92" y="34">「预算上限 180 万…」</text>
+            <rect x="214" y="19" width="89" height="22" rx="7" fill="#fff" stroke="#d9dde1"/><text x="220" y="34">「三期迁移并入…」</text>
+            <rect x="323" y="19" width="108" height="22" rx="7" fill="#fff" stroke="#d9dde1"/><text x="329" y="34">「但风险谁来兜底？」</text>
+            <rect x="500" y="19" width="89" height="22" rx="7" fill="#fff" stroke="#d9dde1"/><text x="506" y="34">「那就 9 月 30 日」</text>
+          </g>
+          <!-- row2 signals -->
+          <g font-family="DM Sans, PingFang SC, sans-serif" font-size="9" fill="#7b838a">
+            <circle cx="93" cy="76" r="3.5" fill="#8fc3b6"/><text x="100" y="79.5">数字</text>
+            <circle cx="221" cy="76" r="3.5" fill="#8fc3b6"/><text x="228" y="79.5">金额 · 底线</text>
+            <circle cx="340" cy="76" r="3.5" fill="#8fc3b6"/><text x="347" y="79.5">分歧词「但」</text>
+            <circle cx="508" cy="76" r="3.5" fill="#8fc3b6"/><text x="515" y="79.5">决策词「那就」</text>
+          </g>
+          <!-- row3 stable windows -->
+          <g>
+            <rect x="194" y="110" width="74" height="18" rx="6" fill="#eef6f3" stroke="#b3d9cf" stroke-dasharray="3 3"/>
+            <rect x="303" y="110" width="74" height="18" rx="6" fill="#eef6f3" stroke="#b3d9cf" stroke-dasharray="3 3"/>
+            <rect x="431" y="110" width="74" height="18" rx="6" fill="#eef6f3" stroke="#b3d9cf" stroke-dasharray="3 3"/>
+            <rect x="589" y="110" width="74" height="18" rx="6" fill="#eef6f3" stroke="#b3d9cf" stroke-dasharray="3 3"/>
+            <g font-family="DM Mono, DM Sans, monospace" font-size="9" fill="#27584e" text-anchor="middle">
+              <text x="231" y="122.5">1.5s</text><text x="340" y="122.5">1.5s</text><text x="468" y="122.5">1.5s</text><text x="626" y="122.5">1.5s</text>
+            </g>
+          </g>
+          <!-- row4 bars subrow A (y150-168) & B (y176-194) -->
+          <g font-family="DM Sans, PingFang SC, sans-serif" font-size="9" font-weight="600">
+            <!-- Topic A -->
+            <rect x="268" y="150" width="35" height="18" rx="6" fill="#e7def8" stroke="#c9b6ee"/><text x="273" y="162.5" fill="#5a3fa6">议题</text>
+            <!-- Claim B -->
+            <rect x="268" y="176" width="26" height="18" rx="6" fill="#e7def8" stroke="#c9b6ee"/><text x="271" y="188.5" fill="#5a3fa6">论点</text>
+            <!-- Stance B -->
+            <rect x="298" y="176" width="30" height="18" rx="6" fill="#e7def8" stroke="#c9b6ee"/><text x="302" y="188.5" fill="#5a3fa6">立场</text>
+            <!-- Insight A -->
+            <rect x="377" y="150" width="35" height="18" rx="6" fill="#e7def8" stroke="#c9b6ee"/><text x="382" y="162.5" fill="#5a3fa6">洞察</text>
+            <!-- Claim2 B -->
+            <rect x="377" y="176" width="26" height="18" rx="6" fill="#e7def8" stroke="#c9b6ee"/><text x="380" y="188.5" fill="#5a3fa6">论点</text>
+            <!-- Rebuttal A deep -->
+            <rect x="411" y="150" width="89" height="18" rx="6" fill="#111315"/><text x="418" y="162.5" fill="#ffffff">漏洞推演 · 追问</text>
+            <!-- Consensus A -->
+            <rect x="505" y="150" width="35" height="18" rx="6" fill="#e7def8" stroke="#c9b6ee"/><text x="510" y="162.5" fill="#5a3fa6">共识</text>
+            <!-- Action B -->
+            <rect x="505" y="176" width="26" height="18" rx="6" fill="#e7def8" stroke="#c9b6ee"/><text x="508" y="188.5" fill="#5a3fa6">待办</text>
+            <!-- Consolidate B local -->
+            <rect x="638" y="176" width="30" height="18" rx="6" fill="#d9ebe5" stroke="#b3d9cf"/><text x="642" y="188.5" fill="#27584e">对账</text>
+          </g>
+          <!-- row5 chips -->
+          <g font-family="DM Sans, PingFang SC, sans-serif" font-size="9" fill="#3a4046">
+            <rect x="300" y="221" width="52" height="20" rx="7" fill="#e9ecef"/><text x="309" y="234.5">议题 +1</text>
+            <rect x="358" y="221" width="56" height="20" rx="7" fill="#e9ecef"/><text x="367" y="234.5">立场更新</text>
+            <rect x="420" y="221" width="44" height="20" rx="7" fill="#e9ecef"/><text x="430" y="234.5">洞察</text>
+            <rect x="476" y="221" width="62" height="20" rx="7" fill="#111315"/><text x="486" y="234.5" fill="#ffffff">立论策略</text>
+            <rect x="544" y="221" width="64" height="20" rx="7" fill="#e9ecef"/><text x="553" y="234.5">共识 · 待办</text>
+            <rect x="612" y="221" width="52" height="20" rx="7" fill="#e9ecef"/><text x="622" y="234.5">对账</text>
+          </g>
+          <!-- axis -->
+          <g font-family="DM Mono, monospace" font-size="9" fill="#a9b0b7" text-anchor="middle">
+            <text x="76" y="262">0s</text><text x="224" y="262">3s</text><text x="372" y="262">6s</text><text x="520" y="262">9s</text><text x="664" y="262">12s</text>
+          </g>
+        </svg>
+        </div>
+        <div class="legend">
+          <i><s style="background:var(--mint)"></s>规则 / 本地</i>
+          <i><s style="background:var(--lilac)"></s>云中档（并行，P95 ≤ 3s）</i>
+          <i><s style="background:var(--ink)"></s>云深档（后台，不挡中档）</i>
+          <i><s style="background:#fff;border:1px dashed var(--mint-3)"></s>1.5s 稳定窗：等 ASR 定稿不再翻烧饼</i>
+        </div>
+      </div>
+      <div class="trig">
+        <div class="trigCard"><b><em>事件</em>最准的触发</b><p>新 <code>final</code> 字幕、决策词「就按这个」「定了」、承诺词「我来跟」、新金额/日期、问句、分歧词「但是」「不行」、说话人切换。</p></div>
+        <div class="trigCard"><b><em>节拍</em>防漏的兜底</b><p>去抖微批 1s；议题 15s；立场 20s；待办与洞察 30s；共识 45s；对账 60s——信号没命中时也保证状态在收敛。</p></div>
+        <div class="trigCard"><b><em>用户</em>最高优先级</b><p>切页签、点问题讨论点、点矩阵格子、锁定共识、手动「立即分析」。立刻插队，并取消同一实体上过期的排队任务。</p></div>
+      </div>
+      <div class="rules">
+        <div class="rule"><i>01</i><div><b>去抖与微批</b><p>定稿过 1.5s 稳定窗再入队，同一 Agent 在 1s 内的多条输入合并成一次调用；<code>interim</code> 只驱动字幕预览，不触发抽取。</p></div></div>
+        <div class="rule"><i>02</i><div><b>优先级与抢占</b><p>P0 用户显式 &gt; P1 字幕规整 / 待办 &gt; P2 议题 / 论点 / 立场 / 共识 &gt; P3 洞察 / 风险 &gt; P4 推演 / 复盘。新议题出现或用户切换议题时，取消旧任务并释放配额。</p></div></div>
+        <div class="rule"><i>03</i><div><b>并发与预算</b><p>单会议最多 3 路并发；单次输入 ≤ 8k tokens；单会议输入预算 300k tokens，到 80% 降档、100% 熔断只走本地与规则——宁可少更新，不可账单失控。</p></div></div>
+        <div class="rule"><i>04</i><div><b>降级链</b><p>云调用 2.5s 未返回 → 取消并转本地 8B → 仍失败走规则模板 → 保留上一版并标「待更新」。任何一层失败，页面都不应出现空白或“没有数据”。</p></div></div>
+        <div class="rule"><i>05</i><div><b>最终一致的对账</b><p>每 60s 一次 Consolidate：用最新原文与已确认的论点，修正早期抽取的漂移（错挂议题、过期立场、重复待办）。人工锁定的共识与已勾选待办永不被覆盖。</p></div></div>
+        <div class="rule"><i>06</i><div><b>三层上下文压缩</b><p>工作记忆：近 3 分钟 / ≤ 30 句原文；议题记忆：每个议题 ≤ 400 tokens 状态卡（标题、争议、各方立场、未决点）；长期记忆：600 tokens 滚动摘要 + sqlite-vec top-4 召回。</p></div></div>
+      </div>
+    </section>
+
+    <!-- 04 -->
+    <section class="sec" id="s04">
+      <div class="secKicker"><b>04</b><i></i>ROSTER</div>
+      <h2>10 个处理单元：1 个规则层 + 9 个专职 Agent</h2>
+      <p class="secLede">每个 Agent 是一份<b>声明式配置</b>：触发条件、输入选择器、输出 Schema、模型档位、延迟与 token 预算、Prompt 版本。改 Prompt 或换模型是改配置，不是改代码路径。</p>
+      <div class="roster">
+        <article class="ag">
+          <header class="agHead"><span class="agNo">A0</span><h3>信号抽取</h3><span class="tier t0">规则 · 无模型</span></header>
+          <p class="agWhat">对每条定稿做正则与词表扫描：决策词、承诺词、数字/日期/金额、问句、分歧与否定、热词实体、发言量与打断。</p>
+          <dl class="agMeta">
+            <div><dt>触发</dt><dd>每条 final 即时</dd></div>
+            <div><dt>预算</dt><dd>≤ 30ms</dd></div>
+            <div><dt>写入</dt><dd><code>signals</code></dd></div>
+            <div><dt>兼职</dt><dd>触发器 + 全链路兜底</dd></div>
+          </dl>
+          <p class="agGuard"><b>防错：</b>只打标签不改文本；所有命中带字符偏移，供后续引用校验。</p>
+        </article>
+        <article class="ag">
+          <header class="agHead"><span class="agNo">A1</span><h3>字幕规整 Scribe</h3><span class="tier t1">Tier 1 · 本地</span></header>
+          <p class="agWhat">修 ASR 错字、人名、产品词与标点，把口语顺成可读文本；只改表达，不改观点。</p>
+          <dl class="agMeta">
+            <div><dt>触发</dt><dd>final 后 1.5s</dd></div>
+            <div><dt>预算</dt><dd>≤ 400ms</dd></div>
+            <div><dt>写入</dt><dd><code>utterance.textClean</code></dd></div>
+            <div><dt>档位</dt><dd>本地 4B / 8B，回退词表</dd></div>
+          </dl>
+          <p class="agGuard"><b>防错：</b>数字、否定词、专名禁止改写；编辑距离超阈值整句放弃；原文永久保留可切换对照。</p>
+        </article>
+        <article class="ag">
+          <header class="agHead"><span class="agNo">A2</span><h3>议题追踪 Topic</h3><span class="tier t2">Tier 2 · 云中档</span></header>
+          <p class="agWhat">识别新议题、切换与合并，产出「一句话问题标题 + 争议说明 + 状态（讨论中 / 待决 / 已决）」。</p>
+          <dl class="agMeta">
+            <div><dt>触发</dt><dd>final + 15s + 决策词</dd></div>
+            <div><dt>预算</dt><dd>P95 ≤ 2.5s</dd></div>
+            <div><dt>写入</dt><dd><code>topics</code></dd></div>
+            <div><dt>输入</dt><dd>近 8 句 + 议题栈</dd></div>
+          </dl>
+          <p class="agGuard"><b>防错：</b>每轮最多合并 1 次；旧议题只标 <code>superseded</code> 不删除；新议题须引 ≥ 2 句原文。</p>
+        </article>
+        <article class="ag">
+          <header class="agHead"><span class="agNo">A3</span><h3>论点抽取 Claim</h3><span class="tier t2">Tier 2 · 云中档</span></header>
+          <p class="agWhat">把话轮转成结构化论点：谁、主张什么、前提与证据、诉求、态度（支持 / 反对 / 条件），并附出处。</p>
+          <dl class="agMeta">
+            <div><dt>触发</dt><dd>话轮结束 / 3 句一批</dd></div>
+            <div><dt>预算</dt><dd>P95 ≤ 3s</dd></div>
+            <div><dt>写入</dt><dd><code>claims</code></dd></div>
+            <div><dt>输入</dt><dd>该话轮 + 当前议题卡</dd></div>
+          </dl>
+          <p class="agGuard"><b>防错：</b>必须给出原文 <code>quote</code>，定位不到整条丢弃；不把「建议」抽成「承诺」。</p>
+        </article>
+        <article class="ag">
+          <header class="agHead"><span class="agNo">A4</span><h3>立场聚合 Stance</h3><span class="tier t2">Tier 2 · 云中档</span></header>
+          <p class="agWhat">按「议题 × 发言人」聚合成一格：立场分 −1…+1、方案主张、一句话立场；改口要标出来。</p>
+          <dl class="agMeta">
+            <div><dt>触发</dt><dd>论点变更 2–3 次 / 20s</dd></div>
+            <div><dt>预算</dt><dd>P95 ≤ 3s</dd></div>
+            <div><dt>写入</dt><dd><code>stances</code></dd></div>
+            <div><dt>输入</dt><dd>该议题全部 claims（压缩）</dd></div>
+          </dl>
+          <p class="agGuard"><b>防错：</b>最新发言权重更高并带时间衰减；置信度 &lt; 0.55 只写「倾向未明」，不写分值。</p>
+        </article>
+        <article class="ag">
+          <header class="agHead"><span class="agNo">A5</span><h3>共识判定 Consensus</h3><span class="tier t2">Tier 2 · 云中档</span></header>
+          <p class="agWhat">区分共识点、未决分歧与阻塞项，给共识脑图提「建议节点与边」，等人锁定。</p>
+          <dl class="agMeta">
+            <div><dt>触发</dt><dd>45s / 决策词信号</dd></div>
+            <div><dt>预算</dt><dd>P95 ≤ 3s</dd></div>
+            <div><dt>写入</dt><dd><code>consensus</code></dd></div>
+            <div><dt>输入</dt><dd>议题状态卡 + 立场摘要</dd></div>
+          </dl>
+          <p class="agGuard"><b>防错：</b>人工 <code>locked</code> 节点只读；自动结论永远是「建议」态，除非用户锁定。</p>
+        </article>
+        <article class="ag">
+          <header class="agHead"><span class="agNo">A6</span><h3>攻防推演 Rebuttal</h3><span class="tier t3">Tier 3 · 云深档</span></header>
+          <p class="agWhat">产出立论策略四象限：我方切入点（主推 + 备选）、其他切入点、对方逻辑链（前提→推论→结论）、对方漏洞与追问话术。</p>
+          <dl class="agMeta">
+            <div><dt>触发</dt><dd>点选议题 / 60s 刷新当前</dd></div>
+            <div><dt>预算</dt><dd>≤ 8s，流式上屏</dd></div>
+            <div><dt>写入</dt><dd><code>rebuttals</code></dd></div>
+            <div><dt>输入</dt><dd>议题全量论点 + 立场 + 原文摘录</dd></div>
+          </dl>
+          <p class="agGuard"><b>防错：</b>逻辑链每一步标出处；漏洞限定四类（事实冲突 / 前提不成立 / 以偏概全 / 回避问题），无证据不判漏洞。</p>
+        </article>
+        <article class="ag">
+          <header class="agHead"><span class="agNo">A7</span><h3>洞察与风险 Insight</h3><span class="tier t2">Tier 2 · 云中档</span></header>
+          <p class="agWhat">滚动扫描口径冲突、数字矛盾、时间节点风险、责任人缺失、承诺无期限，产出关键洞察卡片与严重度。</p>
+          <dl class="agMeta">
+            <div><dt>触发</dt><dd>30s 滚动 + 数字信号</dd></div>
+            <div><dt>预算</dt><dd>P95 ≤ 3s</dd></div>
+            <div><dt>写入</dt><dd><code>insights</code></dd></div>
+            <div><dt>输入</dt><dd>近 3 分钟 + 议题状态 + 待办</dd></div>
+          </dl>
+          <p class="agGuard"><b>防错：</b>同类洞察 90s 去重；「高」严重度须两条独立依据；被忽略的同类不再重复推送。</p>
+        </article>
+        <article class="ag">
+          <header class="agHead"><span class="agNo">A8</span><h3>待办抽取 Action</h3><span class="tier t2">Tier 2 · 云中档</span></header>
+          <p class="agWhat">识别谁、做什么、何时、依赖什么；合并近义待办，区分明确承诺与随口建议。</p>
+          <dl class="agMeta">
+            <div><dt>触发</dt><dd>30s / 承诺词信号</dd></div>
+            <div><dt>预算</dt><dd>P95 ≤ 2s</dd></div>
+            <div><dt>写入</dt><dd><code>todos</code></dd></div>
+            <div><dt>输入</dt><dd>近 60s 原文 + 已有待办</dd></div>
+          </dl>
+          <p class="agGuard"><b>防错：</b>无责任人标「待认领」不瞎填；用户手动勾选与新增优先，Agent 不覆盖人工项。</p>
+        </article>
+        <article class="ag">
+          <header class="agHead"><span class="agNo">A9</span><h3>纪要与复盘 Brief</h3><span class="tier t3">Tier 3 · 云深档</span></header>
+          <p class="agWhat">每 10 分钟快照与会议结束时，按议题生成结构化纪要、决议清单、遗留问题与下次议程建议。</p>
+          <dl class="agMeta">
+            <div><dt>触发</dt><dd>10min 快照 / 会议结束</dd></div>
+            <div><dt>预算</dt><dd>≤ 20s，纯后台</dd></div>
+            <div><dt>写入</dt><dd><code>summary</code></dd></div>
+            <div><dt>输入</dt><dd>已入库 claims / consensus / todos</dd></div>
+          </dl>
+          <p class="agGuard"><b>防错：</b>只归纳已入库结构，不直接读原始字幕自由发挥；每条结论可跳回出处。</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- 05 -->
+    <section class="sec" id="s05">
+      <div class="secKicker"><b>05</b><i></i>BLACKBOARD &amp; CONTRACT</div>
+      <h2>黑板与数据契约：每个域只有一个写入者</h2>
+      <p class="secLede">黑板是整条管线的唯一事实来源。Agent 只读自己需要的域、只写自己拥有的域，输出统一为带版本号、置信度与出处的<b>增量 Patch</b>；同域冲突直接拒收并记日志，而不是互相覆盖。</p>
+      <div class="tblWrap">
+        <table class="tbl">
+          <thead><tr><th>状态域</th><th>唯一写入者</th><th>主要读方</th><th>合并策略</th></tr></thead>
+          <tbody>
+            <tr><td><code>utterance.textClean</code></td><td>A1 Scribe</td><td>全部 Agent、首页字幕</td><td>原文不动，规整稿带版本递增；可一键切回原文</td></tr>
+            <tr><td><code>signals</code></td><td>A0 信号层</td><td>调度器、各 Agent</td><td>只追加；带字符偏移</td></tr>
+            <tr class="is-hi"><td><code>topics</code></td><td>A2 Topic</td><td>A3–A6、立论策略、矩阵</td><td>合并 + <code>superseded</code>；人工锁定只读</td></tr>
+            <tr><td><code>claims</code></td><td>A3 Claim</td><td>A4 / A5 / A6 / A7</td><td>按话轮追加；同 quote 去重</td></tr>
+            <tr class="is-hi"><td><code>stances</code></td><td>A4 Stance</td><td>观点立场矩阵、评分</td><td>每 (topic, speaker) 一格，覆盖写 + 历史留痕</td></tr>
+            <tr><td><code>consensus</code></td><td>A5 Consensus</td><td>共识脑图</td><td>仅「建议」态；用户锁定后才视为事实</td></tr>
+            <tr><td><code>rebuttals</code></td><td>A6 Rebuttal</td><td>立论策略</td><td>按议题整体替换；保留上一版可回看</td></tr>
+            <tr><td><code>insights</code></td><td>A7 Insight</td><td>关键洞察</td><td>90s 同类去重；可忽略、可采纳</td></tr>
+            <tr class="is-hi"><td><code>todos</code></td><td>A8 Action</td><td>首页待办卡片</td><td>按 (负责人, 动作) 合并；人工项优先</td></tr>
+            <tr><td><code>summary</code> / <code>score</code></td><td>A9 Brief / 规则</td><td>纪要页、顶栏准备度</td><td>只读快照，按版本替换</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="jsonGrid">
+        <div class="jsonCard">
+          <header><b>任务 Task</b><span>调度器 → Agent</span></header>
+<pre>{
+  <span class="k">"taskId"</span>: <span class="s">"t_8f21"</span>,
+  <span class="k">"agent"</span>: <span class="s">"stance"</span>,
+  <span class="k">"promptVersion"</span>: <span class="s">"stance@3"</span>,
+  <span class="k">"tier"</span>: <span class="n">2</span>, <span class="k">"deadlineMs"</span>: <span class="n">3000</span>,
+  <span class="k">"input"</span>: {
+    <span class="k">"topicId"</span>: <span class="s">"tp_02"</span>,
+    <span class="k">"utteranceIds"</span>: [<span class="s">"u_118"</span>, <span class="s">"u_121"</span>],
+    <span class="k">"stateVersion"</span>: <span class="n">41</span>
+  }
+}</pre>
+        </div>
+        <div class="jsonCard">
+          <header><b>增量 Patch</b><span>Agent → 黑板</span></header>
+<pre>{
+  <span class="k">"op"</span>: <span class="s">"upsert"</span>, <span class="k">"domain"</span>: <span class="s">"stances"</span>,
+  <span class="k">"entityId"</span>: <span class="s">"tp_02:zhang"</span>, <span class="k">"version"</span>: <span class="n">42</span>,
+  <span class="k">"confidence"</span>: <span class="n">0.82</span>,
+  <span class="k">"value"</span>: {
+    <span class="k">"score"</span>: <span class="n">-0.6</span>,
+    <span class="k">"proposal"</span>: <span class="s">"三期迁移单独立项"</span>,
+    <span class="k">"changed"</span>: <span class="n">true</span>
+  },
+  <span class="k">"citations"</span>: [<span class="s">"u_118"</span>, <span class="s">"u_121"</span>],
+  <span class="k">"agentRunId"</span>: <span class="s">"r_8f21"</span>
+}</pre>
+        </div>
+      </div>
+      <div class="checks">
+        <div class="check"><i><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></i><div><b>Schema 校验</b>：不合法直接拒收，最多带错误信息重试 2 次，仍失败则走降级链。</div></div>
+        <div class="check"><i><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></i><div><b>出处校验</b>：每个 citation 必须能在原文命中，quote 为原文子串；命中率要求 100%。</div></div>
+        <div class="check"><i><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></i><div><b>数字校验</b>：金额、日期、比例与原文逐字比对；不一致以原文为准并降置信度。</div></div>
+        <div class="check"><i><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></i><div><b>版本校验</b>：<code>stateVersion</code> 过期则重算输入，不允许基于旧状态覆盖新结论。</div></div>
+      </div>
+      <h3 class="blk">在现有 6 张表之上新增<small>docs/DATABASE_SCHEMA.sql 扩展</small></h3>
+      <div class="tblWrap">
+        <table class="tbl">
+          <thead><tr><th>表</th><th>内容</th><th>关键字段</th></tr></thead>
+          <tbody>
+            <tr><td><code>agent_runs</code></td><td>每次 Agent 调用：用了哪档模型、prompt 版本、耗时、token、是否降级</td><td>run_id · agent · tier · model · prompt_version · latency_ms · tokens_in/out · status</td></tr>
+            <tr><td><code>agent_patches</code></td><td>所有被接受的增量 Patch，支撑回放与审计</td><td>patch_id · run_id · domain · entity_id · version · confidence · citations_json</td></tr>
+            <tr><td><code>agent_topics</code> / <code>agent_claims</code> / <code>agent_stances</code></td><td>议题、论点、立场矩阵的结构化实体（当前态 + 历史）</td><td>id · meeting_id · topic_id · speaker_id · payload_json · updated_at</td></tr>
+            <tr><td><code>agent_insights</code> / <code>agent_todos</code></td><td>洞察卡与待办（含人工采纳/忽略/完成状态）</td><td>id · severity · status · owner · due · source_utterance_ids</td></tr>
+            <tr><td><code>memory_summaries</code> / <code>vec_memory</code> / <code>prompt_versions</code></td><td>滚动摘要、sqlite-vec 语义索引、Prompt/Schema 版本</td><td>meeting_id · scope · text · embedding · version · hash</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 06 -->
+    <section class="sec" id="s06">
+      <div class="secKicker"><b>06</b><i></i>UI MAPPING</div>
+      <h2>界面上的每张卡片，都由一个确定的域供给</h2>
+      <p class="secLede">把框架映射回现有原型：首页双栏、立论策略、观点立场矩阵、共识脑图、关键洞察与顶栏准备度——每一处都写明数据域、产出者、刷新节奏，以及<b>模型不可用时它退化成什么样子</b>。</p>
+      <div class="tblWrap">
+        <table class="tbl">
+          <thead><tr><th>界面位置</th><th>数据域</th><th>处理单元</th><th>刷新节奏</th><th>降级表现</th></tr></thead>
+          <tbody>
+            <tr><td>首页 · 实时字幕</td><td><code>utterance.textClean</code></td><td>A1 Scribe</td><td>句级，定稿后 1.5s</td><td>显示 ASR 原文，不阻断</td></tr>
+            <tr><td>首页 · 发言分布</td><td><code>signals</code> 统计</td><td>A0 规则</td><td>每条 final 即时</td><td>纯本地实时统计，永远可用</td></tr>
+            <tr class="is-hi"><td>首页 · 待办事项</td><td><code>todos</code></td><td>A8 Action</td><td>30s / 承诺词</td><td>规则模板：承诺词 + 人称 → 待认领待办</td></tr>
+            <tr class="is-hi"><td>立论策略</td><td><code>rebuttals</code> + <code>topics</code></td><td>A6 Rebuttal + A2</td><td>点选议题 / 60s 后台</td><td>只展示该议题的原文摘录与已有论点</td></tr>
+            <tr><td>观点立场矩阵</td><td><code>stances</code> + <code>claims</code></td><td>A4 Stance + A3</td><td>20s / 论点变更后</td><td>退化为「已发言 / 未发言」与原文引用</td></tr>
+            <tr><td>共识脑图</td><td><code>consensus</code></td><td>A5 Consensus</td><td>45s / 决策词</td><td>人工锁定节点照常显示，不再新增建议</td></tr>
+            <tr><td>关键洞察</td><td><code>insights</code></td><td>A7 Insight</td><td>30s 滚动</td><td>仅保留规则型风险：数字/日期前后矛盾</td></tr>
+            <tr><td>顶栏 · 决策准备度</td><td><code>score</code></td><td>规则 + A5</td><td>60s</td><td>四维规则分照常计算，不依赖模型</td></tr>
+            <tr><td>设置 · 模型与 Agent</td><td><code>prompt_versions</code> + 路由配置</td><td>—</td><td>保存即生效</td><td>与现有「三引擎 ASR」同一套心智：本地 / 混合 / 云端</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 07 -->
+    <section class="sec" id="s07">
+      <div class="secKicker"><b>07</b><i></i>SELECTION MATRIX</div>
+      <h2>选型矩阵：先调权重，再看排序</h2>
+      <p class="secLede">六个维度按 1–5 打分，权重归一化后加权求和。没有放之四海皆准的「最优框架」，只有<b>给定偏好下的最优解</b>：拖动下面的权重（或切换预设），每组最高分会自动标出；点击任意一行看取舍理由。</p>
+      <div class="weights">
+        <div class="wTop">
+          <b>你的偏好权重</b>
+          <div class="presets" id="presets" role="group" aria-label="权重预设">
+            <button class="preset is-on" type="button" data-preset="balance">均衡推荐</button>
+            <button class="preset" type="button" data-preset="solo">单机个人</button>
+            <button class="preset" type="button" data-preset="compliance">企业合规</button>
+            <button class="preset" type="button" data-preset="quality">效果优先</button>
+          </div>
+        </div>
+        <div class="wGrid" id="wGrid">
+          <div class="wItem"><label for="w0">实时延迟 <output id="wo0"></output></label><input id="w0" type="range" min="0" max="40" step="1" value="25"></div>
+          <div class="wItem"><label for="w1">语义质量 <output id="wo1"></output></label><input id="w1" type="range" min="0" max="40" step="1" value="22"></div>
+          <div class="wItem"><label for="w2">成本 <output id="wo2"></output></label><input id="w2" type="range" min="0" max="40" step="1" value="20"></div>
+          <div class="wItem"><label for="w3">隐私合规 <output id="wo3"></output></label><input id="w3" type="range" min="0" max="40" step="1" value="15"></div>
+          <div class="wItem"><label for="w4">工程简约 <output id="wo4"></output></label><input id="w4" type="range" min="0" max="40" step="1" value="10"></div>
+          <div class="wItem"><label for="w5">可控性 <output id="wo5"></output></label><input id="w5" type="range" min="0" max="40" step="1" value="8"></div>
+        </div>
+      </div>
+      <div class="mx">
+        <div class="mxHead">
+          <div>候选方案</div>
+          <div class="mxDims"><span>实时延迟</span><span>语义质量</span><span>成本</span><span>隐私合规</span><span>工程简约</span><span>可控性</span></div>
+          <div class="mxSum">加权分</div>
+        </div>
+        <div id="mxBody"></div>
+      </div>
+      <div class="mxFoot">
+        <i><s style="background:var(--mint-3)"></s>该维度 ≥ 4 分</i>
+        <i><s style="background:var(--ink)"></s>加权分满分 5.00</i>
+        <span>评分是架构组基于约束的初评，进入 M1 后以 20 场回放集的实测结果替换；中档与深档模型同价带并列时，由实测择一或按设置热切换。</span>
+      </div>
+    </section>
+
+    <!-- 08 -->
+    <section class="sec" id="s08">
+      <div class="secKicker"><b>08</b><i></i>COST MODEL</div>
+      <h2>成本试算：把会议时长拖到你的真实节奏</h2>
+      <p class="secLede">按下面的调用量假设，<b>默认组合约 ¥1.6 / 会议小时</b>；全本地为 ¥0 API 成本，代价是硬件与准确率。拖三个滑块，看四套组合的每小时与每月账单怎么变。</p>
+      <div class="costBox">
+        <div class="costInputs">
+          <div class="wItem"><label for="cHours">每月会议时长 <output id="coHours"></output></label><input id="cHours" type="range" min="4" max="160" step="4" value="40"></div>
+          <div class="wItem"><label for="cMid">中档调用次数 / 小时 <output id="coMid"></output></label><input id="cMid" type="range" min="20" max="160" step="10" value="80"></div>
+          <div class="wItem"><label for="cDeep">深档调用次数 / 小时 <output id="coDeep"></output></label><input id="cDeep" type="range" min="0" max="30" step="2" value="12"></div>
+        </div>
+        <p class="costAssump">假设：中档每次约 3,000 输入 + 500 输出 tokens；深档每次约 8,000 输入 + 1,500 输出 tokens；规则层、本地轻任务不产生 API 费用；不含 ASR；价格取 2026-12 公开价目区间中位，命中提示缓存可再降 20–50%，实际以官网为准。</p>
+        <div class="combos" id="combos"></div>
+      </div>
+    </section>
+
+    <!-- 09 -->
+    <section class="sec" id="s09">
+      <div class="secKicker"><b>09</b><i></i>RECOMMENDATION &amp; ROADMAP</div>
+      <h2>推荐组合：默认混合，一键切换</h2>
+      <p class="secLede">沿用 ASR 三引擎的心智：<b>默认「混合」</b>（本地负责轻任务与兜底，云端负责主力抽取），设置里可切「全本地」与「全云端」。三者共用同一套黑板、Prompt 版本与回放集。</p>
+      <div class="recs">
+        <div class="rec is-primary">
+          <div class="recTag">方案 A · 默认</div>
+          <h3>单机混合</h3>
+          <ul>
+            <li>本地 ASR（可切腾讯云 / 云知声）+ 规则信号层</li>
+            <li>本地 Qwen3-4B / 8B 做字幕规整与断网降级</li>
+            <li>云中档：GLM-5.3-Flash 或 DeepSeek V4 Flash，承担 6 个抽取 Agent</li>
+            <li>云深档：DeepSeek V4 或 GLM-5，只在推演与复盘时调用</li>
+          </ul>
+          <p class="when">适合：日常周会、评审会、客户沟通；约 ¥1.0–1.6 / 小时</p>
+        </div>
+        <div class="rec">
+          <div class="recTag">方案 B · 涉密</div>
+          <h3>全本地离线</h3>
+          <ul>
+            <li>本地 ASR + 全本地模型，零数据出机</li>
+            <li>Qwen3-8B 承担实时抽取，Qwen3-32B 承担推演与纪要（24GB 显存）</li>
+            <li>JSON 用 GBNF 约束解码，Schema 合法率 100%</li>
+            <li>功能完整，质量约降一档、深档更慢</li>
+          </ul>
+          <p class="when">适合：涉密会议、无稳定网络、合规要求零上传；API 成本 ¥0</p>
+        </div>
+        <div class="rec">
+          <div class="recTag">方案 C · 高质</div>
+          <h3>全云高配</h3>
+          <ul>
+            <li>云端 ASR + 中档 DeepSeek V4 + 深档 Qwen4-Max / GLM-5</li>
+            <li>全部 9 个 Agent 开启，推演 60s 自动刷新</li>
+            <li>无需独显，低配轻薄本可用</li>
+            <li>约 ¥3–4 / 小时，适合高价值谈判与投决会</li>
+          </ul>
+          <p class="when">适合：投决会、关键客户谈判、无独显设备；成本最高</p>
+        </div>
+      </div>
+      <h3 class="blk">四档模型路由：不是所有事都值得叫一次大模型<small>目标：65% 事件零模型，云调用只花在语义判断上</small></h3>
+      <div class="tblWrap">
+        <table class="tbl">
+          <thead><tr><th>档位</th><th>承担单元</th><th>默认模型</th><th>回退</th><th>token 占比</th></tr></thead>
+          <tbody>
+            <tr><td>Tier 0 · 规则</td><td>A0 信号层、发言统计、校验器、准备度评分</td><td>无模型（正则 / 词表 / 统计）</td><td>常驻，不依赖外部</td><td>0%</td></tr>
+            <tr><td>Tier 1 · 本地</td><td>A1 字幕规整；云端不可用时的全套降级</td><td>Qwen3-4B / 8B（GGUF Q4，llama.cpp）</td><td>规则词表纠错</td><td>约 10%</td></tr>
+            <tr class="is-hi"><td>Tier 2 · 云中档</td><td>A2 议题、A3 论点、A4 立场、A5 共识、A7 洞察、A8 待办</td><td>GLM-5.3-Flash 或 DeepSeek V4 Flash（实测择一，可热切换）</td><td>本地 8B → 规则模板</td><td>约 65%</td></tr>
+            <tr><td>Tier 3 · 云深档</td><td>A6 攻防推演、A9 纪要复盘</td><td>DeepSeek V4 或 GLM-5</td><td>降级到中档模型</td><td>约 25%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3 class="blk">落地路线：先协议与回放集，再逐个 Agent 上线<small>以「可回放、可回归」为节奏，而不是一次铺满 9 个</small></h3>
+      <div class="road">
+        <div class="step is-now">
+          <div class="stepTop"><b>M0</b><span>第 1–2 周</span></div>
+          <h4>协议冻结与回放集</h4>
+          <p>冻结 Task / Patch / 黑板 Schema 与 10 个 Agent 的输入输出；整理 20 场脱敏会议回放集与评测脚本；先上 A0 规则信号层。</p>
+          <p class="gate">出口：回放集可一键重放，A0 基线与延迟基线出炉</p>
+        </div>
+        <div class="step">
+          <div class="stepTop"><b>M1</b><span>第 3–5 周</span></div>
+          <h4>首批 Agent 与校验闭环</h4>
+          <p>A1 字幕规整、A2 议题追踪、A8 待办 + 统一校验器 + 降级链；前端接增量 Patch，首页双栏先跑起来。</p>
+          <p class="gate">出口：端到端 P95 ≤ 3s，待办召回 ≥ 85%</p>
+        </div>
+        <div class="step">
+          <div class="stepTop"><b>M2</b><span>第 6–8 周</span></div>
+          <h4>主力抽取与立场矩阵</h4>
+          <p>A3 论点、A4 立场、A5 共识、A7 洞察接入云中档；单一写入者 + 版本校验 + 预算熔断；准备度评分接入顶栏。</p>
+          <p class="gate">出口：立场一致率 ≥ 80%，幻觉率 ≤ 2%，成本 ≤ ¥2 / 小时</p>
+        </div>
+        <div class="step">
+          <div class="stepTop"><b>M3</b><span>第 9–12 周</span></div>
+          <h4>强推演、记忆与本地降级</h4>
+          <p>A6 攻防推演、A9 纪要复盘；三层记忆 + sqlite-vec；本地 8B 断网降级实测；Trace 回放面板与 Prompt 版本对比。</p>
+          <p class="gate">出口：断网可完整降级运行，回放集全量回归通过</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10 -->
+    <section class="sec" id="s10">
+      <div class="secKicker"><b>10</b><i></i>RISKS &amp; ACCEPTANCE</div>
+      <h2>风险与验收：上线前先想好它怎么错</h2>
+      <p class="secLede">实时会议场景里，错误会被放大：一句听错会污染一张卡片，一次幻觉会让用户不再信任所有卡片。下面每一条风险都对应一个<b>框架内建的防线</b>，每一个指标都对应回放集里可量化的门槛。</p>
+      <div class="tblWrap">
+        <table class="tbl">
+          <thead><tr><th>风险</th><th>典型表现</th><th>框架内建防线</th></tr></thead>
+          <tbody>
+            <tr><td>ASR 错词传导</td><td>同音专名被抽错，立场与论点跟着错</td><td>1.5s 稳定窗只认 final；A1 词表纠错；引用校验以原文为准；专名进热词表</td></tr>
+            <tr><td>议题碎片化 / 错并</td><td>同一件事被拆成 3 个议题，或两个议题被合并</td><td>新议题须 ≥ 2 句支撑；每轮最多合并 1 次；60s 对账重挂；只标 <code>superseded</code> 可回溯</td></tr>
+            <tr><td>改口与反悔</td><td>矩阵里仍显示旧的反对立场</td><td>最新发言优先 + 时间衰减；改口显式标注「由…改口」；自动结论可被新证据覆盖（人工锁定除外）</td></tr>
+            <tr><td>模型幻觉</td><td>编造对方没说过的观点或漏洞</td><td>无出处丢弃；漏洞限定四类；高严重度洞察须两条依据；置信度阈值以下不写分</td></tr>
+            <tr><td>成本 / 延迟失控</td><td>长会越到后面越卡，账单超预期</td><td>四档路由 + 单次输入上限 + 单会预算熔断 + 并发 3 路 + 抢占取消过期任务</td></tr>
+            <tr><td>供应商限流 / 断网 / 涨价</td><td>单一模型服务不可用，整页停摆</td><td>OpenAI 兼容适配层 + 同档多模型热切换 + 本地 8B 兜底 + 规则模板最终兜底</td></tr>
+            <tr><td>Prompt 漂移</td><td>改了提示词，另一类议题效果变差</td><td><code>prompt_versions</code> 版本化；回放集回归测试作为发布门禁；新旧版本可并跑对比</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3 class="blk">验收指标<small>以 20 场脱敏回放集 + 人工标注为准</small></h3>
+      <div class="kpis">
+        <div class="kpi"><b>≤ 3s</b><span>端到端 P95：定稿 → 卡片增量出现（用户可感知的实时）</span></div>
+        <div class="kpi"><b>100%</b><span>出处可定位：每条抽取结果的 citation 能在原文命中</span></div>
+        <div class="kpi"><b>≤ 2%</b><span>幻觉率：回放集中被人工判定为无依据的结论占比</span></div>
+        <div class="kpi"><b>≥ 80%</b><span>立场矩阵一致率：与人工标注的「立场方向 + 方案」一致</span></div>
+        <div class="kpi"><b>≥ 0.85</b><span>议题识别 F1：问题讨论点的切分与合并质量</span></div>
+        <div class="kpi"><b>≤ ¥2</b><span>单会议小时成本（默认混合组合，40h/月约 ¥63）</span></div>
+      </div>
+      <div class="src">
+        <b>价格与方法来源（2026-12 检索快照，试算取区间中位，实际以官网为准）</b>
+        <ol>
+          <li>Qwen3 官方博客：开源 0.6B–235B（Apache 2.0），本地部署推荐 llama.cpp / Ollama 等 —— <a href="https://qwenlm.github.io/zh/blog/qwen3/">qwenlm.github.io/zh/blog/qwen3</a></li>
+          <li>腾讯云 DeepSeek API 计费说明：V3 输入 ¥2 / 输出 ¥8、R1 输入 ¥4 / 输出 ¥16（每百万 tokens）—— <a href="https://cloud.tencent.com.cn/document/api/862/116385">cloud.tencent.com.cn/document/api/862/116385</a></li>
+          <li>智谱 GLM-4.5 官方文档：输入 ¥0.8 / 输出 ¥2 每百万 tokens 起 —— <a href="https://docs.bigmodel.cn/cn/guide/models/text/glm-4.5">docs.bigmodel.cn</a></li>
+          <li>Kimi 开放平台模型定价：K3 系列输入 $2–4 / 输出 $10–20 每 MTok —— <a href="https://platform.kimi.ai/docs/pricing/chat">platform.kimi.ai/docs/pricing/chat</a></li>
+          <li>ModelSage 价格对比（2026-12 快照）：DeepSeek V4 Flash ¥1–2 / ¥4–8；DeepSeek V4 ¥4.5–9 / ¥13.5–27；Qwen4-Max ¥10 / ¥30；GLM-5.3-Flash ¥0.8 / ¥2.8；GLM-5 ¥4 / ¥18 —— <a href="https://modelsage.cn/prices">modelsage.cn/prices</a></li>
+          <li>阿里云百炼 qwen-plus 价目（2025-04-28 版）：输入 ¥0.8 / 输出 ¥2 每百万 tokens —— <a href="https://help.aliyun.com/zh/model-studio/models">help.aliyun.com/zh/model-studio/models</a></li>
+        </ol>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<footer class="foot">
+  <span><b>会议决策系统</b> · 会议 Agent 框架方案 v1.0 · 2026-12-20</span>
+  <span>配套文档 docs/AGENT_FRAMEWORK.md · 原型 xiaopengs.github.io/meeting-decision-cockpit</span>
+</footer>
+
+</article>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- 1. TOC scroll spy ---------- */
+  var links = Array.prototype.slice.call(document.querySelectorAll('#toc a, #tocMob a'));
+  function setActive(id) {
+    links.forEach(function (a) {
+      var on = a.getAttribute('href') === '#' + id;
+      a.classList.toggle('is-on', on);
+      if (on && a.parentNode && a.parentNode.classList.contains('tocMob')) {
+        var p = a.parentNode;
+        var left = a.offsetLeft - p.clientWidth / 2 + a.clientWidth / 2;
+        p.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+      }
+    });
+  }
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { if (e.isIntersecting) setActive(e.target.id); });
+    }, { rootMargin: '-12% 0px -72% 0px', threshold: 0 });
+    Array.prototype.slice.call(document.querySelectorAll('section.sec')).forEach(function (s) { io.observe(s); });
+  }
+
+  /* ---------- 2. range paint helper ---------- */
+  function paint(r) {
+    var min = +r.min, max = +r.max, v = +r.value;
+    r.style.setProperty('--fill', ((v - min) / (max - min) * 100) + '%');
+  }
+  Array.prototype.slice.call(document.querySelectorAll('input[type=range]')).forEach(paint);
+
+  /* ---------- 3. selection matrix ---------- */
+  var DIMS = ['实时延迟', '语义质量', '成本', '隐私合规', '工程简约', '可控性'];
+  var GROUPS = [
+    { id: 'orch', no: 'A', title: '编排范式', sub: '谁来决定下一步做什么' },
+    { id: 'runtime', no: 'B', title: '本地推理运行时', sub: 'Tier 1 与离线降级怎么跑' },
+    { id: 'mid', no: 'C', title: '实时中档模型 · Tier 2', sub: '主力抽取：议题 / 论点 / 立场 / 共识 / 洞察 / 待办' },
+    { id: 'deep', no: 'D', title: '深度模型 · Tier 3', sub: '低频重任务：攻防推演 / 纪要复盘' },
+    { id: 'mem', no: 'E', title: '记忆与检索', sub: '原文追溯 + 跨议题语义召回' },
+    { id: 'schema', no: 'F', title: '结构化输出与校验', sub: '让模型输出永远能被程序消费' }
+  ];
+  var CANDS = [
+    { g: 'orch', name: '自研黑板状态机', sub: '事件驱动 + 单一写入者 + 可回放', s: [5, 4, 5, 5, 3, 5],
+      note: '<b>结论：采用。</b>编排器本身不调用 LLM，所有触发、预算、取消都是显式代码，可单测、可回放。代价是要自己写约 1.5k 行调度与取消逻辑——这比引入一个通用 Agent 框架再和它的抽象搏斗更便宜。' },
+    { g: 'orch', name: 'LangGraph.js', sub: '有环图编排 + 检查点持久化', s: [3, 4, 3, 4, 2, 3],
+      note: '<b>不进入实时路径。</b>图与检查点适合长流程、可停顿的离线任务；嵌入桌面端实时管线会带来依赖体积、序列化开销与不可控的额外轮次。可在 M3 作为「离线深推演实验」插件评估。' },
+    { g: 'orch', name: 'AutoGen 式多智能体对话', sub: 'Agent 互相发消息、讨论、投票', s: [1, 3, 1, 3, 2, 1],
+      note: '<b>不采用。</b>轮次与 token 不可控，3 秒内无法保证出卡片；对话链无法稳定复现，排错只能看聊天记录。对「实时 + 可溯源」的会议场景是反向设计。' },
+    { g: 'orch', name: 'Dify 平台', sub: '可视化工作流平台', s: [2, 3, 2, 2, 3, 2],
+      note: '<b>不采用。</b>它是独立平台而非可嵌入库，桌面应用无法随安装包分发；数据要走平台侧，与本地优先冲突。' },
+
+    { g: 'runtime', name: 'llama.cpp', sub: 'GGUF 量化 + GBNF 约束解码', s: [5, 4, 5, 5, 4, 5],
+      note: '<b>结论：采用。</b>CPU 走 AVX2 / AVX-512，与现有 audio-core 的优化路线一致；Rust 有 llama-cpp-2 绑定，可随安装包分发；结构化输出用 GBNF 硬约束。模型文件独立下载，不占安装包体积。' },
+    { g: 'runtime', name: 'ONNX Runtime GenAI', sub: 'DirectML 覆盖核显', s: [4, 3, 4, 5, 3, 4],
+      note: '<b>备选。</b>Windows 核显机器（无独显）上比 llama.cpp 更稳，但量化工具链与语法约束生态弱一些。列为「无独显设备」的可选后端，接口与 llama.cpp 共用。' },
+    { g: 'runtime', name: 'Ollama', sub: '开发调试最省事', s: [4, 4, 4, 5, 5, 3],
+      note: '<b>仅开发期使用。</b>要求用户另装常驻服务并管理端口，不适合随安装包交付；团队本地调试可用来快速比对模型。' },
+    { g: 'runtime', name: 'vLLM', sub: 'GPU 服务端高吞吐', s: [3, 4, 2, 4, 1, 4],
+      note: '<b>不进桌面端。</b>企业私有化部署（多人共享推理服务）时可替换本地运行时，OpenAI 兼容接口不变，Adapters 层无需改动。' },
+
+    { g: 'mid', name: 'DeepSeek V4 Flash', sub: '¥1–2 / ¥4–8 每百万 tokens', s: [4, 4, 5, 3, 5, 3],
+      note: '<b>候选，与 GLM-5.3-Flash、Qwen-Plus 同价带。</b>OpenAI 兼容、结构化输出稳定；实测看议题切分与立场抽取的 F1，胜出者做默认，其余在设置里热切换。' },
+    { g: 'mid', name: 'Qwen-Plus', sub: '¥0.8 / ¥2 每百万 tokens', s: [4, 4, 5, 3, 5, 3],
+      note: '<b>候选。</b>中文与指令遵循成熟，与本地 Qwen3 同族，Prompt 与 few-shot 可直接复用；适合作为本地模型的「同族上云」路径。' },
+    { g: 'mid', name: 'GLM-5.3-Flash', sub: '¥0.8 / ¥2.8 每百万 tokens', s: [5, 4, 5, 3, 5, 3],
+      note: '<b>候选，默认倾向。</b>Flash 档延迟最低，适合 20–30s 一次的高频抽取；结构化输出与函数调用成熟。是否默认由回放集实测决定。' },
+    { g: 'mid', name: '本地 Qwen3-8B', sub: 'Q4 量化约 5–6 GB，8 GB 显存可跑', s: [4, 3, 4, 5, 4, 5],
+      note: '<b>作为 Tier 1 与降级档，不作主力。</b>零 API 成本、零上传；复杂抽取准确率比云中档低一截，但足以在断网或超预算时撑住页面不空白。' },
+
+    { g: 'deep', name: 'DeepSeek V4', sub: '¥4.5–9 / ¥13.5–27 每百万 tokens', s: [3, 5, 4, 3, 5, 3],
+      note: '<b>候选，默认倾向。</b>攻防推演与复盘质量高；只低频调用（约 12 次/小时），单价高但总价可控。' },
+    { g: 'deep', name: 'GLM-5', sub: '¥4 / ¥18 每百万 tokens', s: [3, 5, 4, 3, 5, 3],
+      note: '<b>候选。</b>长上下文稳定，成本略低于同级；与中档 GLM-5.3-Flash 同供应商，可共用一套调用与限流配额。' },
+    { g: 'deep', name: 'Qwen4-Max', sub: '¥10 / ¥30 每百万 tokens', s: [3, 5, 3, 3, 5, 3],
+      note: '<b>高端备选。</b>旗舰质量，成本最高；只在「全云高配」或用户指定时启用。' },
+    { g: 'deep', name: '本地 Qwen3-32B', sub: 'Q4 约 20 GB，24 GB 显存可跑', s: [2, 4, 3, 5, 2, 5],
+      note: '<b>涉密场景专用。</b>速度慢，适合会后纪要与离线推演；实时路径仍由 8B 承担。' },
+
+    { g: 'mem', name: 'SQLite FTS5 + sqlite-vec', sub: '单文件，随应用分发', s: [5, 4, 5, 5, 4, 5],
+      note: '<b>结论：采用。</b>已有建表脚本；原文关键词 + 语义双路召回，万级片段规模绰绰有余；备份与迁移就是一个文件。' },
+    { g: 'mem', name: 'LanceDB', sub: '列式向量库', s: [4, 5, 4, 5, 3, 4],
+      note: '<b>备选。</b>检索更快，但要引入额外原生依赖与独立数据目录；当前会议规模用不上，等到跨会议记忆超过十万片段再评估。' },
+    { g: 'mem', name: 'Chroma', sub: 'Python 生态向量库', s: [3, 4, 3, 4, 3, 3],
+      note: '<b>不采用。</b>面向 Python 服务端，桌面 Rust / TS 嵌入不顺手。' },
+    { g: 'mem', name: '纯内存字典', sub: '会话内热缓存', s: [5, 2, 5, 5, 5, 4],
+      note: '<b>仅作热缓存。</b>最快但没有跨会议记忆，重启即失；作为 sqlite-vec 前面的一层即可。' },
+
+    { g: 'schema', name: '双端约束 + 统一校验器', sub: '云 JSON Schema · 本地 GBNF · 落库前统一校验', s: [5, 5, 5, 4, 5, 5],
+      note: '<b>结论：采用。</b>云端用原生 json_schema，本地用 GBNF，二者产物都过同一个校验器（Schema + 出处 + 数字 + 版本），失败最多重试 2 次。两条路不是二选一，而是按档位并行。' },
+    { g: 'schema', name: '仅 Prompt + 重试', sub: '提示词要求输出 JSON', s: [4, 2, 3, 4, 5, 3],
+      note: '<b>只做兜底。</b>兼容性最好但最不稳定，字段缺失与多余解释都要靠解析器擦屁股。' },
+    { g: 'schema', name: '仅 Function Calling', sub: '工具调用承载结构化输出', s: [4, 3, 3, 3, 4, 3],
+      note: '<b>不用于批量抽取。</b>适合单次工具调用，schema 描述占 token，高频抽取不划算。' },
+    { g: 'schema', name: '仅云端 JSON Schema', sub: 'response_format=json_schema', s: [5, 4, 5, 3, 5, 4],
+      note: '<b>云端档做法。</b>字段缺失率低；但本地模型与降级路径用不了，需要 GBNF 补齐。' }
+  ];
+
+  var WEIGHTS = [25, 22, 20, 15, 10, 8];
+  var PRESETS = {
+    balance: [25, 22, 20, 15, 10, 8],
+    solo: [20, 15, 25, 15, 15, 10],
+    compliance: [15, 20, 10, 35, 10, 10],
+    quality: [15, 40, 15, 10, 8, 12]
+  };
+
+  var mxBody = document.getElementById('mxBody');
+  var wInputs = [0, 1, 2, 3, 4, 5].map(function (i) { return document.getElementById('w' + i); });
+  var wOuts = [0, 1, 2, 3, 4, 5].map(function (i) { return document.getElementById('wo' + i); });
+
+  function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+  function renderMatrix() {
+    var html = '';
+    GROUPS.forEach(function (g, gi) {
+      html += '<div class="mxGroup"><b>' + g.no + '</b><strong>' + g.title + '</strong><span>' + g.sub + '</span></div>';
+      CANDS.forEach(function (c, ci) {
+        if (c.g !== g.id) return;
+        html += '<div class="mxRow" data-g="' + g.id + '" data-i="' + ci + '" tabindex="0" role="button" aria-expanded="false">';
+        html += '<div class="mxWho"><b>' + esc(c.name) + ' <span class="mxBadge" hidden>首选</span></b><span>' + esc(c.sub) + '</span></div>';
+        html += '<div class="mxDims">';
+        c.s.forEach(function (v, di) {
+          html += '<span class="sc' + (v >= 4 ? '' : ' is-low') + '" data-l="' + DIMS[di] + '"><b>' + v + '</b><i style="--s:' + v + '"></i></span>';
+        });
+        html += '</div>';
+        html += '<div class="mxSum"><span>0.00</span><small>加权分 / 5</small></div>';
+        html += '<div class="mxNote">' + c.note + '</div>';
+        html += '</div>';
+      });
+    });
+    mxBody.innerHTML = html;
+  }
+
+  function recompute() {
+    var raw = wInputs.map(function (r) { return +r.value; });
+    var total = raw.reduce(function (a, b) { return a + b; }, 0) || 1;
+    wInputs.forEach(function (r, i) {
+      paint(r);
+      wOuts[i].innerHTML = raw[i] + '<small>' + Math.round(raw[i] / total * 100) + '%</small>';
+    });
+    var rows = Array.prototype.slice.call(mxBody.querySelectorAll('.mxRow'));
+    var best = {};
+    rows.forEach(function (row) {
+      var c = CANDS[+row.dataset.i];
+      var score = 0;
+      for (var i = 0; i < 6; i++) score += c.s[i] * raw[i] / total;
+      row.querySelector('.mxSum span').textContent = score.toFixed(2);
+      row.dataset.score = score.toFixed(4);
+      if (!best[c.g] || score > best[c.g] + 1e-9) best[c.g] = score;
+    });
+    rows.forEach(function (row) {
+      var c = CANDS[+row.dataset.i];
+      var score = +row.dataset.score;
+      var badge = row.querySelector('.mxBadge');
+      var top = Math.abs(score - best[c.g]) < 0.005;
+      var tied = rows.filter(function (r) { return r.dataset.g === c.g && Math.abs(+r.dataset.score - best[c.g]) < 0.005; }).length > 1;
+      badge.hidden = !top;
+      badge.textContent = tied ? '并列首选' : '本层首选';
+      row.querySelector('.mxWho b').style.fontWeight = top ? '700' : '';
+    });
+  }
+
+  function setPreset(key) {
+    var p = PRESETS[key];
+    wInputs.forEach(function (r, i) { r.value = p[i]; });
+    Array.prototype.slice.call(document.querySelectorAll('.preset')).forEach(function (b) {
+      b.classList.toggle('is-on', b.dataset.preset === key);
+    });
+    recompute();
+  }
+
+  renderMatrix();
+  recompute();
+
+  wInputs.forEach(function (r) {
+    r.addEventListener('input', function () {
+      Array.prototype.slice.call(document.querySelectorAll('.preset')).forEach(function (b) { b.classList.remove('is-on'); });
+      recompute();
+    });
+  });
+  Array.prototype.slice.call(document.querySelectorAll('.preset')).forEach(function (b) {
+    b.addEventListener('click', function () { setPreset(b.dataset.preset); });
+  });
+  mxBody.addEventListener('click', function (e) {
+    var row = e.target.closest ? e.target.closest('.mxRow') : null;
+    if (!row) return;
+    var open = row.classList.toggle('is-open');
+    row.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  mxBody.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var row = e.target.closest ? e.target.closest('.mxRow') : null;
+    if (!row) return;
+    e.preventDefault();
+    row.click();
+  });
+
+  /* ---------- 4. cost calculator ---------- */
+  var MID_IN = 3000, MID_OUT = 500, DEEP_IN = 8000, DEEP_OUT = 1500;
+  var COMBOS = [
+    { id: 'local', tag: '零 API 成本', name: '全本地 · 离线保密', mid: null, deep: null, rec: false,
+      mix: 'Qwen3-8B 承担实时抽取 · Qwen3-32B 承担推演与纪要',
+      note: '需 16–24 GB 显存；8 GB 机器降级到 8B，深档变慢。' },
+    { id: 'eco', tag: '经济', name: '经济云 · 轻量组合', mid: { n: 'GLM-5.3-Flash', i: 0.8, o: 2.8 }, deep: { n: 'GLM-5', i: 4, o: 18 }, rec: false,
+      mix: '中档 GLM-5.3-Flash · 深档 GLM-5',
+      note: '同一供应商共用配额；适合日常周会、评审会。' },
+    { id: 'bal', tag: '均衡', name: '均衡云 · 混合默认', mid: { n: 'DeepSeek V4 Flash', i: 1.5, o: 6 }, deep: { n: 'DeepSeek V4', i: 6.5, o: 20 }, rec: true,
+      mix: '中档 DeepSeek V4 Flash · 深档 DeepSeek V4',
+      note: '质量与成本平衡；命中提示缓存后再降 20–50%。' },
+    { id: 'pro', tag: '效果优先', name: '旗舰云 · 全高配', mid: { n: 'DeepSeek V4', i: 6.5, o: 20 }, deep: { n: 'Qwen4-Max', i: 10, o: 30 }, rec: false,
+      mix: '中档 DeepSeek V4 · 深档 Qwen4-Max',
+      note: '高价值谈判、投决会；无需本地显卡。' }
+  ];
+  var cHours = document.getElementById('cHours');
+  var cMid = document.getElementById('cMid');
+  var cDeep = document.getElementById('cDeep');
+  var coHours = document.getElementById('coHours');
+  var coMid = document.getElementById('coMid');
+  var coDeep = document.getElementById('coDeep');
+  var combosEl = document.getElementById('combos');
+
+  function money(n) {
+    if (n <= 0.0001) return '¥0';
+    return n >= 100 ? '¥' + Math.round(n).toLocaleString('en-US') : '¥' + n.toFixed(2);
+  }
+
+  function renderCosts() {
+    var h = +cHours.value, m = +cMid.value, d = +cDeep.value;
+    paint(cHours); paint(cMid); paint(cDeep);
+    coHours.innerHTML = h + '<small>小时 / 月</small>';
+    coMid.innerHTML = m + '<small>次 / 小时</small>';
+    coDeep.innerHTML = d + '<small>次 / 小时</small>';
+    var results = COMBOS.map(function (c) {
+      var perHour = 0;
+      if (c.mid) perHour += m * (MID_IN * c.mid.i + MID_OUT * c.mid.o) / 1e6;
+      if (c.deep) perHour += d * (DEEP_IN * c.deep.i + DEEP_OUT * c.deep.o) / 1e6;
+      return { c: c, perHour: perHour, perMonth: perHour * h };
+    });
+    var max = Math.max.apply(null, results.map(function (r) { return r.perMonth; })) || 1;
+    combosEl.innerHTML = results.map(function (r) {
+      var pct = Math.max(2, Math.round(r.perMonth / max * 100));
+      return '<div class="combo' + (r.c.rec ? ' is-rec' : '') + '">' +
+        '<div class="comboTag"><span>' + r.c.tag + '</span>' + (r.c.rec ? '<em>推荐</em>' : '') + '</div>' +
+        '<h4>' + r.c.name + '</h4>' +
+        '<div class="mix">' + r.c.mix + '</div>' +
+        '<div class="big">' + money(r.perHour) + '<small>/ 小时</small></div>' +
+        '<div class="mon">每月 ' + money(r.perMonth) + '（' + h + ' 小时）</div>' +
+        '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
+        '<p>' + r.c.note + '</p>' +
+        '</div>';
+    }).join('');
+  }
+
+  [cHours, cMid, cDeep].forEach(function (r) { r.addEventListener('input', renderCosts); });
+  renderCosts();
+})();
+</script>
+</body>
+</html>
