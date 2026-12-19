@@ -614,6 +614,8 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
 .engineCard .radio{position:absolute;top:11px;right:11px;width:16px;height:16px;border-radius:50%;border:1.5px solid #cdd3d8;background:#fff;transition:background .16s,border-color .16s}
 .engineCard.is-on .radio{border-color:var(--ink);background:var(--ink);box-shadow:inset 0 0 0 3px #fff}
 .cloudBody{display:flex;flex-direction:column;gap:10px;transition:opacity .18s}
+.agentBody{display:flex;flex-direction:column;gap:10px}
+.agentBody .infoStrip b{color:var(--mint-ink)}
 .fieldGrid{display:grid;grid-template-columns:1fr 1fr;gap:9px 10px}
 .field{display:flex;flex-direction:column;gap:4px;min-width:0}
 .field.wide{grid-column:1/-1}
@@ -1973,6 +1975,66 @@ h1{font-size:clamp(28px,2.4vw,36px)}
           </div>
         </section>
 
+<section class="setSection" id="agentSection">
+          <div class="setTitle"><h3>会议 Agent</h3><span>Pi 运行时 · 模型接入</span></div>
+          <div class="switches">
+            <div class="switchRow">
+              <div><b>启用会议 Agent</b><small>按任务分析会议内容：议题、论点、立场、共识、洞察、待办与立论策略</small></div>
+              <button class="switch" type="button" role="switch" aria-checked="true" aria-label="启用会议 Agent" data-switch="agentEnabled"><i></i></button>
+            </div>
+          </div>
+          <div class="agentBody" id="agentBody">
+            <div class="fieldGrid">
+              <label class="field" data-field="agentProvider">
+                <span>模型服务商</span>
+                <select id="agentProvider">
+                  <option value="deepseek">DeepSeek 开放平台</option>
+                  <option value="zhipu">智谱 BigModel（GLM）</option>
+                  <option value="qwen">阿里云百炼（通义千问）</option>
+                  <option value="moonshot">Moonshot（Kimi）</option>
+                  <option value="anthropic">Anthropic（Claude）</option>
+                  <option value="openai">OpenAI</option>
+                  <option value="llamacpp">本地 llama.cpp（OpenAI 兼容）</option>
+                  <option value="custom">自定义（OpenAI 兼容）</option>
+                </select>
+              </label>
+              <label class="field" data-field="agentModel">
+                <span>模型 ID</span>
+                <input id="agentModel" type="text" placeholder="如 deepseek-v4-flash" autocomplete="off" spellcheck="false">
+                <em class="err"></em>
+              </label>
+              <label class="field wide" data-field="agentBaseUrl">
+                <span>Base URL <em>OpenAI 兼容端点，按服务商自动填入</em></span>
+                <input id="agentBaseUrl" type="url" placeholder="https://api.deepseek.com/v1" autocomplete="off" spellcheck="false">
+                <em class="err"></em>
+              </label>
+              <label class="field wide" data-field="agentKey">
+                <span>API Key <em id="agentKeyNote">仅保存在本机 · 注入模型进程环境变量</em></span>
+                <div class="inputWrap">
+                  <input id="agentKey" type="password" placeholder="sk-…" autocomplete="off" spellcheck="false">
+                  <button id="toggleAgentKey" type="button" aria-label="显示 API Key">显示</button>
+                </div>
+                <em class="err"></em>
+              </label>
+              <label class="field" data-field="agentThinking">
+                <span>思考档位</span>
+                <select id="agentThinking">
+                  <option value="off">关闭 · 最快</option>
+                  <option value="low">低 · 轻任务</option>
+                  <option value="medium" selected>中 · 推荐</option>
+                  <option value="high">高 · 深推演</option>
+                </select>
+              </label>
+            </div>
+            <div class="infoStrip"><span>会议专用 skill</span><b>meeting-decision v1.0 · 8 个任务已就绪</b></div>
+            <p class="setNote"><b>说明</b>系统通过 Pi RPC 子进程调用模型，只开放两个会议黑板工具（<code>board_read</code> / <code>board_propose</code>），不启用文件与命令工具；配置写入应用私有目录，不改动 <code>~/.pi</code>。请选择支持工具调用（Function Calling）的模型。</p>
+            <div class="testRow">
+              <button class="btn-ghost" id="agentTestBtn" type="button">测试连接</button>
+              <span class="testResult" id="agentTestResult" role="status" aria-live="polite"><i></i><span id="agentTestText">尚未测试连接</span></span>
+            </div>
+          </div>
+        </section>
+
 <section class="setSection">
           <div class="setTitle"><h3>音频与回退</h3><span>采集参数</span></div>
           <div class="infoStrip"><span>音频格式</span><b>16 kHz · 单声道 · 16-bit PCM · 200ms / 帧</b></div>
@@ -2640,11 +2702,23 @@ h1{font-size:clamp(28px,2.4vw,36px)}
   $('#addView').addEventListener('click', function(){ toast('自定义视图即将上线'); });
   /* ---------- settings / cloud ASR ---------- */
   var ASR_KEY = 'meeting-cockpit.asr.v1';
+  var AGENT_PROVIDERS = {
+    deepseek: { baseUrl:'https://api.deepseek.com/v1', modelHint:'如 deepseek-v4-flash', needKey:true },
+    zhipu:    { baseUrl:'https://open.bigmodel.cn/api/paas/v4', modelHint:'如 glm-5.3-flash', needKey:true },
+    qwen:     { baseUrl:'https://dashscope.aliyuncs.com/compatible-mode/v1', modelHint:'如 qwen-plus', needKey:true },
+    moonshot: { baseUrl:'https://api.moonshot.cn/v1', modelHint:'如 kimi-k3', needKey:true },
+    anthropic:{ baseUrl:'https://api.anthropic.com', modelHint:'如 claude-sonnet-4-5', needKey:true },
+    openai:   { baseUrl:'https://api.openai.com/v1', modelHint:'如 gpt-5', needKey:true },
+    llamacpp: { baseUrl:'http://127.0.0.1:8080/v1', modelHint:'如 qwen3-8b', needKey:false },
+    custom:   { baseUrl:'', modelHint:'填写服务商给的模型 ID', needKey:true }
+  };
+  var AGENT_DEFAULT = { enabled:true, provider:'deepseek', baseUrl:'', model:'', apiKey:'', thinking:'medium' };
   var ASR_DEFAULT = {
     engine:'local',
     appId:'', secretId:'', secretKey:'', region:'ap-guangzhou', model:'16k_zh', hotwordId:'', customizationId:'',
     uniApiKey:'', uniModel:'u2-asr', uniLanguage:'zh-CN', uniContext:'', uniHotwords:'', uniPostProc:true,
-    punctuation:true, modalFilter:false, speakerDiarization:false, fallbackLocal:true, screenProtect:true
+    punctuation:true, modalFilter:false, speakerDiarization:false, fallbackLocal:true, screenProtect:true,
+    agent: { enabled:true, provider:'deepseek', baseUrl:'', model:'', apiKey:'', thinking:'medium' }
   };
   var ENGINE_LABEL = { local:'本地 ASR', tencent:'腾讯云 ASR', unisound:'云知声 ASR' };
   var UNI_NO_DIARIZATION = ['zh-CN-bo','zh-CN-kk','zh-CN-mn','zh-CN-ug'];
@@ -2658,6 +2732,7 @@ h1{font-size:clamp(28px,2.4vw,36px)}
   var currentEngine = (asrCfg.engine === 'tencent' || asrCfg.engine === 'unisound') ? asrCfg.engine : 'local';
   var settingsEl = $('#settings'), settingsCloseBtn = $('#closeSettings');
   var asrTestTimer = null, uniTestTimer = null, secretVisible = false, uniKeyVisible = false;
+  var agentKeyVisible = false, agentTestTimer = null;
 
   function parseHotwords(str){
     return String(str || '').split(/[\s,，、;；]+/).map(function(x){ return x.trim(); }).filter(Boolean);
@@ -2709,12 +2784,57 @@ h1{font-size:clamp(28px,2.4vw,36px)}
   function setAsrTest(status, text){ setTestUI('#asrTestResult', '#asrTestText', status, text); }
   function setUniTest(status, text){ setTestUI('#uniTestResult', '#uniTestText', status, text); }
   function resetTests(){
-    clearTimeout(asrTestTimer); clearTimeout(uniTestTimer);
-    var tb = $('#asrTestBtn'), ub = $('#uniTestBtn');
+    clearTimeout(asrTestTimer); clearTimeout(uniTestTimer); clearTimeout(agentTestTimer);
+    var tb = $('#asrTestBtn'), ub = $('#uniTestBtn'), ab = $('#agentTestBtn');
     if(tb){ tb.disabled = false; tb.textContent = '测试连接'; }
     if(ub){ ub.disabled = false; ub.textContent = '测试连接'; }
+    if(ab){ ab.disabled = false; ab.textContent = '测试连接'; }
     setAsrTest('idle', '尚未测试连接');
     setUniTest('idle', '尚未测试连接');
+    setTestUI('#agentTestResult', '#agentTestText', 'idle', '尚未测试连接');
+  }
+  function agentMeta(provider){ return AGENT_PROVIDERS[provider] || AGENT_PROVIDERS.custom; }
+  function syncAgentProviderUI(provider, keepBase){
+    var meta = agentMeta(provider);
+    if(!keepBase) $('#agentBaseUrl').value = meta.baseUrl;
+    $('#agentModel').placeholder = meta.modelHint || '填写模型 ID';
+    var keyField = $('#asrForm .field[data-field="agentKey"]');
+    if(keyField) keyField.style.display = meta.needKey ? '' : 'none';
+  }
+  function fillAgentForm(cfg){
+    var ag = Object.assign({}, AGENT_DEFAULT, (cfg && cfg.agent) || {});
+    if(!ag.baseUrl) ag.baseUrl = agentMeta(ag.provider).baseUrl;
+    $('#agentProvider').value = ag.provider;
+    $('#agentBaseUrl').value = ag.baseUrl;
+    $('#agentModel').value = ag.model || '';
+    $('#agentKey').value = ag.apiKey || '';
+    $('#agentKey').type = 'password';
+    agentKeyVisible = false;
+    var tk = $('#toggleAgentKey');
+    if(tk){ tk.textContent = '显示'; tk.setAttribute('aria-label', '显示 API Key'); }
+    $('#agentThinking').value = ag.thinking || 'medium';
+    syncAgentProviderUI(ag.provider, true);
+    var body = $('#agentBody');
+    if(body) body.hidden = !ag.enabled;
+  }
+  function readAgentForm(){
+    var sw = $('.switch[data-switch="agentEnabled"]');
+    return {
+      enabled: sw ? sw.getAttribute('aria-checked') === 'true' : true,
+      provider: $('#agentProvider').value,
+      baseUrl: $('#agentBaseUrl').value.trim(),
+      model: $('#agentModel').value.trim(),
+      apiKey: $('#agentKey').value.trim(),
+      thinking: $('#agentThinking').value
+    };
+  }
+  function validateAgent(ag){
+    var e = {};
+    if(!ag.enabled) return e;
+    if(!/^https?:\/\/[^\s/]+/i.test(ag.baseUrl)) e.agentBaseUrl = '请输入 http(s):// 开头的 Base URL';
+    if(!ag.model) e.agentModel = '请填写模型 ID';
+    if(agentMeta(ag.provider).needKey && ag.apiKey.length < 8) e.agentKey = '请填写完整的 API Key（不少于 8 位）';
+    return e;
   }
   function setEngineUI(engine){
     currentEngine = (engine === 'tencent' || engine === 'unisound') ? engine : 'local';
@@ -2750,11 +2870,14 @@ h1{font-size:clamp(28px,2.4vw,36px)}
     $('#asrUniContext').value = cfg.uniContext || '';
     $('#asrUniHotwords').value = cfg.uniHotwords || '';
     $$('.switch[data-switch]').forEach(function(sw){
-      sw.setAttribute('aria-checked', cfg[sw.dataset.switch] ? 'true' : 'false');
+      var swKey = sw.dataset.switch;
+      var swVal = swKey === 'agentEnabled' ? !!(cfg.agent ? cfg.agent.enabled : true) : cfg[swKey];
+      sw.setAttribute('aria-checked', swVal ? 'true' : 'false');
     });
     clearAsrErrors();
     resetTests();
     setEngineUI(cfg.engine);
+    fillAgentForm(cfg);
     var pst = $('#protectState');
     if(pst) pst.textContent = cfg.screenProtect ? '已启用 · 0 次截屏外泄' : '已关闭 · 窗口可被录屏捕获';
   }
@@ -2774,6 +2897,7 @@ h1{font-size:clamp(28px,2.4vw,36px)}
     cfg.uniContext = $('#asrUniContext').value.trim();
     cfg.uniHotwords = $('#asrUniHotwords').value.trim();
     $$('.switch[data-switch]').forEach(function(sw){ cfg[sw.dataset.switch] = sw.getAttribute('aria-checked') === 'true'; });
+    cfg.agent = readAgentForm();
     return cfg;
   }
   function validateAsrForm(cfg){
@@ -2798,6 +2922,8 @@ h1{font-size:clamp(28px,2.4vw,36px)}
         }
       }
     }
+    var agErrs = validateAgent(cfg.agent || readAgentForm());
+    Object.keys(agErrs).forEach(function(k){ e[k] = agErrs[k]; });
     return e;
   }
   function openSettings(){
@@ -2835,6 +2961,11 @@ h1{font-size:clamp(28px,2.4vw,36px)}
         var pst = $('#protectState');
         if(pst) pst.textContent = on ? '已启用 · 0 次截屏外泄' : '已关闭 · 窗口可被录屏捕获';
         toast(on ? '防录屏保护已开启' : '防录屏保护已关闭');
+      } else if(key === 'agentEnabled'){
+        var body = $('#agentBody');
+        if(body) body.hidden = !next;
+        resetTests();
+        toast(next ? '会议 Agent 已启用 · 保存后生效' : '会议 Agent 已停用 · 仅保留规则与本地能力');
       }
     });
   });
@@ -2890,25 +3021,63 @@ h1{font-size:clamp(28px,2.4vw,36px)}
       setUniTest('ok', '连接成功 · ' + latency + ' ms · ' + cfg.uniModel + ' 模型可用');
     }, 900);
   });
+  $('#agentProvider').addEventListener('change', function(){
+    syncAgentProviderUI(this.value, false);
+    var kf = $('#asrForm .field[data-field="agentKey"]');
+    if(kf) kf.classList.remove('has-err');
+    resetTests();
+  });
+  $('#toggleAgentKey').addEventListener('click', function(){
+    agentKeyVisible = !agentKeyVisible;
+    $('#agentKey').type = agentKeyVisible ? 'text' : 'password';
+    this.textContent = agentKeyVisible ? '隐藏' : '显示';
+    this.setAttribute('aria-label', agentKeyVisible ? '隐藏 API Key' : '显示 API Key');
+  });
+  ['agentBaseUrl','agentModel','agentKey'].forEach(function(id){
+    var el = $('#' + id);
+    if(!el) return;
+    el.addEventListener('input', function(){
+      var f = this.closest('.field'); if(f) f.classList.remove('has-err');
+    });
+  });
+  $('#agentTestBtn').addEventListener('click', function(){
+    var ag = readAgentForm();
+    var errs = validateAgent(ag);
+    if(Object.keys(errs).length){
+      showAsrErrors(errs);
+      setTestUI('#agentTestResult', '#agentTestText', 'error', '请先补全并修正模型配置');
+      return;
+    }
+    clearAsrErrors();
+    var btn = this;
+    btn.disabled = true; btn.textContent = '测试中…';
+    setTestUI('#agentTestResult', '#agentTestText', 'testing', '正在验证端点 · 模型 · 工具调用…');
+    clearTimeout(agentTestTimer);
+    agentTestTimer = setTimeout(function(){
+      btn.disabled = false; btn.textContent = '测试连接';
+      var latency = 180 + (ag.model.length * 7 + ag.baseUrl.length) % 130;
+      setTestUI('#agentTestResult', '#agentTestText', 'ok', '连接成功 · ' + latency + ' ms · 模型 ' + ag.model + ' · 工具调用可用');
+    }, 1000);
+  });
   $('#asrForm').addEventListener('submit', function(e){
     e.preventDefault();
     var cfg = readAsrForm();
-    if(cfg.engine !== 'local'){
-      var errs = validateAsrForm(cfg);
-      if(Object.keys(errs).length){
-        showAsrErrors(errs);
-        if(cfg.engine === 'unisound') setUniTest('error', '请先补全并修正配置后再保存');
-        else setAsrTest('error', '请先补全并修正凭证后再保存');
-        return;
-      }
+    var errs = validateAsrForm(cfg);
+    if(Object.keys(errs).length){
+      showAsrErrors(errs);
+      if(errs.agentModel || errs.agentKey || errs.agentBaseUrl) setTestUI('#agentTestResult', '#agentTestText', 'error', '请先补全并修正模型配置后再保存');
+      else if(cfg.engine === 'unisound') setUniTest('error', '请先补全并修正配置后再保存');
+      else setAsrTest('error', '请先补全并修正凭证后再保存');
+      return;
     }
     asrCfg = cfg;
     try { localStorage.setItem(ASR_KEY, JSON.stringify(cfg)); } catch(err) {}
     paintAsrPill();
     closeSettings();
-    if(cfg.engine === 'tencent') toast('设置已保存 · 腾讯云实时语音识别已启用（' + cfg.model + '）');
-    else if(cfg.engine === 'unisound') toast('设置已保存 · 云知声实时转写已启用（' + cfg.uniModel + '）');
-    else toast('设置已保存 · 使用本地离线识别');
+    var agentNote = (cfg.agent && cfg.agent.enabled) ? ' · 会议 Agent：' + cfg.agent.model : ' · 会议 Agent 已关闭';
+    if(cfg.engine === 'tencent') toast('设置已保存 · 腾讯云实时语音识别已启用（' + cfg.model + '）' + agentNote);
+    else if(cfg.engine === 'unisound') toast('设置已保存 · 云知声实时转写已启用（' + cfg.uniModel + '）' + agentNote);
+    else toast('设置已保存 · 使用本地离线识别' + agentNote);
   });
   $('#asrReset').addEventListener('click', function(){
     fillAsrForm(Object.assign({}, ASR_DEFAULT));

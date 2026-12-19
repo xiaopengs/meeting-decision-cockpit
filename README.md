@@ -7,3 +7,5 @@
 - 主仓库源码与文档：https://github.com/xiaopengs/meeting-decision-cockpit
 
 - 会议 Agent 框架方案（交互版，权重可调选型矩阵 + 成本试算）：https://xiaopengs.github.io/meeting-decision-cockpit/agent-framework.html
+
+- Pi 集成方案与会议专用 skill（RPC / 模型配置 / 校验器）：https://github.com/xiaopengs/meeting-decision-cockpit/blob/main/docs/PI_AGENT_INTEGRATION.md
