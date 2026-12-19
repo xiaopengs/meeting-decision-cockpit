@@ -23,4 +23,8 @@
 - 与 `sqlite-vec` 中 X 档案质心做余弦相似度匹配：`≥0.78` 直接命中，`0.65–0.77` 疑似待确认，`<0.65` 进入本场临时在线聚类。
 
 ## 5. Windows 防录屏保护
-- 对主窗口及所有独立子窗口 `HWND` 调用 `SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE)`，在 Teams / Zoom / 腾讯会议 / OBS 共享屏幕时完全隐身穿透；老版本 Win10 自动降级为 `WDA_MONITOR` 黑块保护；并配套全局老板键 `Ctrl+Shift+H`。
+- 对主窗口及所有独立子窗口 `HWND` 调用 `SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE)`，在 Teams / Zoom / 腾讯会议 / OBS 共享屏幕时完全隐身穿透；老版本 Win10 自动降级为 `WDA_MONITOR` 黑块保护；并配套全局老板键 `Ctrl+Shift+H`（选型规划，当前版本尚未接入全局快捷键注册）。
+
+## 6. 延伸阅读
+- 已落地架构的分层、模块清单、关键时序、协议对比与演进路线：[ARCHITECTURE.md](./ARCHITECTURE.md)
+- 各平台编译环境搭建、自检、排错与 CI / 发布：[BUILD_GUIDE.md](./BUILD_GUIDE.md)

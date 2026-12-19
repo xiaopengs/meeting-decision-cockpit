@@ -52,7 +52,7 @@
 - `prototype/meeting_decision_cockpit.html` 已通过 Web 应用静态与视觉渲染验证，无语法错误、无死链、无未绑定事件。
 
 ## 5. Windows 本机编译与 Rust 单测说明
-当前打包环境为 Linux 容器，未安装 Windows MSVC / Rust 工具链；因此 `src-tauri/` 下的 WASAPI 双轨采集与 Win32 `WDA_EXCLUDEFROMCAPTURE` 模块需在 Windows 10/11 本机执行最终编译与验证：
+当前打包环境为 Linux 容器，未安装 Windows MSVC / Rust 工具链；因此 `src-tauri/` 下的 WASAPI 双轨采集与 Win32 `WDA_EXCLUDEFROMCAPTURE` 模块需在 Windows 10/11 本机执行最终编译与验证。完整的 Windows 编译环境安装（VS C++ 生成工具、Rust MSVC、WebView2）、环境自检与排错步骤见 [docs/BUILD_GUIDE.md](docs/BUILD_GUIDE.md)：
 
 ```bash
 # 1. 运行 Rust 声纹匹配单元测试

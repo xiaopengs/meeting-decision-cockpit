@@ -1,0 +1,284 @@
+# 整体架构方案说明（ARCHITECTURE）
+
+> 项目：会议决策驾驶舱（Meeting Decision Cockpit） · 版本：v0.1.0
+>
+> 本文档描述仓库**当前已落地**的完整架构（单文件高保真原型 + React 前端 + 核心算法/ASR 模块 + Tauri 2.0 Rust 原生层），并明确区分「已实现」与「规划中」的能力边界。编译与运行环境见 [BUILD_GUIDE.md](./BUILD_GUIDE.md)，AI 管线选型见 [TECH_ARCHITECTURE.md](./TECH_ARCHITECTURE.md)，产品与交互规范见 [PRD_UX_DESIGN.md](./PRD_UX_DESIGN.md)。
+
+## 1. 方案定位与设计原则
+
+面向 Windows PC 会议场景的实时决策辅助工作台：把会议语音流转化为「3 秒可读」的战术界面，覆盖**实时流（时间轴 / 实时字幕双形态）、讲解策略、共识脑图、观点立场表、待办与责任人**五大工作页签，以及声纹、关键洞察、决策推演与云端 ASR 设置。
+
+| 原则 | 落地方式 |
+| --- | --- |
+| 双轨分离「我方 / 对方」 | WASAPI 麦克风（Capture）+ 系统回环（Render Loopback）两条独立采集线程，物理区分音轨，不依赖声纹即可标定我方发言 |
+| 本地优先、云端可选 | 默认本地离线 ASR；设置项可切换腾讯云实时语音识别或云知声 MaaS 实时转写，凭据只存本机 |
+| 纯逻辑可测 | 断句、声纹匹配、导图锁合并、云端 ASR 签名/帧构造/响应解析全部收敛到 `src/core/*.js`，被前端与 `node --test` 共享 |
+| AI 不覆盖人工 | 共识脑图节点 `locked: true` 后，增量合并只补充、不覆写人工编辑（`mergeMindmapBranches`） |
+| 视觉基线单一来源 | 单文件原型 `prototype/meeting_decision_cockpit.html` 是视觉与交互基线，React 组件 1:1 迁移，GitHub Pages 直接发布该文件 |
+| 隐私与防录屏 | Win32 `SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)` 启动即生效，旧系统降级 `WDA_MONITOR` |
+| 零外部 UI 依赖 | 图标为内联 SVG 精灵（28 个 symbol），视觉由 CSS 变量设计系统驱动，不引入重型 UI 框架 |
+
+## 2. 系统总览：三种运行形态
+
+仓库同时维护同一产品的三种可运行形态，共用同一套领域逻辑与视觉规范：
+
+```text
+┌───────────────────────────────────────────────────────────────────────┐
+│  ① 高保真单文件原型   prototype/meeting_decision_cockpit.html          │
+│     内联 CSS + 原生 JS，无构建、无依赖（仅 Google Fonts 可回退）        │
+│     用途：交互基线 / GitHub Pages 在线体验 / 设计走查截图来源           │
+│                          │ 1:1 迁移                                   │
+│                          ▼                                            │
+│  ② React Web 版        index.html + src/（React 18 + TS + Vite 6）     │
+│     npm run dev → :1420     npm run build → dist/                     │
+│     ┌──────────────────────────────┬──────────────────────────────┐   │
+│     │ 展现层 src/cockpit/*          │ 领域层 src/core/*.js + .d.ts  │   │
+│     └──────────────────────────────┴──────────────────────────────┘   │
+│                          │ @tauri-apps/api invoke / listen            │
+│                          ▼                                            │
+│  ③ Windows 桌面版      src-tauri/（Tauri 2.0 + Rust，WebView2 宿主）   │
+│     WASAPI 双轨采集 → mpsc → 事件 meeting:transcript → 前端            │
+│     Win32 防录屏保护 / 声纹匹配模块（含 cargo test）                    │
+└───────────────────────────────────────────────────────────────────────┘
+```
+
+| 形态 | 运行时 | 是否构建 | 验证方式 |
+| --- | --- | --- | --- |
+| 单文件原型 | 任意现代浏览器（Chrome / Edge） | 否 | 浏览器直接打开、或 `python3 -m http.server` 本地服务；Playwright 走查 |
+| React Web 版 | Node.js 20 LTS+ / 浏览器 | 是（`tsc && vite build`） | `npm test`（25 项）、`npm run build`、`vite preview` |
+| Windows 桌面版 | Tauri 2.0 + WebView2 + Rust MSVC | 是（`npm run tauri build`） | 需 Windows 10/11 本机编译运行；核心 Rust 单测 `cargo test` |
+
+## 3. 分层架构
+
+### 3.1 分层总图
+
+```text
+┌────────────────────────────────────────────────────────────────────────────┐
+│ 展现层  src/cockpit/                                                         │
+│  MeetingCockpit.tsx（壳：顶栏/导航/Tab/搜索/快捷键/Toast/全部界面状态）       │
+│  LivePanel · StrategyPanel · MapPanel · StancePanel · TodoPanel              │
+│  BottomCards（发言分布 / 防录屏 / 接下来） · SidePanel（声纹槽/洞察/准备度）  │
+│  InsightModal（决策推演） · SettingsPanel（三引擎设置抽屉）                  │
+│  cockpit.css（CSS 变量设计系统 + 响应式） · icons.tsx · data.ts · clipboard  │
+├────────────────────────────────────────────────────────────────────────────┤
+│ 集成层  src/hooks/useMeetingStream.ts · src/types/meeting.ts                 │
+│  Tauri 运行时探测（window.__TAURI_INTERNALS__）· invoke 命令 · listen 事件    │
+├────────────────────────────────────────────────────────────────────────────┤
+│ 领域核心层  src/core/（纯 ESM，附 .d.ts，可被 Node 直接测试）                 │
+│  decisionEngine.js：断句/声纹匹配/质心更新/导图锁合并/三维投影/漏洞启发式     │
+│  asrSettings.js：三引擎默认值/归一化/校验/localStorage 持久化/云知声热词计数  │
+│  tencentAsr.js：腾讯云 v2 签名 URL / 响应解析 / 探测 / 流式会话客户端        │
+│  unisoundAsr.js：云知声 Bearer / start 帧 / 探测 / 流式会话 / 错误码映射      │
+├────────────────────────────────────────────────────────────────────────────┤
+│ 原生层  src-tauri/src/（Rust，Tauri 2.0 命令与事件）                         │
+│  lib.rs（命令注册/事件推送）· audio_capture.rs（WASAPI 双轨）                 │
+│  privacy.rs（WDA 防录屏）· voiceprint.rs（余弦匹配三级判决 + Rust 单测）      │
+├────────────────────────────────────────────────────────────────────────────┤
+│ 存储与外部服务                                                               │
+│  localStorage[meeting-cockpit.asr.v1]（当前）→ 规划：SQLite + sqlite-vec     │
+│  腾讯云 ASR wss://asr.cloud.tencent.com/asr/v2/{appId}                       │
+│  云知声 MaaS wss://maas-api.unisound.com/v2/audio/asr/realtime?model=u2-asr  │
+└────────────────────────────────────────────────────────────────────────────┘
+```
+
+### 3.2 展现层（`src/cockpit/`）
+
+- **状态集中**：`MeetingCockpit.tsx` 用 React 内置 `useState / useRef / useCallback` 持有全部界面状态（当前页签、频率分段、搜索、筛选、播放、推演弹窗、设置抽屉、Toast 等），各面板通过 props 接收数据与回调，没有引入全局 store（`zustand` 仅在 `package.json` 依赖中预留，尚未启用）。
+- **演示数据**：`data.ts` 提供 `ChartCol`、`STANCE_ROWS`、`SPEAKER_PROFILES`、`INITIAL_TODOS`、`MORE_COLS` 等类型化演示数据；`LivePanel` 每 3 秒追加一列模拟新发言，超出 `MAX_COLS = 21` 后头部轮转，用于驱动时间轴与实时字幕两种形态。
+- **设计系统**：`cockpit.css`（与原型内联样式同源）以 `:root` CSS 变量定义颜色与字体（`--ink #111315`、`--mint #d9ebe5`、`--mint-ink #27584e`、`--lilac`、`--pink`、`--soft`、`--line` 等）与 DM Sans / 系统中文字体栈；组件样式通过语义类名组织（`.panel`、`.liveCard`、`.stanceRow`、`.settingsPanel` 等）。共 148 处 `var(--…)` 引用。Tailwind / PostCSS 配置已就绪，但当前视觉体系由手写 CSS 变量实现（`cockpit.css` 未引入 `@tailwind` 指令）。
+- **图标与剪贴板**：`icons.tsx` 内联 SVG 精灵；`clipboard.ts` 封装 `navigator.clipboard` 并带 `execCommand` 降级。
+
+### 3.3 领域核心层（`src/core/`）
+
+| 模块 | 职责 | 关键导出 |
+| --- | --- | --- |
+| `decisionEngine.js` | 三重定稿断句、声纹余弦匹配（≥0.78 命中 / 0.65–0.77 待确认 / <0.65 未知）、质心增量更新与 L2 归一化、共识脑图增量合并（保护 `locked`）、立场三维投影、竞品低价/工期漏洞启发式 | `SubtitleSegmenter`、`cosineSimilarity`、`matchVoiceprint`、`updateVoiceprintCentroid`、`l2Normalize`、`mergeMindmapBranches`、`projectCubePoint`、`detectLoopholeHeuristic` |
+| `asrSettings.js` | 三引擎（`local` / `tencent` / `unisound`）设置模型、常量（模型/地域/24 语种/禁分离语种/中英语种）、`normalizeAsrSettings` 容错归一、`validateAsrSettings` 校验、`localStorage` 读写、云知声热词解析与「5 个汉字或英文单词」计数 | `DEFAULT_ASR_SETTINGS`、`ASR_STORAGE_KEY`、`normalizeAsrSettings`、`validateAsrSettings`、`loadAsrSettings`、`saveAsrSettings`、`parseUnisoundHotwords`、`hotwordUnits` |
+| `tencentAsr.js` | 腾讯云实时语音识别 v2：参数按字典序拼接、HMAC-SHA1 + Base64 + URL 编码签名、`slice_type` 结果解析、连通性探测、流式会话（PCM 帧 + end 控制帧） | `buildTencentRealtimeUrl`、`parseTencentAsrResponse`、`probeTencentAsr`、`createTencentAsrClient`；并透传 `asrSettings.js` 导出保持兼容 |
+| `unisoundAsr.js` | 云知声 MaaS 实时转写：URL 构造、Bearer 握手头、`start` 帧（布尔字段传字符串）、ResultVO 解析与错误码提示、探测（无原生 transport 时为协议预检）、流式会话（`sendPcm` / `heartbeat` / `end` / `close`） | `buildUnisoundRealtimeUrl`、`buildUnisoundAuthHeaders`、`buildUnisoundStartFrame`、`parseUnisoundAsrResponse`、`probeUnisoundAsr`、`createUnisoundAsrClient` |
+| `*.d.ts` | 为上述纯 JS 模块提供 TypeScript 类型声明，供 `tsc` 严格模式检查 | 同名类型与函数声明 |
+
+### 3.4 集成层（`src/hooks/`、`src/types/`）
+
+- `useMeetingStream.ts`：检测 `window.__TAURI_INTERNALS__` 判断是否运行在桌面壳内；封装 `start_meeting_capture` / `stop_meeting_capture` / `set_privacy_protection` 三个命令与 `meeting:transcript` 事件订阅，把 `isFinal` 事件分流到定稿列表或草稿态。**当前主界面仍使用演示数据，尚未把该 Hook 接入 `MeetingCockpit` 实时渲染**，属于下一阶段集成点。
+- `types/meeting.ts`：`TranscriptEvent`、`CubeCoordinate`、`XFileProfile`、`MindmapNode`、`MindmapBranch`、`TacticItem`、`LoopholeAlert` 等领域模型。
+
+### 3.5 原生层（`src-tauri/src/`）
+
+- `lib.rs`：注册 3 个 Tauri 命令（`set_privacy_protection`、`start_meeting_capture`、`stop_meeting_capture`），管理采集运行标志 `MeetingState`；异步任务消费 `mpsc::channel<AudioChunk>(64)`，按 RMS 阈值（<350 视为静音）过滤，组装 `TranscriptEvent` 并通过 `app.emit("meeting:transcript", …)` 推送；`setup` 中对主窗口默认开启防录屏保护。
+- `audio_capture.rs`：`spawn_dual_track_capture` 启动两条独立线程（`wasapi-loopback` 读默认 Render 设备、`wasapi-mic` 读默认 Capture 设备），经 `wasapi` crate 以共享模式、16 kHz / 16-bit / 单声道 PCM 采集，按 200 ms（3200 采样）切片成 `AudioChunk` 发送，异常后 500 ms 重连。非 Windows 平台由 `#[cfg]` 裁剪。
+- `privacy.rs`：调用 `SetWindowDisplayAffinity`，优先 `WDA_EXCLUDEFROMCAPTURE`，失败回退 `WDA_MONITOR`；关闭时恢复 `WDA_NONE`；非 Windows 返回明确错误。
+- `voiceprint.rs`：余弦相似度、最近邻匹配与三级判决（0.78 / 0.65），附 Rust 单元测试；与前端 `decisionEngine.js` 的声纹判决阈值保持一致。
+
+### 3.6 存储与外部服务
+
+- **现状**：浏览器 / WebView 的 `localStorage`，仅存 ASR 设置（键 `meeting-cockpit.asr.v1`，含 `engine`、腾讯云字段、云知声字段、转写开关、`fallbackLocal`），读取时经 `normalizeAsrSettings` 容错合并。
+- **规划**：`docs/DATABASE_SCHEMA.sql` 已定义 SQLite 表结构（`meetings`、`xfile_profiles`、`voiceprint_embeddings`、`transcript_segments`、`mindmap_nodes`、`tactical_snapshots`），声纹以 192 维向量 BLOB 存储，供后续 SQLCipher 加密与 `sqlite-vec` 检索接入。
+- **外部服务**：腾讯云实时语音识别、云知声 MaaS 实时转写（详见第 8 节）；Google Fonts 仅提供 DM Sans，加载失败时自动回退系统字体，不影响功能。
+
+## 4. 目录与模块清单
+
+```text
+meeting-decision-cockpit/
+├── index.html                  # React 版入口（字体、meta、挂载点）
+├── package.json                # scripts: dev / build / preview / test / tauri
+├── vite.config.ts              # React 插件、端口 1420 strictPort
+├── tailwind.config.js / postcss.config.js
+├── prototype/
+│   └── meeting_decision_cockpit.html   # 单文件高保真原型（≈2350 行，含图标精灵/样式/脚本）
+├── src/
+│   ├── main.tsx / App.tsx      # 挂载 React 根并引入 cockpit.css
+│   ├── types/meeting.ts        # 领域类型
+│   ├── hooks/useMeetingStream.ts
+│   ├── core/                   # 纯逻辑模块 + d.ts（见 3.3）
+│   └── cockpit/                # 展现层组件、data、icons、clipboard、cockpit.css
+├── src-tauri/                  # Cargo.toml / tauri.conf.json / capabilities / src/*.rs
+├── tests/                      # node:test 用例（decisionEngine / tencentAsr / unisoundAsr）
+├── docs/                       # 本文档、构建指南、选型、PRD、数据库脚本、截图
+├── README.md / TEST_REPORT.md
+```
+
+## 5. 关键链路
+
+### 5.1 会议音频 → 字幕（桌面端，当前为骨架链路）
+
+```mermaid
+sequenceDiagram
+    participant WASAPI as WASAPI 双轨线程
+    participant CH as mpsc::channel&lt;AudioChunk&gt;
+    participant LIB as lib.rs 异步任务
+    participant FE as WebView (useMeetingStream)
+    WASAPI->>WASAPI: Loopback / Mic 16kHz·16bit·Mono，200ms 切片
+    WASAPI->>CH: AudioChunk { track, pcm_i16, timestamp_ms }
+    CH->>LIB: recv()
+    LIB->>LIB: calc_rms，< 350 丢弃；组装 TranscriptEvent
+    LIB-->>FE: app.emit("meeting:transcript", event)
+    FE->>FE: isFinal ? 定稿列表 : 草稿态（setInterim）
+```
+
+> 当前 `lib.rs` 的 `text` 为占位提示（`等待接入 ASR 流式结果...`），麦克风轨直接归为「我方（主讲）100」，系统回环轨为「待匹配声纹 0」。后续在 `lib.rs` 中把 `pcm_i16` 送入本地引擎或云端 WebSocket 客户端，即可复用既有事件结构。
+
+### 5.2 云端 ASR 会话（腾讯声 / 云知声）
+
+```mermaid
+sequenceDiagram
+    participant UI as SettingsPanel / 调用方
+    participant SET as asrSettings.js
+    participant CLI as tencentAsr.js | unisoundAsr.js
+    participant NAT as 原生 transport connect(url, headers)
+    participant ASR as 云端 ASR WebSocket
+    UI->>SET: validateAsrSettings(raw) / load
+    UI->>CLI: probeXxx(raw, { connect })
+    alt 浏览器内（无 connect）
+        CLI-->>UI: preflight（URL/Bearer 头/start 帧/字段校验），verified:false
+    else 注入 connect（原生层/测试）
+        CLI->>NAT: url, headers
+        NAT->>ASR: WebSocket 握手（签名 URL 或 Authorization: Bearer）
+        ASR-->>CLI: onopen（latencyMs）
+    end
+    CLI->>ASR: 建连后先发控制帧（腾讯：签名 URL 即鉴权；云知声：{"type":"start","data":{…}}）
+    CLI->>ASR: 16kHz PCM 二进制帧（客户端按帧发送）
+    ASR-->>CLI: 中间 / 定稿结果（slice_type / ResultVO）
+    CLI-->>UI: onResult / onEnd / onError（错误码映射为中文提示）
+    CLI->>ASR: {"type":"end"} 结束流（云知声空闲可发 {"type":"heartbeat"}）
+```
+
+### 5.3 形态切换与自动贴底（实时流）
+
+- **时间轴形态**：每列代表 2 分钟发言强度（`ChartCol.segs` 为多段高度），悬停显示原话（`chartTip`），点击回看选中列，按发言人筛选降低非选中透明度。
+- **实时字幕形态**：列表按说话人逐条渲染（头像、姓名、时间、声纹置信度标签、字幕正文、新条目入场动画），底部固定条实时显示当前发言人及状态（播放 / 已暂停），并隐藏重复的「最新原话」卡片。
+- **滚动与固定高度**：桌面宽屏下字幕区高度由主卡片（`flex` 高度链：`.stage 100vh → .app → .main → .hero → .panel → .liveCard → .subWrap`）决定；≤1180 px 断点页面转为流式布局，字幕区按 `360 / 320 / 300 px` 固定高度（1180 / 900 / 520 断点），`overflow-y: auto` 内部滚动。切换形态与新增字幕时瞬时定位到底部（原型 `scrollSubToEnd(instant)`；React `LivePanel` 的 `useEffect` 依赖 `[mode, cols.length, newestT, active]`，并临时将 `scrollBehavior` 置为 `auto`）。
+
+### 5.4 设置保存与持久化
+
+1. `SettingsPanel` 打开时以 `loadAsrSettings()` 回填表单；切换引擎卡片仅渲染对应引擎区块（本地无云端字段）。
+2. 保存 / 测试前调用 `validateAsrSettings`：腾讯云校验 AppID（6–12 位数字）、SecretId（`AKID` 开头）、SecretKey 长度、热词表/自学习 ID 格式；云知声校验 API Key、语种、上下文 ≤500 字、热词条数与单词长度、说话人分离与语种冲突。
+3. 校验失败时字段级报错并聚焦；通过后 `saveAsrSettings` 写入 `meeting-cockpit.asr.v1`，顶栏胶囊与 Toast 同步提示当前引擎。
+
+## 6. 前端状态与交互模型
+
+| 状态 | 位置 | 说明 |
+| --- | --- | --- |
+| `activeTab: 'live' \| 'strategy' \| 'map' \| 'stance' \| 'todo'` | `MeetingCockpit` | 五个工作页签，左侧导航（rail）与顶部 tabs 同步 |
+| `cols: ChartCol[]` | `MeetingCockpit` | 实时流演示列，定时器每 3 秒追加，超过 21 列轮转 |
+| `playing` / `filterWho` / `selectedT` | `MeetingCockpit` | 暂停播放（同时影响字幕「已暂停」提示）、发言人过滤、点击回看 |
+| `mode: 'chart' \| 'subtitle'` | `LivePanel` 内部 | 实时流形态切换，独立于全局页签 |
+| `selected: 'us' \| 'zhang' \| 'li' \| 'b'` | `StancePanel` 内部 | 观点立场表选中行与应对建议展开 |
+| 设置表单与测试状态 | `SettingsPanel` 内部 | 引擎、字段、字段错误、测试中/成功/失败、抽屉显隐 |
+
+- **键盘**：`Ctrl/Cmd + K` 聚焦全局搜索；`Esc` 关闭推演弹窗 / 设置抽屉。
+- **可访问性**：页签使用 `role="tab"` / `aria-selected`，字幕列表 `role="log" aria-live="polite"`，形态切换与开关使用 `aria-pressed` / `role="switch"` + `aria-checked`，行选择使用 `aria-pressed`。
+
+## 7. 响应式与视觉规范
+
+- **断点**：`1180 px`（右侧栏移到下方、页面转自然高度）、`900 px`（隐藏左侧导航、单列布局、标题与工具纵向排列）、`520 px`（设置抽屉全屏、字段单列）。
+- **桌面视口基线**：1440×900 为截图与走查基准；各页签在 1440 / 1100 / 390 宽度下均无横向溢出。
+- **配色**：暖灰底（`--bg #e4e7ea`）+ 白卡 + 薄荷绿主强调（`--mint`）+ 淡紫 / 淡粉辅助标记；深色文字 `--ink` 用于高对比主操作。
+- **字号**：正文 13.5 px / 行高 1.55；中文正文 1.55–1.7；卡片标题 14–19 px；移动端点击目标 ≥44 px（侧栏按钮、胶囊等）。
+
+## 8. 云端 ASR 适配层对比
+
+| 维度 | 腾讯云实时语音识别 | 云知声 MaaS 实时转写（`a2t_realtime`） |
+| --- | --- | --- |
+| 端点 | `wss://asr.cloud.tencent.com/asr/v2/{appId}` | `wss://maas-api.unisound.com/v2/audio/asr/realtime?model=u2-asr` |
+| 鉴权 | 参数按字典序拼接 → HMAC-SHA1(SecretKey) → Base64 → URL 编码 `signature` | 握手头 `Authorization: Bearer {API Key}` |
+| 建连控制帧 | 签名 URL 即鉴权 | 必须先发 `{"type":"start","data":{…}}`，此前音频被丢弃；空闲可发 `{"type":"heartbeat"}` |
+| 音频 | 16 kHz PCM 二进制帧，结束发 `{"type":"end"}` | 16 kHz / 16-bit / Mono PCM，结束发 `{"type":"end"}`；`format` 支持 pcm/opus/adpcm/speex/amr |
+| 结果 | `slice_type` 0/1/2（开始 / 中间 / 定稿）、`voice_text_str`、云端错误码 | ResultVO：`base_resp`、`type`(variable/fixed)、`text`、`language`、`speaker`、`wordInfo`、`end`；错误码 100001 / 203001–203005 |
+| 可选参数 | 模型（`16k_zh` 等）、热词表 ID、自学习模型 ID、标点、语气词过滤、说话人分离 | 24 语种、`context`（≤500 字）、`hotwords`（≤500 条、每词 ≤5 单位）、`punctuation`、`post_proc`、`speaker_separate`、`text_smoothing`、`audio_environment` 等 |
+| 特殊约束 | AppID 6–12 位数字；SecretId 以 `AKID` 开头；SecretKey ≥16 位 | 上下文/热词仅 `zh-CN` / `en-US`；藏（`zh-CN-bo`）/ 哈（`zh-CN-k-k`）/ 蒙（`zh-CN-mn`）/ 维（`zh-CN-ug`）不支持说话人分离 |
+| 浏览器限制 | WebSocket 无法自定义请求头，但签名在 URL 上，浏览器可直接握手 | 无法携带 `Authorization` 头：无注入 `connect` 时 `probeUnisoundAsr` 返回协议预检结果，客户端需 `deps.connect(url, headers)` 由原生层建连 |
+| 原型内「测试连接」 | 900 ms 模拟成功 | 900 ms 模拟成功（真实握手需原生 transport 注入） |
+
+两套客户端接口约定一致：`probeXxx(raw, options)` 返回 `{ ok, verified, mode, latencyMs, error, fieldErrors }`，`createXxxClient(raw, handlers, deps)` 返回带 `sendPcm / end / close`（云知声额外 `heartbeat`）的会话对象。
+
+## 9. 数据模型与存储
+
+| 模型 | 位置 | 用途 |
+| --- | --- | --- |
+| `TranscriptEvent` | `types/meeting.ts`、`lib.rs`（camelCase 序列化） | 转写事件：`utteranceId`、`track`、`speakerId/Name`、`confidence`、`text`、`isFinal`、`timestampMs` |
+| `XFileProfile` / `CubeCoordinate` | `types/meeting.ts`、`DATABASE_SCHEMA.sql` | 人物档案（角色、关系、192 维声纹、观点、项目、立场三维坐标） |
+| `MindmapNode` / `MindmapBranch` | `types/meeting.ts`、`DATABASE_SCHEMA.sql` | 共识脑图节点（`locked` 人工锁）与分支 |
+| `TacticItem` / `LoopholeAlert` | `types/meeting.ts` | 讲解策略与漏洞预警条目 |
+| `AsrSettings` | `core/asrSettings.js` | 三引擎配置；持久化键 `meeting-cockpit.asr.v1` |
+| `ChartCol` / `StanceItem` / `SpeakerProfile` / `TodoItem` | `cockpit/data.ts` | 实时流列、观点立场行、发言人档案与待办（演示数据） |
+
+SQLite 侧已给出 6 张表的建表脚本（`docs/DATABASE_SCHEMA.sql`）：`meetings`、`xfile_profiles`、`voiceprint_embeddings`、`transcript_segments`、`mindmap_nodes`、`tactical_snapshots`。当前运行时尚未接入 SQLite，界面数据为内存态演示数据。
+
+## 10. 安全与隐私
+
+- **防录屏**：`privacy.rs` 默认在启动时对主窗口应用 `WDA_EXCLUDEFROMCAPTURE`（Windows 10 2004+）；不支持时回退 `WDA_MONITOR`（共享屏幕显示黑块）；设置项关闭时恢复 `WDA_NONE`。仅对主窗口生效，弹窗/抽屉位于同一 WebView 窗口内。
+- **凭据存放**：ASR 凭据仅保存在本机 `localStorage`（原型阶段），不上传仓库；生产建议迁移至 Windows Credential Manager，由 Rust 侧读取并建连，渲染进程不接触明文。
+- **CSP**：`tauri.conf.json` 当前 `security.csp` 为 `null`（便于原型联调）。上线前建议配置严格 CSP，至少限制 `connect-src` 为自身资源与 `wss://asr.cloud.tencent.com`、`wss://maas-api.unisound.com`。
+- **音频流向**：本地引擎模式音频不出本机；启用云端引擎时 PCM 仅发往所选服务商端点；当前版本尚未在桌面端真实建立云端连接。
+- **依赖面**：运行时依赖仅 React、Tauri API（及未启用的 zustand / lucide-react），无远程脚本注入；字体为唯一外部样式资源。
+
+## 11. 测试与质量保障
+
+| 层级 | 工具 | 覆盖 |
+| --- | --- | --- |
+| 领域逻辑 | `node --test`（`npm test`，25 项） | `decisionEngine`：断句、声纹三级判决、质心更新、导图锁保护、3D 投影、漏洞启发式、工程完整性；`tencentAsr`：设置归一/校验/持久化、签名 URL、结果解析、探测、流式会话、设置面板要素；`unisoundAsr`：设置归一、热词解析计数、校验规则、URL/Bearer/start 帧、ResultVO 解析、探测、流式会话、工程完整性 |
+| 类型与构建 | `tsc`（strict、noEmit）+ `vite build` | 全量 `src/` 类型检查与产物打包 |
+| 原型静态与交互 | 浏览器 / Playwright（手动走查，见 `TEST_REPORT.md`） | 各页签渲染、形态切换、设置校验与持久化、响应式无溢出、控制台零报错 |
+| Rust | `cargo test`（`voiceprint.rs` 内嵌测试） | 余弦相似度与三级阈值判决 |
+
+## 12. 现状边界与演进路线
+
+| 能力 | 现状 | 下一步 |
+| --- | --- | --- |
+| 双轨采集 | Rust 侧 WASAPI 实现完成，Linux 下编译裁剪 | Windows 真机验证音轨分离与采样格式协商 |
+| ASR 接入 | 设置、校验、协议客户端、响应解析完成；原型测试为模拟 | 在 Rust 侧建立 WebSocket 客户端（TLS + 自定义头），把 PCM 帧接入腾讯云 / 云知声，并复用 `meeting:transcript` 事件 |
+| 本地 ASR | 设置项与回退开关就绪 | 集成 Sherpa-ONNX / SenseVoice 模型推理 |
+| 声纹 | JS/Rust 匹配与更新算法完成，原型为演示置信度 | 接入 CAM++ / WeSpeaker 提取 192 维向量，绑定 X 档案 |
+| 智能总结/策略 | 演示数据驱动 | 接入 LLM 定时/手动总结，遵守 `locked` 节点保护 |
+| 持久化 | localStorage 仅存 ASR 设置 | SQLite + SQLCipher + sqlite-vec 落地建表脚本 |
+| 原生壳 | Tauri 窗口/命令/事件/防录屏完成 | Windows 打包（图标、MSI/NSIS）、自动更新与代码签名 |
+
+## 13. 相关文档
+
+- [BUILD_GUIDE.md](./BUILD_GUIDE.md) —— 编译环境搭建、构建打包、排错与发布流程
+- [TECH_ARCHITECTURE.md](./TECH_ARCHITECTURE.md) —— Windows 技术选型与 AI 管线选型
+- [PRD_UX_DESIGN.md](./PRD_UX_DESIGN.md) —— 产品需求与 UX 交互规范
+- [DATABASE_SCHEMA.sql](./DATABASE_SCHEMA.sql) —— SQLite 建表脚本
+- [../TEST_REPORT.md](../TEST_REPORT.md) —— 自动化测试与交互走查报告
+- [../README.md](../README.md) —— 项目总览与快速开始

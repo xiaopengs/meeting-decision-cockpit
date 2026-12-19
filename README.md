@@ -6,6 +6,8 @@
 >
 > 无需安装任何环境，浏览器直接打开即可体验完整高保真交互原型。
 
+> **文档导航**：[整体架构方案说明](docs/ARCHITECTURE.md) · [编译环境指导](docs/BUILD_GUIDE.md) · [技术架构选型](docs/TECH_ARCHITECTURE.md) · [PRD / UX 设计规范](docs/PRD_UX_DESIGN.md) · [测试验证报告](TEST_REPORT.md)
+
 ![会议决策驾驶舱 · 主工作台（实时流）](docs/screenshots/01-live-timeline.webp)
 
 ## 目录结构
@@ -14,6 +16,8 @@
 meeting-decision-cockpit/
 ├── docs/
 │   ├── screenshots/              # 原型界面截图（本 README 引用）
+│   ├── ARCHITECTURE.md           # 整体架构方案说明（分层、模块清单、关键链路、协议对比、安全与演进）
+│   ├── BUILD_GUIDE.md            # 编译环境指导（Windows/MSVC/Rust/WebView2 安装、自检、排错、CI 与发布）
 │   ├── PRD_UX_DESIGN.md          # 产品需求与 UX 交互设计规范
 │   ├── TECH_ARCHITECTURE.md      # Windows 技术架构与 AI 管线选型
 │   └── DATABASE_SCHEMA.sql       # SQLite + sqlite-vec 本地加密建表脚本
@@ -57,6 +61,56 @@ meeting-decision-cockpit/
 │   └── unisoundAsr.test.mjs      # 云知声 MaaS 实时转写配置/校验/协议/解析/探测/流式会话测试
 └── TEST_REPORT.md                # 自动化测试验证报告
 ```
+
+## 架构总览
+
+同一产品以三种形态交付，共用一套领域逻辑与视觉规范：
+
+| 形态 | 入口 | 运行时 | 说明 |
+| --- | --- | --- | --- |
+| ① 高保真单文件原型 | `prototype/meeting_decision_cockpit.html` | 浏览器 | 内联 CSS/JS + SVG 图标精灵，无构建、无依赖；视觉与交互基线，GitHub Pages 直接发布 |
+| ② React Web 版 | `index.html` + `src/` | Node.js + 浏览器 | React 18 + TypeScript + Vite 6，组件 1:1 迁移原型 |
+| ③ Windows 桌面版 | `src-tauri/` | Tauri 2.0 + WebView2 | Rust 原生层：WASAPI 双轨采集、Win32 防录屏、声纹匹配 |
+
+```text
+┌──────────────────────────────── 展现层 src/cockpit/ ────────────────────────────────┐
+│ MeetingCockpit（壳/状态） · LivePanel · StrategyPanel · MapPanel · StancePanel ·     │
+│ TodoPanel · BottomCards · SidePanel · InsightModal · SettingsPanel · cockpit.css    │
+├──────────────────── 集成层 src/hooks/ + src/types/ ─────────────────────────────────┤
+│ useMeetingStream（Tauri 运行时探测 / invoke / listen）· 领域类型定义                  │
+├──────────────────── 领域层 src/core/（纯 ESM + .d.ts，可被 Node 直测）──────────────┤
+│ decisionEngine · asrSettings · tencentAsr · unisoundAsr                              │
+├──────────────────── 原生层 src-tauri/src/（Rust）──────────────────────────────────┤
+│ lib.rs 命令/事件 · audio_capture.rs WASAPI 双轨 · privacy.rs 防录屏 · voiceprint.rs  │
+└─────────────────────────────────────────────────────────────────────────────────────┘
+   存储：localStorage[meeting-cockpit.asr.v1]（现状） → SQLite + sqlite-vec（规划）
+   外部：腾讯云实时语音识别 · 云知声 MaaS 实时转写 · Google Fonts（可回退系统字体）
+```
+
+- **关键链路**：WASAPI 双轨 → `mpsc` → `TranscriptEvent` → `meeting:transcript` 事件 → 前端；云端 ASR 由「设置校验 → 探测/建连 → `start`/PCM/`end` 帧 → 结果解析」四段组成，腾讯云 HMAC 签名入 URL、云知声 Bearer 头由原生层建连。
+- **状态模型**：`MeetingCockpit` 集中持有页签、筛选、播放等状态；`LivePanel` 持有「时间轴 / 实时字幕」形态切换；`StancePanel` / `SettingsPanel` 各自持有局部状态。
+- **响应式**：断点 1180 / 900 / 520 px；实时字幕区在窄视口按 360 / 320 / 300 px 固定高度并内部滚动。
+- 完整的分层说明、模块清单、时序图、云端协议对比、数据模型、安全边界、现状与演进路线见 **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**。
+
+## 编译环境要求
+
+| 目标 | 前置环境 | 构建 / 运行 |
+| --- | --- | --- |
+| 高保真原型 | 任意现代浏览器（Chrome / Edge） | 无需构建：直接打开 `prototype/meeting_decision_cockpit.html` 或访问在线版 |
+| React Web 版 | Git、**Node.js 20 LTS+（≥18.18）**、npm、8 GB 内存建议 | `npm install` → `npm run dev`（:1420）/ `npm run build`（`tsc` 严格检查 + Vite 打包）/ `npm test`（25 项） |
+| Windows 桌面版 | 上述全部 + **Windows 10 2004+ / 11**、**VS 2022 C++ 生成工具**（MSVC v143 + Windows SDK）、**Rust stable-msvc**（≥1.77.2）、**WebView2 Runtime** | `npm run tauri dev` / `npm run tauri build`（MSI / NSIS 产物在 `src-tauri/target/release/bundle/`） |
+
+Windows 从零安装（管理员 PowerShell）：
+
+```powershell
+winget install --id OpenJS.NodeJS.LTS -e
+winget install --id Microsoft.VisualStudio.2022.BuildTools -e --override "--wait --quiet --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+winget install --id Rustlang.Rustup -e
+winget install --id Microsoft.EdgeWebView2Runtime -e
+rustup default stable-x86_64-pc-windows-msvc
+```
+
+> 逐步安装说明、环境自检清单、常见编译错误排查（链接器缺失、GNU 工具链、端口占用、图标缺失、镜像配置）、Rust 单测与 CI / Pages 发布流程，详见 **[docs/BUILD_GUIDE.md](docs/BUILD_GUIDE.md)**。
 
 ## 原型截图
 
@@ -108,20 +162,20 @@ meeting-decision-cockpit/
 ### 1. 直接体验高保真交互原型（无需环境）
 直接用 Chrome / Edge 双击打开 `prototype/meeting_decision_cockpit.html`，或访问在线版 <https://xiaopengs.github.io/meeting-decision-cockpit/>。
 
-### 2. 本地运行 React 版驾驶舱工作台（Node 18+）
+### 2. 本地运行 React 版驾驶舱工作台（Node 20 LTS+，最低 18.18）
 ```bash
 npm install
 npm run dev      # http://localhost:1420
 npm run build    # 类型检查 + 产物构建到 dist/
 ```
 
-### 3. 运行核心业务逻辑自动化测试（Node 18+）
+### 3. 运行核心业务逻辑自动化测试（Node 20 LTS+）
 ```bash
 npm test
 ```
 
 ### 4. 在 Windows 10/11 本机启动完整桌面应用
-前置环境：Node.js 18+、Rust (MSVC toolchain)、WebView2 Runtime（Win10/11 已内置）。
+前置环境：Node.js 20 LTS+、VS 2022 C++ 生成工具（MSVC + Windows SDK）、Rust stable-msvc（≥1.77.2）、WebView2 Runtime（Win11 已内置）。从零安装、环境自检与排错见 [docs/BUILD_GUIDE.md](docs/BUILD_GUIDE.md)。
 ```bash
 npm install
 npm run tauri dev
