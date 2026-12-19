@@ -1,8 +1,11 @@
+//! 双轨音频采集：系统内录（WASAPI Loopback，对方）+ 麦克风（我方）。
+//!
+//! 本文件只负责「轨道 → 线程 → channel」的编排；内录链路的全部编解码、帧切分、
+//! 静音补帧、退避重连与统计逻辑都收敛在 `src-tauri/audio-core`（可跨平台 `cargo test`）。
+
 use serde::Serialize;
-use std::sync::{
-    atomic::{AtomicBool, Ordering},
-    Arc,
-};
+use std::sync::atomic::AtomicBool;
+use std::sync::Arc;
 use tokio::sync::mpsc::Sender;
 
 #[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
@@ -16,107 +19,58 @@ pub enum AudioTrack {
 pub struct AudioChunk {
     pub track: AudioTrack,
     pub pcm_i16: Vec<i16>,
+    /// 由 audio-core 在切帧时顺带算好的 RMS（消费者不再重复扫描）
+    pub rms: f32,
+    /// 该帧由静音/补帧路径产生
+    pub is_silence: bool,
+    /// 采样时钟锚定的帧结束时间（epoch ms），不受背压 / 补帧影响
     pub timestamp_ms: u64,
 }
 
+/// 启动内录 + 麦克风两条采集轨（Windows）。
+///
+/// 投递使用非阻塞 `try_send`：下游队列满时丢弃该帧并计入背压统计，采集线程绝不被阻塞。
 #[cfg(target_os = "windows")]
 pub fn spawn_dual_track_capture(tx: Sender<AudioChunk>) -> Arc<AtomicBool> {
+    use meeting_audio_core::wasapi_driver::run_track_loop;
+    use meeting_audio_core::{EmitStatus, PcmEvent};
     use std::thread;
+    use tokio::sync::mpsc::error::TrySendError;
 
     let running = Arc::new(AtomicBool::new(true));
 
-    let run_lb = Arc::clone(&running);
-    let tx_lb = tx.clone();
-    thread::Builder::new()
-        .name("wasapi-loopback".into())
-        .spawn(move || {
-            while run_lb.load(Ordering::Relaxed) {
-                if let Err(e) = capture_loop(AudioTrack::SystemLoopback, Arc::clone(&run_lb), tx_lb.clone()) {
-                    eprintln!("[WASAPI Loopback] 采集异常，500ms 后重连: {e}");
-                    thread::sleep(std::time::Duration::from_millis(500));
-                }
-            }
-        })
-        .expect("无法创建系统内录线程");
-
-    let run_mic = Arc::clone(&running);
-    thread::Builder::new()
-        .name("wasapi-mic".into())
-        .spawn(move || {
-            while run_mic.load(Ordering::Relaxed) {
-                if let Err(e) = capture_loop(AudioTrack::Microphone, Arc::clone(&run_mic), tx.clone()) {
-                    eprintln!("[WASAPI Mic] 采集异常，500ms 后重连: {e}");
-                    thread::sleep(std::time::Duration::from_millis(500));
-                }
-            }
-        })
-        .expect("无法创建麦克风采集线程");
+    for (track, loopback) in [
+        (AudioTrack::SystemLoopback, true),
+        (AudioTrack::Microphone, false),
+    ] {
+        let run = Arc::clone(&running);
+        let tx = tx.clone();
+        thread::Builder::new()
+            .name(if loopback { "wasapi-loopback".into() } else { "wasapi-mic".into() })
+            .spawn(move || {
+                run_track_loop(loopback, run, |ev: PcmEvent| {
+                    let chunk = AudioChunk {
+                        track,
+                        pcm_i16: ev.pcm,
+                        rms: ev.rms,
+                        is_silence: ev.is_silence,
+                        timestamp_ms: ev.timestamp_ms,
+                    };
+                    match tx.try_send(chunk) {
+                        Ok(()) => EmitStatus::Ok,
+                        Err(TrySendError::Full(_)) => EmitStatus::Dropped,
+                        Err(TrySendError::Closed(_)) => EmitStatus::Closed,
+                    }
+                });
+            })
+            .expect("无法创建 WASAPI 采集线程");
+    }
 
     running
 }
 
-#[cfg(target_os = "windows")]
-fn capture_loop(
-    track: AudioTrack,
-    running: Arc<AtomicBool>,
-    tx: Sender<AudioChunk>,
-) -> anyhow::Result<()> {
-    use std::collections::VecDeque;
-    use std::time::{SystemTime, UNIX_EPOCH};
-    use wasapi::{get_default_device, Direction, SampleType, ShareMode, WaveFormat};
-
-    wasapi::initialize_mta().ok();
-
-    let device_dir = match track {
-        AudioTrack::SystemLoopback => Direction::Render,
-        AudioTrack::Microphone => Direction::Capture,
-    };
-
-    let device = get_default_device(&device_dir)?;
-    let mut audio_client = device.get_iaudioclient()?;
-    let desired_format = WaveFormat::new(16, 16, &SampleType::Int, 16_000, 1, None);
-    let (_def_time, min_time) = audio_client.get_periods()?;
-
-    audio_client.initialize_client(
-        &desired_format,
-        min_time,
-        &Direction::Capture,
-        &ShareMode::Shared,
-        true,
-    )?;
-
-    let h_event = audio_client.set_get_eventhandle()?;
-    let capture_client = audio_client.get_audiocaptureclient()?;
-    audio_client.start_stream()?;
-
-    const CHUNK_BYTES: usize = 3200 * 2; // 200ms @ 16kHz mono i16
-    let mut byte_queue: VecDeque<u8> = VecDeque::with_capacity(CHUNK_BYTES * 2);
-
-    while running.load(Ordering::Relaxed) {
-        let _ = h_event.wait_for_event(200);
-        if !running.load(Ordering::Relaxed) {
-            break;
-        }
-        let _ = capture_client.read_from_device_to_deque(&mut byte_queue);
-
-        while byte_queue.len() >= CHUNK_BYTES {
-            let mut pcm_i16 = Vec::with_capacity(3200);
-            for _ in 0..3200 {
-                let lo = byte_queue.pop_front().unwrap_or(0);
-                let hi = byte_queue.pop_front().unwrap_or(0);
-                pcm_i16.push(i16::from_le_bytes([lo, hi]));
-            }
-            let timestamp_ms = SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .map(|d| d.as_millis() as u64)
-                .unwrap_or(0);
-
-            if tx.blocking_send(AudioChunk { track, pcm_i16, timestamp_ms }).is_err() {
-                break;
-            }
-        }
-    }
-
-    audio_client.stop_stream().ok();
-    Ok(())
+#[cfg(not(target_os = "windows"))]
+pub fn spawn_dual_track_capture(_tx: Sender<AudioChunk>) -> Arc<AtomicBool> {
+    // 非 Windows 平台暂无设备采集实现（用于跑通命令链路与自动化测试）
+    Arc::new(AtomicBool::new(true))
 }

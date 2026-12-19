@@ -71,7 +71,8 @@
 │  unisoundAsr.js：云知声 Bearer / start 帧 / 探测 / 流式会话 / 错误码映射      │
 ├────────────────────────────────────────────────────────────────────────────┤
 │ 原生层  src-tauri/src/（Rust，Tauri 2.0 命令与事件）                         │
-│  lib.rs（命令注册/事件推送）· audio_capture.rs（WASAPI 双轨）                 │
+│  lib.rs（命令注册/事件推送/静音过滤）· audio_capture.rs（WASAPI 双轨编排）     │
+│  audio-core/（零拷贝直写帧切分 + 内录状态机 + AVX-512/AVX2 RMS）              │
 │  privacy.rs（WDA 防录屏）· voiceprint.rs（余弦匹配三级判决 + Rust 单测）      │
 ├────────────────────────────────────────────────────────────────────────────┤
 │ 存储与外部服务                                                               │
@@ -105,8 +106,14 @@
 
 ### 3.5 原生层（`src-tauri/src/`）
 
-- `lib.rs`：注册 3 个 Tauri 命令（`set_privacy_protection`、`start_meeting_capture`、`stop_meeting_capture`），管理采集运行标志 `MeetingState`；异步任务消费 `mpsc::channel<AudioChunk>(64)`，按 RMS 阈值（<350 视为静音）过滤，组装 `TranscriptEvent` 并通过 `app.emit("meeting:transcript", …)` 推送；`setup` 中对主窗口默认开启防录屏保护。
-- `audio_capture.rs`：`spawn_dual_track_capture` 启动两条独立线程（`wasapi-loopback` 读默认 Render 设备、`wasapi-mic` 读默认 Capture 设备），经 `wasapi` crate 以共享模式、16 kHz / 16-bit / 单声道 PCM 采集，按 200 ms（3200 采样）切片成 `AudioChunk` 发送，异常后 500 ms 重连。非 Windows 平台由 `#[cfg]` 裁剪。
+- `lib.rs`：注册 3 个 Tauri 命令（`set_privacy_protection`、`start_meeting_capture`、`stop_meeting_capture`），管理采集运行标志 `MeetingState`；异步任务消费 `mpsc::channel<AudioChunk>(64)`，直接读取采集层已算好的 `AudioChunk.rms`，按阈值（`rms < 350` 或 `is_silence`）过滤静音，组装 `TranscriptEvent` 并通过 `app.emit("meeting:transcript", …)` 推送；`setup` 中对主窗口默认开启防录屏保护。
+- `audio_capture.rs`：薄编排层，`spawn_dual_track_capture` 启动两条独立线程（`wasapi-loopback` 读默认 Render 设备、`wasapi-mic` 读默认 Capture 设备）；每轨调用 `meeting_audio_core::wasapi_driver::run_track_loop`，把 `PcmEvent` 经 `tx.try_send` 非阻塞投递给下游（队列满计 `Dropped` 并继续采集，下游关闭即停止），不再阻塞采集线程。非 Windows 平台由 `#[cfg]` 裁剪。
+- `audio-core/`（`meeting-audio-core`，独立 crate，纯逻辑可在 Linux 单测，Windows 驱动经 `--target x86_64-pc-windows-msvc` 检查）：
+  - `framer.rs`：定长帧切分（默认 3200 采样 / 200 ms），`spare_bytes` + `commit_spare` 零拷贝直写，设备缓冲直接写入帧缓冲；`commit_spare_plain` 为未满帧快速通道；
+  - `rms.rs`：`i16` RMS，运行时派发 AVX-512（4 路累加器）→ AVX2 → f64 标量；`max_epi16(-32767)` 钳位防 `-32768²` 成对求和溢出 `i32`；
+  - `pump.rs`：内录状态机 `LoopbackPump`，覆盖空闲补静音帧（单次 ≤10 帧突发、长休眠只重锚时钟）、`DATA_DISCONTINUITY` 丢半帧并重锚、设备错误指数退避（500 ms → 1 s → 2 s → 4 s → 上限 5 s）与重连重置、背压计数、采样时钟推导的严格单调时间戳（`base + (seq+1)*frame_ms`，`frame_ms` 构造期缓存免每帧除法）及 `PumpStats` 诊断统计；
+  - `convert.rs`：格式回退转换（多声道下混、整数倍盒式抽取、非整数倍线性重采样、i16/i32/f32 解码、跨包半帧/相位连续）；
+  - `wasapi_driver.rs`（`cfg(windows)`）：优先 `AUTOCONVERTPCM` 16 kHz 单声道 i16，设备拒绝时自动回退 `GetMixFormat()` 原生格式；读包/等待错误不再被 `let _ =` 吞掉，事件超时按采样时钟补静音，`MAX_PACKET_FRAMES = 32_000` 保护单包异常。
 - `privacy.rs`：调用 `SetWindowDisplayAffinity`，优先 `WDA_EXCLUDEFROMCAPTURE`，失败回退 `WDA_MONITOR`；关闭时恢复 `WDA_NONE`；非 Windows 返回明确错误。
 - `voiceprint.rs`：余弦相似度、最近邻匹配与三级判决（0.78 / 0.65），附 Rust 单元测试；与前端 `decisionEngine.js` 的声纹判决阈值保持一致。
 
@@ -133,6 +140,7 @@ meeting-decision-cockpit/
 │   ├── core/                   # 纯逻辑模块 + d.ts（见 3.3）
 │   └── cockpit/                # 展现层组件、data、icons、clipboard、cockpit.css
 ├── src-tauri/                  # Cargo.toml / tauri.conf.json / capabilities / src/*.rs
+│   └── audio-core/             # meeting-audio-core：framer / rms / pump / convert / wasapi_driver + tests/
 ├── tests/                      # node:test 用例（decisionEngine / tencentAsr / unisoundAsr）
 ├── docs/                       # 本文档、构建指南、选型、PRD、数据库脚本、截图
 ├── README.md / TEST_REPORT.md
@@ -148,10 +156,11 @@ sequenceDiagram
     participant CH as mpsc::channel&lt;AudioChunk&gt;
     participant LIB as lib.rs 异步任务
     participant FE as WebView (useMeetingStream)
-    WASAPI->>WASAPI: Loopback / Mic 16kHz·16bit·Mono，200ms 切片
-    WASAPI->>CH: AudioChunk { track, pcm_i16, timestamp_ms }
+    WASAPI->>WASAPI: Loopback/Mic 16kHz·16bit·Mono，read_from_device 直写帧缓冲，200ms 切片
+    WASAPI->>WASAPI: LoopbackPump：AVX RMS + 采样时钟时间戳 + 空闲补静音/重连退避
+    WASAPI->>CH: try_send AudioChunk { track, pcm_i16, rms, is_silence, timestamp_ms }（满则丢弃并计数）
     CH->>LIB: recv()
-    LIB->>LIB: calc_rms，< 350 丢弃；组装 TranscriptEvent
+    LIB->>LIB: rms < 350 或 is_silence 丢弃；组装 TranscriptEvent
     LIB-->>FE: app.emit("meeting:transcript", event)
     FE->>FE: isFinal ? 定稿列表 : 草稿态（setInterim）
 ```
@@ -261,12 +270,14 @@ SQLite 侧已给出 6 张表的建表脚本（`docs/DATABASE_SCHEMA.sql`）：`m
 | 类型与构建 | `tsc`（strict、noEmit）+ `vite build` | 全量 `src/` 类型检查与产物打包 |
 | 原型静态与交互 | 浏览器 / Playwright（手动走查，见 `TEST_REPORT.md`） | 各页签渲染、形态切换、设置校验与持久化、响应式无溢出、控制台零报错 |
 | Rust | `cargo test`（`voiceprint.rs` 内嵌测试） | 余弦相似度与三级阈值判决 |
+| Rust 音频核心 | `cd src-tauri/audio-core && cargo test`（lib 31 项 + 边界集成 21 项） | 帧切分/零拷贝直写、RMS（AVX-512/AVX2/标量一致性、`-32768` 溢出）、格式转换回退、内录状态机 21 项边界（静音补帧、长休眠、不连续、设备错误退避/重连、背压、关闭、1 小时时钟零漂移、混合包长守恒等） |
+| Rust 音频基准 | `cargo run --release --example loopback_bench` | 单帧 3200 采样：旧链路 ~17.1 µs → 新链路 ~175 ns（约 98–100×；剔除模拟设备写入后纯处理约 214×），测试见 `TEST_REPORT.md` |
 
 ## 12. 现状边界与演进路线
 
 | 能力 | 现状 | 下一步 |
 | --- | --- | --- |
-| 双轨采集 | Rust 侧 WASAPI 实现完成，Linux 下编译裁剪 | Windows 真机验证音轨分离与采样格式协商 |
+| 双轨采集 | Rust 侧 WASAPI 实现完成，Linux 下编译裁剪；核心逻辑抽到 `meeting-audio-core` 并在本机通过 52 项 Rust 测试，Windows 驱动经 `cargo check --target x86_64-pc-windows-msvc` 检查 | Windows 真机验证音轨分离、默认输出设备切换重连与采样格式协商 |
 | ASR 接入 | 设置、校验、协议客户端、响应解析完成；原型测试为模拟 | 在 Rust 侧建立 WebSocket 客户端（TLS + 自定义头），把 PCM 帧接入腾讯云 / 云知声，并复用 `meeting:transcript` 事件 |
 | 本地 ASR | 设置项与回退开关就绪 | 集成 Sherpa-ONNX / SenseVoice 模型推理 |
 | 声纹 | JS/Rust 匹配与更新算法完成，原型为演示置信度 | 接入 CAM++ / WeSpeaker 提取 192 维向量，绑定 X 档案 |

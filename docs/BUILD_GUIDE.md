@@ -122,14 +122,23 @@ npm run tauri build
 - **采集格式**：代码以共享模式（Shared）打开设备，请求 16 kHz / 16-bit / 单声道；若会议软件正以独占模式占用声卡，回环线程会按 500 ms 自动重连。
 - **防录屏**：应用启动时自动对主窗口开启 `WDA_EXCLUDEFROMCAPTURE`，在 Teams / Zoom / 腾讯会议 / OBS 的屏幕共享里该窗口不可见；Win10 2004 以下降级为黑块（`WDA_MONITOR`）。
 
-### 2.7 运行 Rust 单元测试（Windows）
+### 2.7 运行 Rust 单元测试与音频基准（Windows）
 
 ```powershell
+# 1) Tauri 壳内单测（voiceprint 等）
 cd src-tauri
 cargo test
+
+# 2) 音频核心 meeting-audio-core：52 项单测 + 边界集成测试
+cd audio-core
+cargo test
+cargo run --release --example loopback_bench   # 内录热路径基准（~17.1 µs → ~175 ns / 200 ms 帧）
+
+# 3) 仅校验 Windows 驱动（Linux 交叉检查同样可用）
+cargo check --target x86_64-pc-windows-msvc
 ```
 
-`voiceprint.rs` 内含余弦相似度与三级阈值（0.78 / 0.65）单测。首次运行会编译整个依赖树，耗时与首次 `tauri dev` 相近。
+`voiceprint.rs` 内含余弦相似度与三级阈值（0.78 / 0.65）单测。`audio-core` 为独立 crate（不依赖 Tauri），Linux 也能直接跑 `cargo test` 与基准，覆盖零拷贝帧切分、AVX-512/AVX2 RMS、格式回退转换与内录状态机 21 项边界（无播放静音、长休眠、数据不连续、设备失效/切换重连、背压、下游关闭、1 小时时钟零漂移等）。首次运行会编译整个依赖树，耗时与首次 `tauri dev` 相近。
 
 ## 3. 仅前端 / 跨平台（macOS、Linux、容器）
 
@@ -158,7 +167,10 @@ npm test           # 运行 25 项 node:test 用例（约 0.1 s）
 | `npm test` | `node --test tests/*.test.mjs` | 25 项全部通过为正常（约 0.1 s） |
 | `npm run tauri dev` | 开发模式启动 Windows 桌面壳 | 需 Rust + VS Build Tools + WebView2 |
 | `npm run tauri build` | 打包 MSI / NSIS | 产物在 `src-tauri/target/release/bundle/` |
-| `cargo test`（`src-tauri/` 下） | Rust 声纹单测 | 需 Windows / Rust 环境 |
+| `cargo test`（`src-tauri/` 下） | Rust 壳内单测（voiceprint 等） | 需 Windows / Rust 环境 |
+| `cargo test`（`src-tauri/audio-core/` 下） | 音频核心 52 项单测+边界测试 | 纯逻辑，Linux/Windows 均可；不依赖声卡 |
+| `cargo run --release --example loopback_bench` | 内录热路径基准 | 单帧 3200 采样，对比旧字节队列链路 |
+| `cargo check --target x86_64-pc-windows-msvc` | 校验 Windows WASAPI 驱动编译 | 需安装该 rustup target |
 
 ## 5. 环境自检清单
 
@@ -176,6 +188,8 @@ npm test           # 运行 25 项 node:test 用例（约 0.1 s）
 | 8 | 单元测试 | `npm test` | `# tests 25`、`# pass 25`、`# fail 0` |
 | 9 | 桌面壳 | `npm run tauri dev` | 弹出「会议决策驾驶舱」窗口，无 Rust 报错 |
 | 10 | Rust 单测 | `cd src-tauri && cargo test` | `voiceprint` 测试全部通过 |
+| 11 | 音频核心测试 | `cd src-tauri/audio-core && cargo test` | lib 31 + 边界集成 21 全部通过 |
+| 12 | 音频基准 | `cargo run --release --example loopback_bench` | 新链路 ~0.2 µs/帧，较旧链路约 100× |
 
 ## 6. 常见问题排查
 

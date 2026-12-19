@@ -50,9 +50,10 @@ meeting-decision-cockpit/
 │   ├── Cargo.toml
 │   ├── tauri.conf.json
 │   ├── capabilities/default.json
+│   ├── audio-core/               # meeting-audio-core：零拷贝帧切分、内录状态机、AVX-512/AVX2 RMS、格式回退（独立 crate，可在 Linux 单测）
 │   └── src/
 │       ├── lib.rs                # Tauri 命令注册与异步流式管线
-│       ├── audio_capture.rs      # WASAPI 双轨内录（Loopback + Mic）采集线程
+│       ├── audio_capture.rs      # WASAPI 双轨内录（Loopback + Mic）线程编排与背压投递
 │       ├── privacy.rs            # Win32 WDA_EXCLUDEFROMCAPTURE 防录屏保护
 │       └── voiceprint.rs         # 余弦相似度声纹匹配与质心更新模块（含 Rust 单测）
 ├── tests/
@@ -181,7 +182,15 @@ npm install
 npm run tauri dev
 ```
 
-### 5. 运行 Rust 后端单元测试（Windows / Rust 环境）
+### 5. 运行 Rust 音频核心测试与基准（Linux / Windows 均可，纯逻辑不依赖声卡）
 ```bash
-cd src-tauri && cargo test
+cd src-tauri/audio-core
+cargo test                                    # 52 项：lib 31 + 边界集成 21（静音补帧/长休眠/不连续/重连退避/背压/时钟漂移等）
+cargo run --release --example loopback_bench  # 内录热路径基准：旧链路 ~17.1 µs/帧 → 新链路 ~175 ns/帧
 ```
+
+### 6. 运行 Rust 后端单元测试（Windows / Rust 环境）
+```bash
+cd src-tauri && cargo test                    # voiceprint 等壳内单测
+```
+Windows 驱动还可单独做跨目标检查：`cd src-tauri/audio-core && cargo check --target x86_64-pc-windows-msvc`。

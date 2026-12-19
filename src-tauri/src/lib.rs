@@ -3,6 +3,7 @@ mod privacy;
 pub mod voiceprint;
 
 use audio_capture::{AudioChunk, AudioTrack};
+
 use serde::Serialize;
 use std::sync::{
     atomic::{AtomicBool, Ordering},
@@ -40,6 +41,7 @@ fn start_meeting_capture(app: AppHandle, state: State<'_, MeetingState>) -> Resu
         return Ok(());
     }
 
+    // 64 帧 × 200 ms ≈ 12.8 s 缓冲；下游阻塞时由采集侧非阻塞丢弃并计入背压统计
     let (tx, mut rx) = mpsc::channel::<AudioChunk>(64);
 
     #[cfg(target_os = "windows")]
@@ -53,8 +55,9 @@ fn start_meeting_capture(app: AppHandle, state: State<'_, MeetingState>) -> Resu
     tauri::async_runtime::spawn(async move {
         let mut idx: u64 = 1;
         while let Some(chunk) = rx.recv().await {
-            let rms = calc_rms(&chunk.pcm_i16);
-            if rms < 350.0 {
+            // RMS 已由 audio-core 在切帧时顺带算好（AVX2），这里不再重复扫描 3200 个采样
+            let rms = chunk.rms;
+            if chunk.is_silence || rms < 350.0 {
                 continue;
             }
             let (speaker_id, speaker_name, confidence) = match chunk.track {
@@ -86,14 +89,6 @@ fn stop_meeting_capture(state: State<'_, MeetingState>) -> Result<(), String> {
         flag.store(false, Ordering::Relaxed);
     }
     Ok(())
-}
-
-fn calc_rms(samples: &[i16]) -> f32 {
-    if samples.is_empty() {
-        return 0.0;
-    }
-    let sum_sq: f64 = samples.iter().map(|&s| (s as f64) * (s as f64)).sum();
-    (sum_sq / samples.len() as f64).sqrt() as f32
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]

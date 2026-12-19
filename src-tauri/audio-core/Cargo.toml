@@ -1,0 +1,11 @@
+[package]
+name = "meeting-audio-core"
+version = "0.1.0"
+edition = "2021"
+description = "会议决策驾驶舱音频采集核心：回环（内录）/麦克风 帧化、能量计算与边界状态机"
+license = "MIT"
+
+[dependencies]
+
+[target.'cfg(target_os = "windows")'.dependencies]
+wasapi = "0.16"
