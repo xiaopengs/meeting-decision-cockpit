@@ -192,4 +192,18 @@ test('Project Integrity: 校验原型 HTML、设计文档与 Tauri Rust 核心�
   assert.ok(protoHtml.includes('观点立场矩阵'));
   assert.ok(protoHtml.includes('共识脑图'));
   assert.ok(protoHtml.includes('待办与责任人'));
+  for (const needle of [
+    'data-theme="mist"',
+    'html[data-theme="frost"]',
+    'id="themeToggle"',
+    'class="frostScene"',
+    'data-theme-set="mist"',
+    'data-theme-set="frost"',
+    'var THEME_KEY',
+    'mdc-theme',
+    'id="i-snow"',
+    'id="i-sun"',
+  ]) {
+    assert.ok(protoHtml.includes(needle), `原型缺少主题要素: ${needle}`);
+  }
 });
