@@ -1,46 +1,36 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { SPEAKER_NAMES, SPEAKER_PROFILES, type ChartCol, type WhoId } from './data';
+import { speakerByName, type Speaker } from '../core/speakerRegistry';
+import type { ChartCol } from './data';
 import { Icon } from './icons';
 
-type FilterWho = '' | WhoId;
-type LiveMode = 'chart' | 'subtitle';
+type LiveMode = 'subtitle' | 'chart';
 
 interface LivePanelProps {
   active: boolean;
   cols: ChartCol[];
   newestT: string | null;
-  filterWho: FilterWho;
+  registry: Record<string, Speaker>;
+  order: string[];
+  filterWho: string;
   selectedT: string | null;
   playing: boolean;
   quoteMeta: string;
   quoteText: string;
   onTogglePlay: () => void;
-  onToggleFilter: (who: WhoId) => void;
+  onFilterClick: (who: string) => void;
   onSelectCol: (col: ChartCol) => void;
+  /** 首页右栏（发言分布 + 待办事项），与实时字幕同处首页双排网格 */
+  side?: React.ReactNode;
 }
 
-const CHIPS: { who: WhoId; label: string; color: string }[] = [
-  { who: 'us', label: '我方', color: '#15171a' },
-  { who: 'zhang', label: '张明远', color: '#c3c9cf' },
-  { who: 'li', label: '李敏', color: '#8dbdb0' },
-  { who: 'b', label: '发言人B', color: '#c4b1e9' },
-];
-
-const NAME_TO_WHO: Record<string, WhoId> = {
-  [SPEAKER_NAMES.us]: 'us',
-  [SPEAKER_NAMES.zhang]: 'zhang',
-  [SPEAKER_NAMES.li]: 'li',
-  [SPEAKER_NAMES.b]: 'b',
-};
-
-const SUB_COPY: Record<LiveMode, { title: string; sub: string }> = {
-  chart: {
-    title: '现场节奏',
-    sub: '每 2 分钟 · 发言人强度按声纹归属 · 点击色块回看该段原话',
-  },
+const MODE_COPY: Record<LiveMode, { title: string; sub: string }> = {
   subtitle: {
     title: '实时字幕',
     sub: '按发言顺序垂直滚动 · 声纹归属发言人 · 新字幕自动定位到底部',
+  },
+  chart: {
+    title: '现场节奏',
+    sub: '每 2 分钟 · 发言人强度按声纹归属 · 点击色块回看该段原话',
   },
 };
 
@@ -55,32 +45,26 @@ export const LivePanel: React.FC<LivePanelProps> = ({
   active,
   cols,
   newestT,
+  registry,
+  order,
   filterWho,
   selectedT,
   playing,
   quoteMeta,
   quoteText,
   onTogglePlay,
-  onToggleFilter,
+  onFilterClick,
   onSelectCol,
+  side,
 }) => {
+  const [mode, setMode] = useState<LiveMode>('subtitle');
+  const subListRef = useRef<HTMLDivElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const tipRef = useRef<HTMLDivElement>(null);
-  const subListRef = useRef<HTMLDivElement>(null);
   const [tip, setTip] = useState<TipState | null>(null);
   const [tipLeft, setTipLeft] = useState(0);
-  const [mode, setMode] = useState<LiveMode>('chart');
 
-  useLayoutEffect(() => {
-    const el = tipRef.current;
-    const wrap = wrapRef.current;
-    if (!el || !wrap || !tip) return;
-    const tw = el.offsetWidth;
-    const ww = wrap.clientWidth;
-    setTipLeft(clamp(tip.anchor, tw / 2 + 4, Math.max(tw / 2 + 4, ww - tw / 2 - 4)));
-  }, [tip]);
-
-  /* 进入字幕形态或新字幕到达时，垂直滚动到底部 */
+  /* 进入字幕形态 / 新字幕到达时，列表自动定位到底部 */
   useEffect(() => {
     if (mode !== 'subtitle') return;
     const el = subListRef.current;
@@ -94,6 +78,15 @@ export const LivePanel: React.FC<LivePanelProps> = ({
     return () => window.cancelAnimationFrame(id);
   }, [mode, cols.length, newestT, active]);
 
+  useLayoutEffect(() => {
+    const el = tipRef.current;
+    const wrap = wrapRef.current;
+    if (!el || !wrap || !tip) return;
+    const tw = el.offsetWidth;
+    const ww = wrap.clientWidth;
+    setTipLeft(clamp(tip.anchor, tw / 2 + 4, Math.max(tw / 2 + 4, ww - tw / 2 - 4)));
+  }, [tip]);
+
   const handleOver = (e: React.PointerEvent<HTMLDivElement>) => {
     const col = (e.target as HTMLElement).closest('.col') as HTMLElement | null;
     const wrap = wrapRef.current;
@@ -104,7 +97,7 @@ export const LivePanel: React.FC<LivePanelProps> = ({
     const wb = wrap.getBoundingClientRect();
     const r = col.getBoundingClientRect();
     setTip({
-      text: `${col.dataset.time} ${col.dataset.who}：${col.dataset.quote}`,
+      text: `${col.dataset.time} ${col.dataset.name}：${col.dataset.quote}`,
       anchor: r.left + r.width / 2 - wb.left,
     });
   };
@@ -118,28 +111,27 @@ export const LivePanel: React.FC<LivePanelProps> = ({
   };
 
   const last = cols[cols.length - 1];
-  const lastWho = NAME_TO_WHO[last.w] ?? 'us';
-  const lastProfile = SPEAKER_PROFILES[lastWho];
-  const lastLabel = last.w === SPEAKER_NAMES.us ? '我方 · 林知远' : last.w;
-  const nextIsNew = newestT === last.t;
+  const lastSp = last ? speakerByName(registry, order, last.w) : speakerByName(registry, order, order[0]);
+  const lastLabel = lastSp.id === 'us' ? '我方 · 林知远' : lastSp.name;
+  const copy = MODE_COPY[mode];
 
   return (
     <div className={`panel${active ? ' is-active' : ''}`} data-panel="live" role="tabpanel">
-      <div className="liveCard" data-mode={mode}>
-        <div className="liveHead">
-          <div className="liveHeadMain">
-            <div className="liveTitleRow">
-              <h2 id="liveTitle">{SUB_COPY[mode].title}</h2>
+      <div className="homeGrid">
+        <section className="liveCard" data-mode={mode} aria-label="实时字幕">
+          <div className="liveHead">
+            <div className="liveHeadMain">
+              <div className="liveTitleRow">
+                <h2 id="liveTitle">{copy.title}</h2>
+                <span className={`liveBadge${playing ? '' : ' is-paused'}`} id="liveBadge" hidden={mode !== 'subtitle'}>
+                  <i className="rec-dot"></i>
+                  <span id="liveBadgeText">{playing ? '实时转写中' : '已暂停转写'}</span>
+                </span>
+              </div>
+              <p id="liveSub">{copy.sub}</p>
+            </div>
+            <div className="liveTools">
               <div className="modeSeg" id="liveModeSeg" role="group" aria-label="实时流展示形态">
-                <button
-                  type="button"
-                  data-mode="chart"
-                  className={mode === 'chart' ? 'is-on' : ''}
-                  aria-pressed={mode === 'chart'}
-                  onClick={() => setMode('chart')}
-                >
-                  时间轴
-                </button>
                 <button
                   type="button"
                   data-mode="subtitle"
@@ -149,144 +141,176 @@ export const LivePanel: React.FC<LivePanelProps> = ({
                 >
                   实时字幕
                 </button>
-              </div>
-            </div>
-            <p id="liveSub">{SUB_COPY[mode].sub}</p>
-          </div>
-          <div className="liveTools">
-            {CHIPS.map((chip) => (
-              <button
-                key={chip.who}
-                className={`who-chip${filterWho === chip.who ? ' is-on' : ''}`}
-                data-who={chip.who}
-                type="button"
-                onClick={() => onToggleFilter(chip.who)}
-              >
-                <i style={{ background: chip.color }}></i>
-                {chip.label}
-              </button>
-            ))}
-            <button
-              className="round-btn"
-              id="btnPlay"
-              type="button"
-              aria-label={playing ? '暂停实时记录' : '继续实时记录'}
-              onClick={onTogglePlay}
-            >
-              <Icon name={playing ? 'pause' : 'play'} />
-            </button>
-          </div>
-        </div>
-
-        <div className="chartWrap" id="chartWrap" ref={wrapRef} hidden={mode !== 'chart'}>
-          <div
-            className="chart"
-            id="chart"
-            role="group"
-            aria-label="会议发言强度时间轴"
-            data-filter={filterWho}
-            onPointerOver={handleOver}
-            onPointerLeave={() => setTip(null)}
-            onClick={handleClick}
-          >
-            {cols.map((c, i) => (
-              <button
-                key={c.t}
-                type="button"
-                className={`col${selectedT === c.t ? ' is-sel' : ''}${i === cols.length - 1 && nextIsNew ? ' is-new' : ''}`}
-                data-time={c.t}
-                data-who={c.w}
-                data-quote={c.q}
-                aria-label={`${c.t} ${c.w}：${c.q}`}
-              >
-                {c.segs.map((seg, si) => (
-                  <span
-                    key={si}
-                    className={`blk ${seg[0]}`}
-                    style={{ ['--h' as string]: `${14 + seg[1] * 33}px` }}
-                  ></span>
-                ))}
-                <span className="tick">{i % 3 === 0 ? c.t : ''}</span>
-              </button>
-            ))}
-          </div>
-          <div
-            className={`chartTip${tip ? ' is-on' : ''}`}
-            id="chartTip"
-            role="presentation"
-            ref={tipRef}
-            style={{ left: `${tipLeft}px` }}
-          >
-            {tip ? tip.text : ''}
-          </div>
-        </div>
-
-        <div className="subWrap" id="subWrap" hidden={mode !== 'subtitle'}>
-          <div
-            className="subList"
-            id="subList"
-            role="log"
-            aria-live="polite"
-            aria-label="实时字幕流"
-            data-filter={filterWho}
-            ref={subListRef}
-          >
-            {cols.map((c, i) => {
-              const who = NAME_TO_WHO[c.w] ?? 'us';
-              const p = SPEAKER_PROFILES[who];
-              return (
-                <div
-                  key={c.t}
-                  className={`subItem${i === cols.length - 1 && nextIsNew ? ' is-new' : ''}`}
-                  data-who={who}
+                <button
+                  type="button"
+                  data-mode="chart"
+                  className={mode === 'chart' ? 'is-on' : ''}
+                  aria-pressed={mode === 'chart'}
+                  onClick={() => setMode('chart')}
                 >
-                  <span className={`av ${p.avClass}`}>{p.av}</span>
-                  <div className="subBody">
-                    <div className="subMeta">
-                      <b>{c.w}</b>
-                      <small>{c.t}</small>
-                      <span className="subTag">声纹 {p.conf}</span>
-                    </div>
-                    <p className="subText">{c.q}</p>
-                  </div>
-                </div>
+                  时间轴
+                </button>
+              </div>
+              <button
+                className="round-btn"
+                id="btnPlay"
+                type="button"
+                aria-label={playing ? '暂停实时记录' : '继续实时记录'}
+                onClick={onTogglePlay}
+              >
+                <Icon name={playing ? 'pause' : 'play'} />
+              </button>
+            </div>
+          </div>
+
+          <div className="liveFilters" id="liveFilters" role="group" aria-label="按发言人筛选">
+            <span className="filterLab">发言人</span>
+            <button
+              className={`who-chip${filterWho === '' ? ' is-on' : ''}`}
+              data-who=""
+              type="button"
+              onClick={() => onFilterClick('')}
+            >
+              全部
+            </button>
+            {order.map((id) => {
+              const sp = registry[id];
+              return (
+                <button
+                  key={id}
+                  className={`who-chip${filterWho === id ? ' is-on' : ''}`}
+                  data-who={id}
+                  type="button"
+                  onClick={() => onFilterClick(id)}
+                >
+                  <i
+                    style={{
+                      background: sp.dot,
+                      ['--sp-dot-frost' as string]: sp.frostDot,
+                    }}
+                  ></i>
+                  {sp.name}
+                </button>
               );
             })}
           </div>
-          <div className={`subNow${playing ? '' : ' is-paused'}`} id="subNow">
-            <span className={`av ${lastProfile.avClass}`} id="subNowAv">
-              {lastProfile.av}
-            </span>
-            <div className="subNowTx">
-              <b id="subNowName">{lastLabel}</b>
-              <small id="subNowState">
-                {playing ? '正在说话 · 实时转写中…' : '已暂停 · 继续记录后恢复实时字幕'}
-              </small>
-            </div>
-            <span className="bars" aria-hidden="true">
-              <i></i>
-              <i></i>
-              <i></i>
-              <i></i>
-              <i></i>
-              <i></i>
-              <i></i>
-            </span>
-          </div>
-        </div>
 
-        <div className="liveFoot">
-          <div className="glass-card">
-            <small>我方战略锚点</small>
-            <b>首年不低于 180 万 · 不降价换范围</b>
+          <div className="subWrap" id="subWrap" hidden={mode !== 'subtitle'}>
+            <div
+              className="subList"
+              id="subList"
+              role="log"
+              aria-live="polite"
+              aria-label="实时字幕流"
+              data-filter={filterWho}
+              ref={subListRef}
+            >
+              {cols.map((c, i) => {
+                const sp = speakerByName(registry, order, c.w);
+                const dim = !!filterWho && sp.id !== filterWho;
+                const isNew = i === cols.length - 1 && newestT === c.t;
+                return (
+                  <div
+                    key={`${c.t}-${c.w}`}
+                    className={`subItem${isNew ? ' is-new' : ''}${dim ? ' is-dim' : ''}`}
+                    data-who={sp.id}
+                  >
+                    <span className={`av ${sp.avCls}`}>{sp.av}</span>
+                    <div className="subBody">
+                      <div className="subMeta">
+                        <b>{c.w}</b>
+                        <small>{c.t}</small>
+                        <span className="subTag">声纹 {sp.conf}</span>
+                      </div>
+                      <p className="subText">{c.q}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <div className={`subNow${playing ? '' : ' is-paused'}`} id="subNow">
+              <span className={`av ${lastSp.avCls}`} id="subNowAv">
+                {lastSp.av}
+              </span>
+              <div className="subNowTx">
+                <b id="subNowName">{lastLabel}</b>
+                <small id="subNowState">
+                  {playing ? '正在说话 · 实时转写中…' : '已暂停 · 继续记录后恢复实时字幕'}
+                </small>
+              </div>
+              <span className="bars" aria-hidden="true">
+                <i></i>
+                <i></i>
+                <i></i>
+                <i></i>
+                <i></i>
+                <i></i>
+                <i></i>
+              </span>
+            </div>
           </div>
-          {mode === 'chart' && (
+
+          <div className="chartWrap" id="chartWrap" hidden={mode !== 'chart'} ref={wrapRef}>
+            <div
+              className="chart"
+              id="chart"
+              role="group"
+              aria-label="会议发言强度时间轴"
+              data-filter={filterWho}
+              onPointerOver={handleOver}
+              onPointerLeave={() => setTip(null)}
+              onClick={handleClick}
+            >
+              {cols.map((c, i) => {
+                const sp = speakerByName(registry, order, c.w);
+                const dim = !!filterWho && sp.id !== filterWho;
+                const isNew = i === cols.length - 1 && newestT === c.t;
+                return (
+                  <button
+                    key={`${c.t}-${c.w}`}
+                    type="button"
+                    className={`col${dim ? ' is-dim' : ''}${selectedT === c.t ? ' is-sel' : ''}${isNew ? ' is-new' : ''}`}
+                    data-time={c.t}
+                    data-who={sp.id}
+                    data-name={c.w}
+                    data-quote={c.q}
+                    aria-label={`${c.t} ${c.w}：${c.q}`}
+                  >
+                    {c.segs.map((seg, si) => (
+                      <span
+                        key={si}
+                        className={`blk ${seg[0]}`}
+                        style={{ ['--h' as string]: `${14 + seg[1] * 33}px` }}
+                      ></span>
+                    ))}
+                    <span className="tick">{i % 3 === 0 ? c.t : ''}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <div
+              className={`chartTip${tip ? ' is-on' : ''}`}
+              id="chartTip"
+              role="presentation"
+              ref={tipRef}
+              style={{ left: `${tipLeft}px` }}
+            >
+              {tip ? tip.text : ''}
+            </div>
+          </div>
+
+          <div className="liveFoot">
+            <div className="glass-card">
+              <small>我方战略锚点</small>
+              <b>首年不低于 180 万 · 不降价换范围</b>
+            </div>
             <div className="glass-card">
               <small id="quoteMeta">{quoteMeta}</small>
               <b id="quoteText">{quoteText}</b>
             </div>
-          )}
-        </div>
+          </div>
+        </section>
+        {side}
       </div>
     </div>
   );

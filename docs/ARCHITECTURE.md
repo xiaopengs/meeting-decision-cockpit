@@ -55,11 +55,12 @@
 ```text
 ┌────────────────────────────────────────────────────────────────────────────┐
 │ 展现层  src/cockpit/                                                         │
-│  MeetingCockpit.tsx（壳：顶栏/导航/Tab/搜索/快捷键/Toast/全部界面状态）       │
-│  LivePanel · StrategyPanel · MapPanel · StancePanel · TodoPanel              │
-│  BottomCards（发言分布 / 防录屏 / 接下来） · SidePanel（声纹槽/洞察/准备度）  │
-│  InsightModal（决策推演） · SettingsPanel（三引擎设置抽屉）                  │
-│  cockpit.css（CSS 变量设计系统 + 响应式） · icons.tsx · data.ts · clipboard  │
+│  MeetingCockpit.tsx（壳：主题/顶栏/导航/Tab/标题行搜索/快捷键/Toast/状态）    │
+│  LivePanel（实时字幕/时间轴） · SharePanel（发言分布） · TodoPanel（待办）    │
+│  StrategyPanel（立论策略） · InsightsPanel（关键洞察） · MapPanel（共识脑图） │
+│  StancePanel（立场矩阵·动态列） · HistoryPanel（历史会议回放）               │
+│  InsightModal（决策推演） · SettingsPanel（主题/三引擎/隐私/声纹采样抽屉）     │
+│  cockpit.css（CSS 变量 + 晨雾/霜夜主题 + 响应式）· icons.tsx · data.ts       │
 ├────────────────────────────────────────────────────────────────────────────┤
 │ 集成层  src/hooks/useMeetingStream.ts · src/types/meeting.ts                 │
 │  Tauri 运行时探测（window.__TAURI_INTERNALS__）· invoke 命令 · listen 事件    │
@@ -69,6 +70,8 @@
 │  asrSettings.js：三引擎默认值/归一化/校验/localStorage 持久化/云知声热词计数  │
 │  tencentAsr.js：腾讯云 v2 签名 URL / 响应解析 / 探测 / 流式会话客户端        │
 │  unisoundAsr.js：云知声 Bearer / start 帧 / 探测 / 流式会话 / 错误码映射      │
+│  speakerRegistry.js：发言人注册表 / 发言分布最大余数法 / 新增发言人追加字幕列 │
+│  cockpitSearch.js：全局搜索（会议卡片 / 发言记录 / 面板条目）                 │
 ├────────────────────────────────────────────────────────────────────────────┤
 │ 原生层  src-tauri/src/（Rust，Tauri 2.0 命令与事件）                         │
 │  lib.rs（命令注册/事件推送/静音过滤）· audio_capture.rs（WASAPI 双轨编排）     │
@@ -85,7 +88,7 @@
 ### 3.2 展现层（`src/cockpit/`）
 
 - **状态集中**：`MeetingCockpit.tsx` 用 React 内置 `useState / useRef / useCallback` 持有全部界面状态（当前页签、频率分段、搜索、筛选、播放、推演弹窗、设置抽屉、Toast 等），各面板通过 props 接收数据与回调，没有引入全局 store（`zustand` 仅在 `package.json` 依赖中预留，尚未启用）。
-- **演示数据**：`data.ts` 提供 `ChartCol`、`STANCE_ROWS`、`SPEAKER_PROFILES`、`INITIAL_TODOS`、`MORE_COLS` 等类型化演示数据；`LivePanel` 每 3 秒追加一列模拟新发言，超出 `MAX_COLS = 21` 后头部轮转，用于驱动时间轴与实时字幕两种形态。
+- **演示数据与单一数据源**：`src/core/speakerRegistry.js` 提供 `SPEAKERS` / `SPEAKER_ORDER` / `NEW_SPEAKERS` 及 `computeShares()`、`registerSpeaker()`、`bindSpeaker()`、`appendSpeakerCol()`；`data.ts` 提供 `ChartCol`、`STANCE_ROWS`、`ARGUE`、`INSIGHTS`、`HISTORY`、`INITIAL_TODOS`、`MORE_COLS` 等类型化数据（与原型同步）。`MeetingCockpit` 每 3 秒追加一列模拟新发言，超出 `MAX_COLS = 21` 后头部轮转；发言分布、筛选 chips、时间轴、字幕、立场矩阵列均从同一注册表派生。`src/core/cockpitSearch.js` 提供 `meetingCardText` / `visibleMeetings` / `visibleLines` 等纯函数，供历史会议与全局搜索复用并单测。
 - **设计系统**：`cockpit.css`（与原型内联样式同源）以 `:root` CSS 变量定义颜色与字体（`--ink #111315`、`--mint #d9ebe5`、`--mint-ink #27584e`、`--lilac`、`--pink`、`--soft`、`--line` 等）与 DM Sans / 系统中文字体栈；组件样式通过语义类名组织（`.panel`、`.liveCard`、`.stanceRow`、`.settingsPanel` 等）。共 148 处 `var(--…)` 引用。Tailwind / PostCSS 配置已就绪，但当前视觉体系由手写 CSS 变量实现（`cockpit.css` 未引入 `@tailwind` 指令）。
 - **图标与剪贴板**：`icons.tsx` 内联 SVG 精灵；`clipboard.ts` 封装 `navigator.clipboard` 并带 `execCommand` 降级。
 
@@ -142,7 +145,7 @@ meeting-decision-cockpit/
 ├── src-tauri/                  # Cargo.toml / tauri.conf.json / capabilities / src/*.rs
 │   └── audio-core/             # meeting-audio-core：framer / rms / pump / convert / wasapi_driver + tests/
 ├── scripts/                    # 工具脚本（verify-windows.ps1/.cmd：Windows 本机一键编译验证）
-├── tests/                      # node:test 用例（decisionEngine / tencentAsr / unisoundAsr）
+├── tests/                      # node:test 用例（decisionEngine / tencentAsr / unisoundAsr / speakerRegistry / cockpitSearch）+ e2e/cockpit.e2e.mjs（Chromium CDP 功能测试）
 ├── docs/                       # 本文档、构建指南、选型、PRD、数据库脚本、截图
 ├── README.md / TEST_REPORT.md
 ```
@@ -209,12 +212,16 @@ sequenceDiagram
 
 | 状态 | 位置 | 说明 |
 | --- | --- | --- |
-| `activeTab: 'live' \| 'strategy' \| 'map' \| 'stance' \| 'todo'` | `MeetingCockpit` | 五个工作页签，左侧导航（rail）与顶部 tabs 同步 |
-| `cols: ChartCol[]` | `MeetingCockpit` | 实时流演示列，定时器每 3 秒追加，超过 21 列轮转 |
-| `playing` / `filterWho` / `selectedT` | `MeetingCockpit` | 暂停播放（同时影响字幕「已暂停」提示）、发言人过滤、点击回看 |
-| `mode: 'chart' \| 'subtitle'` | `LivePanel` 内部 | 实时流形态切换，独立于全局页签 |
-| `selected: 'us' \| 'zhang' \| 'li' \| 'b'` | `StancePanel` 内部 | 观点立场矩阵选中格与应对建议展开 |
-| 设置表单与测试状态 | `SettingsPanel` 内部 | 引擎、字段、字段错误、测试中/成功/失败、抽屉显隐 |
+| `activeTab: 'live' \| 'strategy' \| 'insights' \| 'map' \| 'stance' \| 'history'` | `MeetingCockpit` | 六个工作页签，左侧导航（rail）与顶部 tabs 同步 |
+| `theme: 'frost' \| 'mist'` | `MeetingCockpit` | 写入 `<html data-theme>` 与 `localStorage[mdc-theme]`，首屏预置脚本避免闪烁 |
+| `registry` / `order` | `MeetingCockpit` | 发言人注册表与顺序（唯一数据源）；采样绑定/新增后全站面板同步派生 |
+| `cols: ChartCol[]` | `MeetingCockpit` | 实时流演示列，定时器每 3 秒追加，超过 21 列轮转；发言分布由 `computeShares(cols, order)` 实时计算 |
+| `playing` / `filterWho` / `selectedT` / `search` | `MeetingCockpit` | 暂停播放、跨面板共享的发言人筛选、点击回看、标题行全局搜索词（各面板用 `matchesText` 过滤） |
+| `voice: { phase, title, sub, btnLabel, btnDisabled }` | `MeetingCockpit` | 声纹采样状态机：idle → sampling(2.4s) → bound；先绑定发言人B，再依次新增 C / D |
+| `mode: 'subtitle' \| 'chart'` | `LivePanel` 内部 | 实时流形态切换，默认「实时字幕」 |
+| 选中格 `{ row, col }` / 聚焦列 `focus` | `StancePanel` 内部 | 观点立场矩阵选格看建议、点列头聚焦/取消；列数为 `order.length`（CSS 变量 `--st-cols`） |
+| 当前历史会议 `cur` | `HistoryPanel` 内部 | 归档会议切换与只读回放 |
+| 设置表单与测试状态 | `SettingsPanel` 内部 | 引擎、字段、字段错误、测试中/成功/失败、防录屏开关 |
 
 - **键盘**：`Ctrl/Cmd + K` 聚焦全局搜索；`Esc` 关闭推演弹窗 / 设置抽屉。
 - **可访问性**：页签使用 `role="tab"` / `aria-selected`，字幕列表 `role="log" aria-live="polite"`，形态切换与开关使用 `aria-pressed` / `role="switch"` + `aria-checked`，行选择使用 `aria-pressed`。

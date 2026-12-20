@@ -16,11 +16,24 @@ import { probeTencentAsr } from '../core/tencentAsr';
 import { probeUnisoundAsr } from '../core/unisoundAsr';
 import { Icon } from './icons';
 
+export interface VoiceUiState {
+  roster: { id: string; title: string; av: string; avCls: string; conf: string; bound: boolean }[];
+  phase: 'idle' | 'sampling' | 'bound';
+  title: string;
+  sub: string;
+  btnLabel: string;
+  btnDisabled: boolean;
+}
+
 interface SettingsPanelProps {
   settings: AsrSettings;
   onClose: () => void;
   onSave: (next: AsrSettings) => void;
   onToast: (msg: string) => void;
+  theme: 'frost' | 'mist';
+  onTheme: (theme: 'frost' | 'mist') => void;
+  voice: VoiceUiState;
+  onVoiceSample: () => void;
 }
 
 interface TestState {
@@ -41,8 +54,18 @@ const ENGINE_ICON: Record<AsrEngine, string> = {
   unisound: 'cloud',
 };
 
-export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onClose, onSave, onToast }) => {
+export const SettingsPanel: React.FC<SettingsPanelProps> = ({
+  settings,
+  onClose,
+  onSave,
+  onToast,
+  theme,
+  onTheme,
+  voice,
+  onVoiceSample,
+}) => {
   const [draft, setDraft] = useState<AsrSettings>(() => normalizeAsrSettings(settings));
+  const [protectOn, setProtectOn] = useState(true);
   const [errors, setErrors] = useState<AsrFieldErrors>({});
   const [test, setTest] = useState<TestState>({ status: 'idle', text: '尚未测试连接' });
   const [showSecret, setShowSecret] = useState(false);
@@ -186,6 +209,49 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onClose,
         </header>
 
         <div className="settingsBody">
+          <section className="setSection" id="themeSection">
+            <div className="setTitle">
+              <h3>外观主题</h3>
+              <span>界面风格 · 即时切换</span>
+            </div>
+            <div className="theme-grid" role="radiogroup" aria-label="外观主题">
+              <button
+                className={`engineCard themeCard${theme === 'frost' ? ' is-on' : ''}`}
+                type="button"
+                role="radio"
+                aria-checked={theme === 'frost'}
+                data-theme-set="frost"
+                onClick={() => onTheme('frost')}
+              >
+                <span className="themeSwatch swatch-frost">
+                  <i></i>
+                  <i></i>
+                  <i></i>
+                </span>
+                <b>霜夜</b>
+                <small>深色 · 雪松冰晶</small>
+                <i className="radio"></i>
+              </button>
+              <button
+                className={`engineCard themeCard${theme === 'mist' ? ' is-on' : ''}`}
+                type="button"
+                role="radio"
+                aria-checked={theme === 'mist'}
+                data-theme-set="mist"
+                onClick={() => onTheme('mist')}
+              >
+                <span className="themeSwatch swatch-mist">
+                  <i></i>
+                  <i></i>
+                  <i></i>
+                </span>
+                <b>晨雾</b>
+                <small>浅色 · 清爽工作台</small>
+                <i className="radio"></i>
+              </button>
+            </div>
+          </section>
+
           <section className="setSection">
             <div className="setTitle">
               <h3>识别引擎</h3>
@@ -619,6 +685,96 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onClose,
                 >
                   <i></i>
                 </button>
+              </div>
+            </div>
+          </section>
+
+          <section className="setSection">
+            <div className="setTitle">
+              <h3>隐私保护</h3>
+              <span>Windows 窗口级防护</span>
+            </div>
+            <div className="switches">
+              <div className="switchRow">
+                <div>
+                  <b>防录屏保护</b>
+                  <small>WDA_EXCLUDEFROMCAPTURE：屏幕共享、录屏或截屏时本窗口自动隐藏</small>
+                </div>
+                <button
+                  className="switch"
+                  type="button"
+                  role="switch"
+                  aria-checked={protectOn}
+                  aria-label="防录屏保护"
+                  onClick={() => setProtectOn((v) => !v)}
+                >
+                  <i></i>
+                </button>
+              </div>
+            </div>
+            <div className="infoStrip">
+              <span>保护状态</span>
+              <b id="protectState">{protectOn ? '已启用 · 0 次截屏外泄' : '已关闭 · 窗口可被共享'}</b>
+            </div>
+            <p className="setNote">
+              <b>说明</b>仅保护本应用主窗口不被会议软件或截屏工具捕获，不影响会议内容本身；关闭后窗口可被共享。
+            </p>
+          </section>
+
+          <section className="setSection">
+            <div className="setTitle">
+              <h3>参会人与声纹</h3>
+              <span>说话人归属</span>
+            </div>
+            <div className="voiceRoster" id="voiceRoster" aria-label="已绑定参会人">
+              {voice.roster.map((r) => (
+                <span
+                  key={r.id}
+                  className={`voiceChip${r.bound ? ' is-bound' : ''}`}
+                  id={r.id === 'b' ? 'voiceChipB' : undefined}
+                >
+                  <span className={`av ${r.avCls}`}>{r.av}</span>
+                  <span className="voiceChipTx">
+                    <b>{r.title}</b>
+                    <small>{r.bound ? `声纹置信度 ${r.conf}` : '待绑定'}</small>
+                  </span>
+                </span>
+              ))}
+            </div>
+            <div
+              className={`voiceBox${voice.phase === 'sampling' ? ' is-sampling' : ''}${voice.phase === 'bound' ? ' is-bound' : ''}`}
+              id="voiceBox"
+            >
+              <div className="voiceIdle">
+                <div className="voiceMeta">
+                  <b id="voiceTitle">{voice.title}</b>
+                  <small id="voiceSub">{voice.sub}</small>
+                </div>
+                <button
+                  className="btn-ghost"
+                  id="voiceSampleBtn"
+                  type="button"
+                  disabled={voice.btnDisabled}
+                  onClick={onVoiceSample}
+                >
+                  <Icon name="mic" />
+                  <span>{voice.btnLabel}</span>
+                </button>
+              </div>
+              <div className="voiceSampling" aria-hidden="true">
+                <div className="bars">
+                  <i></i>
+                  <i></i>
+                  <i></i>
+                  <i></i>
+                  <i></i>
+                  <i></i>
+                  <i></i>
+                </div>
+                <div className="voiceMeta">
+                  <b>声纹采样中…</b>
+                  <small>请让 TA 持续说话 3 秒</small>
+                </div>
               </div>
             </div>
           </section>

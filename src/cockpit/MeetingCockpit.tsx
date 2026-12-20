@@ -1,28 +1,4 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { BottomCards } from './BottomCards';
-import { copyText } from './clipboard';
-import {
-  INITIAL_COLS,
-  INITIAL_TODOS,
-  MAX_COLS,
-  MORE_COLS,
-  SPEAKER_NAMES,
-  THEM_STRATEGIES,
-  US_STRATEGIES,
-  type ChartCol,
-  type StratCardItem,
-  type TodoItem,
-  type WhoId,
-} from './data';
-import { Icon, IconSprite } from './icons';
-import { InsightModal } from './InsightModal';
-import { LivePanel } from './LivePanel';
-import { MapPanel } from './MapPanel';
-import { SettingsPanel } from './SettingsPanel';
-import { StancePanel } from './StancePanel';
-import { SidePanel, type SlotState } from './SidePanel';
-import { StrategyPanel } from './StrategyPanel';
-import { TodoPanel } from './TodoPanel';
 import {
   ASR_ENGINES,
   loadAsrSettings,
@@ -30,24 +6,54 @@ import {
   type AsrEngine,
   type AsrSettings,
 } from '../core/asrSettings';
+import {
+  BOUND_CONF,
+  MAX_COLS,
+  NEW_SPEAKERS,
+  SPEAKERS as SEED_REGISTRY,
+  SPEAKER_ORDER as SEED_ORDER,
+  appendSpeakerCol,
+  bindSpeaker,
+  registerSpeaker,
+  speakerById,
+  type Speaker,
+} from '../core/speakerRegistry';
+import { HistoryPanel } from './HistoryPanel';
+import { Icon, IconSprite } from './icons';
+import { InsightsPanel } from './InsightsPanel';
+import { InsightModal } from './InsightModal';
+import { LivePanel } from './LivePanel';
+import { MapPanel } from './MapPanel';
+import { SettingsPanel } from './SettingsPanel';
+import { SharePanel } from './SharePanel';
+import { StancePanel } from './StancePanel';
+import { StrategyPanel } from './StrategyPanel';
+import { TodoPanel } from './TodoPanel';
+import { INITIAL_COLS, INITIAL_TODOS, MORE_COLS, type ChartCol, type TodoItem } from './data';
 
-type TabId = 'live' | 'strategy' | 'map' | 'stance' | 'todo';
+type TabId = 'live' | 'strategy' | 'insights' | 'map' | 'stance' | 'history';
+type Theme = 'frost' | 'mist';
 type Freq = '1' | '3' | '5' | 'manual';
 
+const THEME_KEY = 'mdc-theme';
+const SAMPLE_MS = 2400;
+
 const TABS: { id: TabId; label: string; dot?: boolean }[] = [
-  { id: 'live', label: '实时流' },
-  { id: 'strategy', label: '讲解策略', dot: true },
+  { id: 'live', label: '实时字幕' },
+  { id: 'strategy', label: '立论策略', dot: true },
+  { id: 'insights', label: '关键洞察' },
   { id: 'map', label: '共识脑图' },
   { id: 'stance', label: '观点立场' },
-  { id: 'todo', label: '待办' },
+  { id: 'history', label: '历史会议' },
 ];
 
 const RAIL: { id: TabId; icon: string; label: string }[] = [
-  { id: 'live', icon: 'home', label: '实时流' },
-  { id: 'strategy', icon: 'activity', label: '讲解策略' },
+  { id: 'live', icon: 'home', label: '实时字幕' },
+  { id: 'strategy', icon: 'activity', label: '立论策略' },
+  { id: 'insights', icon: 'bulb', label: '关键洞察' },
   { id: 'map', icon: 'nodes', label: '共识脑图' },
   { id: 'stance', icon: 'table', label: '观点立场' },
-  { id: 'todo', icon: 'users', label: '待办' },
+  { id: 'history', icon: 'history', label: '历史会议' },
 ];
 
 const FREQS: { id: Freq; label: string }[] = [
@@ -57,6 +63,30 @@ const FREQS: { id: Freq; label: string }[] = [
   { id: 'manual', label: '手动' },
 ];
 
+interface VoiceState {
+  phase: 'idle' | 'sampling' | 'bound';
+  title: string;
+  sub: string;
+  btnLabel: string;
+  btnDisabled: boolean;
+}
+
+const VOICE_IDLE: VoiceState = {
+  phase: 'idle',
+  title: '新增参会人',
+  sub: '新发言人出现时，在此采样即可绑定声纹',
+  btnLabel: '开始采样',
+  btnDisabled: false,
+};
+
+function readTheme(): Theme {
+  try {
+    return localStorage.getItem(THEME_KEY) === 'mist' ? 'mist' : 'frost';
+  } catch {
+    return 'frost';
+  }
+}
+
 function fmt(secs: number): string {
   const h = Math.floor(secs / 3600);
   const m = Math.floor((secs % 3600) / 60);
@@ -64,18 +94,9 @@ function fmt(secs: number): string {
   return [h, m, s].map((n) => String(n).padStart(2, '0')).join(':');
 }
 
-function addMin(t: string, d: number): string {
-  const p = t.split(':');
-  let h = parseInt(p[0], 10);
-  let m = parseInt(p[1], 10) + d;
-  h += Math.floor(m / 60);
-  m = m % 60;
-  h = h % 24;
-  return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
-}
-
 export const MeetingCockpit: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabId>('live');
+  const [theme, setTheme] = useState<Theme>(() => readTheme());
   const [freq, setFreq] = useState<Freq>('3');
   const [search, setSearch] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
@@ -90,6 +111,27 @@ export const MeetingCockpit: React.FC = () => {
     window.clearTimeout(toastTimer.current);
     toastTimer.current = window.setTimeout(() => setToastOn(false), 2200);
   }, []);
+
+  /* theme：写入 <html data-theme> 与 localStorage[mdc-theme] */
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+  }, [theme]);
+  const applyTheme = useCallback(
+    (next: Theme) => {
+      setTheme(next);
+      try {
+        localStorage.setItem(THEME_KEY, next);
+      } catch {
+        /* storage unavailable */
+      }
+      toast(next === 'frost' ? '已切换至「霜夜」主题' : '已切换至「晨雾」主题');
+    },
+    [toast]
+  );
+
+  /* speaker registry（全站唯一数据源） */
+  const [registry, setRegistry] = useState<Record<string, Speaker>>(SEED_REGISTRY);
+  const [order, setOrder] = useState<string[]>(SEED_ORDER);
 
   /* clock + playback */
   const [playing, setPlaying] = useState(true);
@@ -107,7 +149,19 @@ export const MeetingCockpit: React.FC = () => {
     const last = prev[prev.length - 1];
     const src = MORE_COLS[moreIdxRef.current % MORE_COLS.length];
     moreIdxRef.current += 1;
-    const c: ChartCol = { t: addMin(last.t, 2), w: src.w, segs: src.segs, q: src.q };
+    const c: ChartCol = {
+      t: (() => {
+        const p = last.t.split(':');
+        let h = parseInt(p[0], 10);
+        let m = parseInt(p[1], 10) + 2;
+        h = (h + Math.floor(m / 60)) % 24;
+        m = m % 60;
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+      })(),
+      w: src.w,
+      segs: src.segs,
+      q: src.q,
+    };
     const next = [...prev, c];
     if (next.length > MAX_COLS) next.shift();
     colsRef.current = next;
@@ -133,89 +187,86 @@ export const MeetingCockpit: React.FC = () => {
     setQuoteText(`“${col.q}”`);
   };
 
-  /* speaker filter */
-  const [filterWho, setFilterWho] = useState<'' | WhoId>('');
-  const toggleFilter = (who: WhoId) => {
-    const next = filterWho === who ? '' : who;
-    setFilterWho(next);
-    toast(next ? `已高亮 ${SPEAKER_NAMES[next]} 的发言` : '已显示全部发言人');
-  };
-
-  /* strategy */
-  const [usCards, setUsCards] = useState<StratCardItem[]>(US_STRATEGIES);
-  const [themCards, setThemCards] = useState<StratCardItem[]>(THEM_STRATEGIES);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-  const copiedTimer = useRef<number | undefined>(undefined);
-  const handleCopy = useCallback(
-    (card: StratCardItem) => {
-      copyText(card.copy).then((ok) => {
-        setCopiedId(card.id);
-        toast(ok ? '已复制讲解要点，可直接粘贴给主讲' : '复制受限，请手动选择文本');
-        window.clearTimeout(copiedTimer.current);
-        copiedTimer.current = window.setTimeout(() => setCopiedId(null), 1800);
-      });
+  /* speaker filter：发言分布 / 筛选 chips / 时间轴 / 字幕共用同一状态 */
+  const [filterWho, setFilterWho] = useState('');
+  const pickFilter = useCallback(
+    (who: string) => {
+      let w = who || '';
+      if (w && !registry[w]) w = '';
+      const next = w === '' ? '' : filterWho === w ? '' : w;
+      setFilterWho(next);
+      toast(next ? `已高亮 ${speakerById(registry, order, next).name} 的发言` : '已显示全部发言人');
     },
-    [toast]
+    [filterWho, registry, order, toast]
   );
-  const toggleDone = (column: 'us' | 'them', id: string) => {
-    const list = column === 'us' ? usCards : themCards;
-    const card = list.find((c) => c.id === id);
-    if (!card) return;
-    const done = !card.done;
-    const next = list.map((c) => (c.id === id ? { ...c, done } : c));
-    if (column === 'us') setUsCards(next);
-    else setThemCards(next);
-    toast(done ? '已标记为已讲' : '已恢复为待讲');
-  };
-
-  /* insights */
-  const [openInsight, setOpenInsight] = useState<string | null>(null);
 
   /* todo */
   const [todos, setTodos] = useState<TodoItem[]>(INITIAL_TODOS);
-  const [pulseId, setPulseId] = useState<string | null>(null);
-  const pulseTimer = useRef<number | undefined>(undefined);
   const toggleTodo = (id: string) => {
     setTodos((prev) => prev.map((t) => (t.id === id ? { ...t, done: !t.done } : t)));
   };
   const addTodo = (text: string) => {
-    const item: TodoItem = {
-      id: `d${Date.now()}`,
-      text,
-      owner: '我方 · 刚刚添加',
-      av: 'us',
-      avText: '林',
-      done: false,
-    };
-    setTodos((prev) => [...prev, item]);
+    setTodos((prev) => [
+      ...prev,
+      { id: `d${Date.now()}`, text, owner: '我方 · 刚刚添加', who: 'us', done: false },
+    ]);
     toast('已添加待办');
   };
-  const gotoDirtyTodo = () => {
-    setActiveTab('todo');
-    const target = todos.find((t) => t.text.indexOf('脏数据') !== -1);
-    if (!target) return;
-    setPulseId(target.id);
-    window.clearTimeout(pulseTimer.current);
-    pulseTimer.current = window.setTimeout(() => setPulseId(null), 2400);
-    window.setTimeout(() => {
-      document
-        .querySelector<HTMLElement>(`[data-todo-id="${target.id}"]`)
-        ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    }, 60);
-  };
-  const pending = todos.filter((t) => !t.done).length;
 
-  /* voice slot */
-  const [slot, setSlot] = useState<SlotState>('idle');
-  const slotTimer = useRef<number | undefined>(undefined);
+  /* voiceprint sampling：绑定发言人B → 依次新增发言人C / D，全站联动 */
+  const [voice, setVoice] = useState<VoiceState>(VOICE_IDLE);
+  const [newSpkIdx, setNewSpkIdx] = useState(0);
+  const voiceTimer = useRef<number | undefined>(undefined);
   const startSampling = () => {
-    if (slot === 'sampling') return;
-    setSlot('sampling');
-    window.clearTimeout(slotTimer.current);
-    slotTimer.current = window.setTimeout(() => {
-      setSlot('bound');
-      toast('声纹已绑定：发言人B · 97.2%');
-    }, 2400);
+    if (voice.phase === 'sampling' || voice.btnDisabled) return;
+    const bBound = registry.b ? registry.b.bound !== false : true;
+    if (bBound && newSpkIdx >= NEW_SPEAKERS.length) {
+      toast('当前演示已新增 2 位参会人');
+      return;
+    }
+    setVoice((v) => ({ ...v, phase: 'sampling', btnDisabled: true }));
+    window.clearTimeout(voiceTimer.current);
+    voiceTimer.current = window.setTimeout(() => {
+      if (!bBound) {
+        setRegistry((prev) => bindSpeaker(prev, 'b', BOUND_CONF));
+        setVoice({
+          phase: 'bound',
+          title: '发言人B 已绑定',
+          sub: '声纹置信度 97.2% · 说话人归属已生效',
+          btnLabel: '采样新发言人',
+          btnDisabled: false,
+        });
+        toast('声纹已绑定：发言人B · 97.2%');
+        return;
+      }
+      const sp = NEW_SPEAKERS[newSpkIdx];
+      if (!sp) {
+        setVoice(VOICE_IDLE);
+        return;
+      }
+      /* 1) 注册新发言人（注册表 + 顺序） */
+      setRegistry((prev) => registerSpeaker(prev, order, sp).registry);
+      setOrder((prev) => (prev.includes(sp.id) ? prev : [...prev, sp.id]));
+      /* 2) 新发言人现场发言一句 → 时间轴 / 字幕 / 发言分布 / 最新原话 同步刷新 */
+      const { cols: nextCols, col } = appendSpeakerCol(colsRef.current, sp, MAX_COLS);
+      colsRef.current = nextCols as ChartCol[];
+      setCols(nextCols as ChartCol[]);
+      setNewestT(col.t);
+      setQuoteMeta(`最新原话 · ${col.t} ${col.w}`);
+      setQuoteText(`“${col.q}”`);
+      /* 3) 声纹区文案推进 */
+      const nextIdx = newSpkIdx + 1;
+      setNewSpkIdx(nextIdx);
+      const finished = nextIdx >= NEW_SPEAKERS.length;
+      setVoice({
+        phase: 'bound',
+        title: `${sp.name} 已绑定`,
+        sub: `声纹置信度 ${sp.conf} · 已同步到发言分布、实时字幕与观点立场`,
+        btnLabel: finished ? '已完成采样' : '继续采样新参会人',
+        btnDisabled: finished,
+      });
+      toast(`新增参会人：${sp.name} · 已同步到各面板`);
+    }, SAMPLE_MS);
   };
 
   /* modal / mic */
@@ -227,7 +278,8 @@ export const MeetingCockpit: React.FC = () => {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const asrCloud = asr.engine !== 'local';
   const asrLabel = ASR_ENGINES.find((e) => e.id === asr.engine)?.label ?? '本地离线 ASR';
-  const asrShortLabel = asr.engine === 'tencent' ? '腾讯云 ASR' : asr.engine === 'unisound' ? '云知声 ASR' : '本地 ASR';
+  const asrShortLabel =
+    asr.engine === 'tencent' ? '腾讯云 ASR' : asr.engine === 'unisound' ? '云知声 ASR' : '本地 ASR';
   const handleSaveSettings = useCallback(
     (next: AsrSettings) => {
       const saved = saveAsrSettings(next);
@@ -243,7 +295,7 @@ export const MeetingCockpit: React.FC = () => {
     [toast]
   );
 
-  /* keyboard shortcut */
+  /* keyboard shortcut：⌘K / Ctrl+K 聚焦搜索 */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -259,23 +311,38 @@ export const MeetingCockpit: React.FC = () => {
   useEffect(
     () => () => {
       window.clearTimeout(toastTimer.current);
-      window.clearTimeout(copiedTimer.current);
-      window.clearTimeout(pulseTimer.current);
-      window.clearTimeout(slotTimer.current);
+      window.clearTimeout(voiceTimer.current);
     },
     []
   );
 
-  const q = search.trim().toLowerCase();
+  const themeLabel = theme === 'frost' ? '霜夜' : '晨雾';
+  const voiceRoster = order
+    .map((id) => registry[id])
+    .filter(Boolean)
+    .map((sp) => ({
+      id: sp.id,
+      title: sp.title,
+      av: sp.av,
+      avCls: sp.avCls,
+      conf: sp.conf,
+      bound: sp.bound !== false,
+    }));
 
   return (
     <>
       <IconSprite />
+      {/* 霜夜主题背景：雪松雪景实拍照片（src/assets/cedar.jpg，Wikimedia Commons，CC0） */}
+      <div className="frostScene" aria-hidden="true">
+        <div className="frostPhoto"></div>
+        <div className="frostShade"></div>
+        <div className="frostGlow"></div>
+      </div>
       <div className="stage">
         <div className="app">
           {/* ===== rail ===== */}
           <aside className="rail" aria-label="功能导航">
-            <button className="rail-logo" type="button" aria-label="会议决策驾驶舱">
+            <button className="rail-logo" type="button" aria-label="会议决策系统">
               <Icon name="mic" />
             </button>
             {RAIL.map((item) => (
@@ -323,25 +390,11 @@ export const MeetingCockpit: React.FC = () => {
           {/* ===== main ===== */}
           <div className="main">
             <header className="topbar">
-              <label className="search">
-                <Icon name="search" />
-                <input
-                  id="searchInput"
-                  type="text"
-                  placeholder="搜索观点、发言人、待办…"
-                  aria-label="搜索观点、发言人、待办"
-                  autoComplete="off"
-                  ref={searchRef}
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                />
-                <kbd>⌘K</kbd>
-              </label>
               <div className="top-actions">
                 <span className={`pill pill-rec${playing ? '' : ' is-paused'}`} id="pillRec">
                   <i className="rec-dot"></i>
                   <span id="liveState">{playing ? '实时记录中' : '已暂停'}</span>
-                  {' · '}
+                  <span className="rec-sep"> · </span>
                   <b id="clock">{fmt(secs)}</b>
                 </span>
                 <button
@@ -362,6 +415,21 @@ export const MeetingCockpit: React.FC = () => {
                   onClick={() => toast('专家在线：已为你接入会议支持通道')}
                 >
                   在线支持
+                </button>
+                <button
+                  className="icon-btn theme-toggle"
+                  id="themeToggle"
+                  type="button"
+                  aria-label={`切换主题，当前：${themeLabel}`}
+                  title={`切换主题（当前：${themeLabel}）`}
+                  onClick={() => applyTheme(theme === 'frost' ? 'mist' : 'frost')}
+                >
+                  <svg className="ic ic-snow">
+                    <use href="#i-snow" />
+                  </svg>
+                  <svg className="ic ic-sun">
+                    <use href="#i-sun" />
+                  </svg>
                 </button>
                 <button
                   className="icon-btn"
@@ -385,8 +453,22 @@ export const MeetingCockpit: React.FC = () => {
             <section className="headrow">
               <div>
                 <p className="eyebrow">Q3 ERP 重构项目 · 商务与技术终审会</p>
-                <h1>会议决策驾驶舱</h1>
+                <h1>会议决策系统</h1>
               </div>
+              <label className="search">
+                <Icon name="search" />
+                <input
+                  id="searchInput"
+                  type="text"
+                  placeholder="搜索观点、发言人、待办、历史会议…"
+                  aria-label="搜索观点、发言人、待办、历史会议"
+                  autoComplete="off"
+                  ref={searchRef}
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+                <kbd>⌘K</kbd>
+              </label>
               <div className="metrics">
                 <div className="metric">
                   <span className="metric-ic">
@@ -397,6 +479,24 @@ export const MeetingCockpit: React.FC = () => {
                     <b id="clockBig">{fmt(secs)}</b>
                   </div>
                 </div>
+                <button
+                  className="metric metric-btn"
+                  id="openModal"
+                  type="button"
+                  title="展开决策推演"
+                  aria-label="决策准备度 17/20，点击展开推演"
+                  onClick={() => setModalOpen(true)}
+                >
+                  <span className="metric-ic">
+                    <Icon name="target" />
+                  </span>
+                  <div>
+                    <small>决策准备度</small>
+                    <b>
+                      17<span className="metric-of">/20</span>
+                    </b>
+                  </div>
+                </button>
                 <div className="metric">
                   <span className="metric-ic">
                     <Icon name="wave" />
@@ -409,7 +509,7 @@ export const MeetingCockpit: React.FC = () => {
               </div>
             </section>
 
-            <nav className="tabs" role="tablist" aria-label="驾驶舱视图">
+            <nav className="tabs" role="tablist" aria-label="会议决策视图">
               {TABS.map((t) => (
                 <button
                   key={t.id}
@@ -457,52 +557,49 @@ export const MeetingCockpit: React.FC = () => {
                 active={activeTab === 'live'}
                 cols={cols}
                 newestT={newestT}
+                registry={registry}
+                order={order}
                 filterWho={filterWho}
                 selectedT={selectedT}
                 playing={playing}
                 quoteMeta={quoteMeta}
                 quoteText={quoteText}
                 onTogglePlay={() => setPlaying((p) => !p)}
-                onToggleFilter={toggleFilter}
+                onFilterClick={pickFilter}
                 onSelectCol={handleSelectCol}
+                side={
+                  <aside className="homeSide" aria-label="发言分布与待办事项">
+                    <SharePanel
+                      registry={registry}
+                      order={order}
+                      cols={cols}
+                      filterWho={filterWho}
+                      onPick={pickFilter}
+                    />
+                    <TodoPanel
+                      todos={todos}
+                      registry={registry}
+                      order={order}
+                      q={search}
+                      onToggle={toggleTodo}
+                      onAdd={addTodo}
+                    />
+                  </aside>
+                }
               />
-              <StrategyPanel
-                active={activeTab === 'strategy'}
-                usCards={usCards}
-                themCards={themCards}
-                copiedId={copiedId}
-                q={q}
-                onCopy={handleCopy}
-                onToggleDone={toggleDone}
-              />
+              <StrategyPanel active={activeTab === 'strategy'} q={search} onToast={toast} />
               <MapPanel active={activeTab === 'map'} onToast={toast} />
-              <StancePanel active={activeTab === 'stance'} onToast={toast} />
-              <TodoPanel
-                active={activeTab === 'todo'}
-                todos={todos}
-                pulseId={pulseId}
-                q={q}
-                onToggle={toggleTodo}
-                onAdd={addTodo}
+              <StancePanel
+                active={activeTab === 'stance'}
+                registry={registry}
+                order={order}
+                q={search}
+                onToast={toast}
               />
+              <InsightsPanel active={activeTab === 'insights'} q={search} />
+              <HistoryPanel active={activeTab === 'history'} registry={registry} order={order} q={search} />
             </section>
-
-            <BottomCards filterWho={filterWho} onToggleFilter={toggleFilter} onGotoTodo={gotoDirtyTodo} />
           </div>
-
-          {/* ===== side ===== */}
-          <SidePanel
-            filterWho={filterWho}
-            onToggleFilter={toggleFilter}
-            openInsight={openInsight}
-            onToggleInsight={(id) => setOpenInsight((prev) => (prev === id ? null : id))}
-            pending={pending}
-            slot={slot}
-            onStartSampling={startSampling}
-            onViewAll={() => toast('声纹名册：张明远 94% · 李敏 97% · 我方 99% · 发言人B 97%')}
-            onOpenModal={() => setModalOpen(true)}
-            q={q}
-          />
         </div>
       </div>
 
@@ -514,6 +611,17 @@ export const MeetingCockpit: React.FC = () => {
           onClose={() => setSettingsOpen(false)}
           onSave={handleSaveSettings}
           onToast={toast}
+          theme={theme}
+          onTheme={applyTheme}
+          voice={{
+            roster: voiceRoster,
+            phase: voice.phase,
+            title: voice.title,
+            sub: voice.sub,
+            btnLabel: voice.btnLabel,
+            btnDisabled: voice.btnDisabled,
+          }}
+          onVoiceSample={startSampling}
         />
       )}
 

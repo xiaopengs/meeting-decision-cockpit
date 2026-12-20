@@ -37,22 +37,26 @@ meeting-decision-cockpit/
 │   ├── core/asrSettings.js       # 识别引擎设置：三引擎默认值/归一化/校验/本地持久化/云知声热词计数
 │   ├── core/tencentAsr.js        # 腾讯云实时语音识别（WebSocket v2 签名/流式会话/连通性探测/结果解析）
 │   ├── core/unisoundAsr.js       # 云知声 MaaS 实时语音转写（Bearer 握手/start 帧/PCM 流/结果与错误码解析）
+│   ├── core/speakerRegistry.js   # 发言人注册表 + 发言分布最大余数法 + 新增发言人追加字幕列（纯逻辑，Node 可测）
+│   ├── core/cockpitSearch.js     # 全局搜索纯逻辑：会议卡片 / 发言记录 / 面板条目的匹配与过滤
+│   ├── assets/                   # cedar.jpg（雪松雪景 1920×1280）· cedar-thumb.jpg（主题卡片缩略图）
 │   ├── hooks/useMeetingStream.ts # Tauri 2.0 流式字幕监听与双模式降级 Hook
-│   └── cockpit/                  # 会议决策系统工作台（按定稿 v1 原型 1:1 迁移为 React 组件）
-│       ├── MeetingCockpit.tsx    # 主界面状态与布局（顶栏/导航/三栏网格/全局搜索/快捷键/Toast）
-│       ├── LivePanel.tsx         # 实时流：时间轴形态（发言强度/悬停原话/回看/过滤）与实时字幕形态（说话人+字幕垂直滚动）
-│       ├── StrategyPanel.tsx     # 立论策略：以问题讨论点为起点（我方切入点 / 其他切入点 / 对方逻辑 / 对方漏洞）
+│   └── cockpit/                  # 会议决策系统工作台（与最新原型 1:1 同步的 React 组件）
+│       ├── MeetingCockpit.tsx    # 主界面状态与布局（主题切换/发言人注册表/面板联动/历史会议/标题行搜索/快捷键/Toast）
+│       ├── LivePanel.tsx         # 首页左 2/3：实时字幕（默认形态：筛选 chips + 字幕流 + 当前说话人）与时间轴形态（悬停原话/回看）
+│       ├── SharePanel.tsx        # 首页右栏：发言分布（按字幕段权重实时派生百分比，点击联动筛选）
+│       ├── TodoPanel.tsx         # 首页右栏：待办事项（勾选、回车新增、搜索过滤）
+│       ├── StrategyPanel.tsx     # 立论策略：问题讨论点 → 我方切入点 / 其他切入点 / 对方逻辑 / 对方漏洞
+│       ├── InsightsPanel.tsx     # 关键洞察：7 条洞察手风琴（互斥展开）
 │       ├── MapPanel.tsx          # 共识脑图：节点选中、出处说明、锁定/取消共识、连线实时绘制
-│       ├── StancePanel.tsx       # 观点立场矩阵：纵轴问题讨论点 × 横轴各方立场与方案（点格看建议 / 点列头聚焦）
-│       ├── TodoPanel.tsx         # 待办与责任人：勾选完成、回车新增
-│       ├── BottomCards.tsx       # 底部卡片：发言分布联动过滤、防录屏保护、接下来
-│       ├── SidePanel.tsx         # 右栏：声纹绑定槽、关键洞察手风琴、决策准备度
+│       ├── StancePanel.tsx       # 观点立场矩阵：纵轴讨论点 × 横轴各方立场（动态列，选格看建议 / 列头聚焦）
+│       ├── HistoryPanel.tsx      # 历史会议：归档会议列表 + 当时发言记录只读回放
 │       ├── InsightModal.tsx      # 决策推演弹窗（四维评分，ESC/遮罩关闭）
-│       ├── SettingsPanel.tsx     # 设置抽屉：本地/腾讯云/云知声三引擎切换 + 凭证配置/校验/测试连接/保存
-│       ├── data.ts               # 原型演示数据与类型定义
+│       ├── SettingsPanel.tsx     # 设置抽屉：外观主题 / 三引擎 ASR / 隐私保护 / 参会人与声纹采样
+│       ├── data.ts               # 演示数据与类型定义（与原型同步）
 │       ├── icons.tsx             # 内联 SVG 图标精灵
 │       ├── clipboard.ts          # 剪贴板复制（含降级实现）
-│       └── cockpit.css           # 完整视觉样式与响应式断点
+│       └── cockpit.css           # 完整视觉样式（晨雾/霜夜主题、面板联动、历史会议）与响应式断点
 ├── src-tauri/                    # Tauri 2.0 + Rust Windows 原生后端
 │   ├── Cargo.toml
 │   ├── tauri.conf.json
@@ -69,7 +73,10 @@ meeting-decision-cockpit/
 ├── tests/
 │   ├── decisionEngine.test.mjs   # 核心算法与工程完整性测试
 │   ├── tencentAsr.test.mjs       # 腾讯云 ASR 签名/解析/探测/流式会话与设置测试
-│   └── unisoundAsr.test.mjs      # 云知声 MaaS 实时转写配置/校验/协议/解析/探测/流式会话测试
+│   ├── unisoundAsr.test.mjs      # 云知声 MaaS 实时转写配置/校验/协议/解析/探测/流式会话测试
+│   ├── speakerRegistry.test.mjs  # 发言人注册表 / 发言分布 / 绑定与新增发言人联动测试
+│   ├── cockpitSearch.test.mjs    # 全局搜索与历史会议过滤测试
+│   └── e2e/cockpit.e2e.mjs       # React 应用真实浏览器端到端功能测试（npm run test:ui，116 项断言）
 └── TEST_REPORT.md                # 自动化测试验证报告
 ```
 
@@ -80,17 +87,17 @@ meeting-decision-cockpit/
 | 形态 | 入口 | 运行时 | 说明 |
 | --- | --- | --- | --- |
 | ① 高保真单文件原型 | `prototype/meeting_decision_cockpit.html` | 浏览器 | 内联 CSS/JS + SVG 图标精灵 + 内嵌雪松雪景照片（JPEG base64），无构建、无依赖；默认「霜夜」主题，可切换「晨雾」；视觉与交互基线，GitHub Pages 直接发布 |
-| ② React Web 版 | `index.html` + `src/` | Node.js + 浏览器 | React 18 + TypeScript + Vite 6，组件 1:1 迁移原型 |
+| ② React Web 版 | `index.html` + `src/` | Node.js + 浏览器 | React 18 + TypeScript + Vite 6，与原型功能同步（主题、面板联动、标题行搜索、历史会议）；端到端测试 `npm run test:ui` 真实浏览器验证 |
 | ③ Windows 桌面版 | `src-tauri/` | Tauri 2.0 + WebView2 | Rust 原生层：WASAPI 双轨采集、Win32 防录屏、声纹匹配 |
 
 ```text
 ┌──────────────────────────────── 展现层 src/cockpit/ ────────────────────────────────┐
-│ MeetingCockpit（壳/状态） · LivePanel · StrategyPanel · MapPanel · StancePanel ·     │
-│ TodoPanel · BottomCards · SidePanel · InsightModal · SettingsPanel · cockpit.css    │
+│ MeetingCockpit（壳/状态） · LivePanel · SharePanel · TodoPanel · StrategyPanel ·    │
+│ InsightsPanel · MapPanel · StancePanel · HistoryPanel · InsightModal · SettingsPanel │
 ├──────────────────── 集成层 src/hooks/ + src/types/ ─────────────────────────────────┤
 │ useMeetingStream（Tauri 运行时探测 / invoke / listen）· 领域类型定义                  │
 ├──────────────────── 领域层 src/core/（纯 ESM + .d.ts，可被 Node 直测）──────────────┤
-│ decisionEngine · asrSettings · tencentAsr · unisoundAsr                              │
+│ decisionEngine · asrSettings · tencentAsr · unisoundAsr · speakerRegistry · search   │
 ├──────────────────── 原生层 src-tauri/src/（Rust）──────────────────────────────────┤
 │ lib.rs 命令/事件 · audio_capture.rs WASAPI 双轨 · privacy.rs 防录屏 · voiceprint.rs  │
 └─────────────────────────────────────────────────────────────────────────────────────┘
@@ -99,12 +106,13 @@ meeting-decision-cockpit/
 ```
 
 - **关键链路**：WASAPI 双轨 → `mpsc` → `TranscriptEvent` → `meeting:transcript` 事件 → 前端；云端 ASR 由「设置校验 → 探测/建连 → `start`/PCM/`end` 帧 → 结果解析」四段组成，腾讯云 HMAC 签名入 URL、云知声 Bearer 头由原生层建连。
-- **状态模型**：`MeetingCockpit` 集中持有页签、筛选、播放等状态；`LivePanel` 持有「时间轴 / 实时字幕」形态切换；`StancePanel` / `SettingsPanel` 各自持有局部状态。
+- **状态模型**：`MeetingCockpit` 集中持有主题、页签、搜索词、筛选、播放、发言人注册表（`registry` / `order`）、时间轴列、待办与声纹采样状态；`LivePanel` 持有「实时字幕 / 时间轴」形态切换；`StancePanel` / `HistoryPanel` / `StrategyPanel` / `SettingsPanel` 各自持有局部状态。发言分布由 `src/core/speakerRegistry.js` 的 `computeShares()` 从当前 `cols` 实时派生，不落库。
 - **响应式**：断点 1180 / 900 / 520 px；实时字幕区在窄视口按 360 / 320 / 300 px 固定高度并内部滚动。
 - **面板联动**：原型内以 `SPEAKERS` 注册表为单一数据源。「设置 → 参会人与声纹」中采样绑定未识别说话人（发言人B）后，可继续采样新增参会人（发言人C / D）；新增后实时字幕筛选 chips、时间轴色块、发言分布列（按字幕段权重实时派生百分比，不再写死）、观点立场矩阵列（新增「待表态」空态）与声纹名单同步增减。发言分布 / 筛选 chips / 时间轴 / 字幕共用同一筛选状态，新字幕到达时发言分布与最新原话同步刷新。
 - **历史会议**：新增「历史会议」面板（侧栏时钟入口 / 页签 / 移动端页签均可进入），左侧 4 场归档会议列表，右侧按时间顺序回放当时发言记录并标注关键句（风险 / 分歧 / 待办）；全局搜索（标题行右侧，⌘K）同时过滤会议卡片、发言记录与其它面板条目。
 - **响应式**：断点 1180 / 900 / 520 px；实时字幕区在窄视口按 360 / 320 / 300 px 固定高度并内部滚动；标题行搜索在 ≤1180px 换行到标题下方整行显示。
 - **视觉主题**：默认「霜夜」深色主题——深海蓝调处理后的雪松雪景高清照片（1920×1280 内嵌 JPEG，来源 Wikimedia Commons `Snow falling on cedars 2`，CC0）+ 半透明磨砂玻璃面板 + 冰蓝强调色；顶栏主题按钮或「设置 → 外观主题」可切换「晨雾」浅色工作台，选择写入 `localStorage[mdc-theme]` 持久化，未选择时回退默认「霜夜」。
+- **功能测试（React 版）**：`npm test` 44 项（核心算法 / ASR / 发言人注册表与联动 / 搜索逻辑 / 工程完整性）+ `npm run test:ui` 116 项真实浏览器端到端断言（Chromium headless + CDP 点击 `vite build` 产物，覆盖主题切换与持久化、采样绑定B → 新增C/D 后的全站联动、筛选联动、新字幕到达重算、立场矩阵聚焦、历史会议切换与搜索、立论策略选中框不裁切、移动端无溢出、全流程零 JS 异常）。
 - 完整的分层说明、模块清单、时序图、云端协议对比、数据模型、安全边界、现状与演进路线见 **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**。
 
 ## 会议 Agent 框架（方案与选型）
@@ -136,7 +144,7 @@ meeting-decision-cockpit/
 | 目标 | 前置环境 | 构建 / 运行 |
 | --- | --- | --- |
 | 高保真原型 | 任意现代浏览器（Chrome / Edge） | 无需构建：直接打开 `prototype/meeting_decision_cockpit.html` 或访问在线版 |
-| React Web 版 | Git、**Node.js 20 LTS+（≥18.18）**、npm、8 GB 内存建议 | `npm install` → `npm run dev`（:1420）/ `npm run build`（`tsc` 严格检查 + Vite 打包）/ `npm test`（25 项） |
+| React Web 版 | Git、**Node.js 20 LTS+（≥18.18）**、npm、8 GB 内存建议 | `npm install` → `npm run dev`（:1420）/ `npm run build`（`tsc` 严格检查 + Vite 打包）/ `npm test`（44 项）/ `npm run test:ui`（构建 + 浏览器 E2E 116 项） |
 | Windows 桌面版 | 上述全部 + **Windows 10 2004+ / 11**、**VS 2022 C++ 生成工具**（MSVC v143 + Windows SDK）、**Rust stable-msvc**（≥1.77.2）、**WebView2 Runtime** | `npm run tauri dev` / `npm run tauri build`（MSI / NSIS 产物在 `src-tauri/target/release/bundle/`） |
 
 Windows 从零安装（管理员 PowerShell）：
@@ -181,7 +189,7 @@ rustup default stable-x86_64-pc-windows-msvc
 - **RMS 向量化**：运行时派发 AVX-512（4 路 f32 累加器）→ AVX2 → f64 标量兜底，3200 采样 RMS 由 ~2.36 µs 降至 ~54 ns；`max_epi16(-32767)` 钳位避免 `-32768` 平方和溢出 `i32`，同时在切帧时顺带计算，删掉消费端二次扫描。
 - **时间戳由采样时钟推导**：`base + (seq + 1) × frame_ms`，`frame_ms` 构造期缓存免每帧整数除法；重锚只进不退，严格单调，1 小时逐帧零漂移。
 - **边界与容错**：事件超时按节拍补静音帧（单次 ≤10 帧，长休眠只重锚）；`DATA_DISCONTINUITY` 丢弃半帧并重锚；读包/等待错误不再吞掉，指数退避 500 ms → 5 s 上限自动重连；`try_send` 非阻塞背压计数；`AUTOCONVERTPCM` 失败自动回退原生格式（48k 立体声 float32/int16、44.1k 等）并下混 / 重采样到 16 kHz 单声道。
-- **测试覆盖**：`meeting-audio-core` 共 **52 项测试**（lib 单测 31 + 内录边界集成 21：空闲补静音、静音后恢复、超大包拆帧、半帧补齐、空包 / 单采样包、`SILENT` 脏数据、不连续重锚、退避序列、1 小时休眠 / 零漂移、burst 上限、格式回退、反相抵消、奇数字节包、背压、下游关闭、非法配置等）+ 前端 25 项；详见 [TEST_REPORT.md](TEST_REPORT.md)。
+- **测试覆盖**：`meeting-audio-core` 共 **52 项测试**（lib 单测 31 + 内录边界集成 21：空闲补静音、静音后恢复、超大包拆帧、半帧补齐、空包 / 单采样包、`SILENT` 脏数据、不连续重锚、退避序列、1 小时休眠 / 零漂移、burst 上限、格式回退、反相抵消、奇数字节包、背压、下游关闭、非法配置等）+ 前端 44 项 + UI 端到端 116 项；详见 [TEST_REPORT.md](TEST_REPORT.md)。
 
 ## 原型截图
 
@@ -264,7 +272,8 @@ npm run build    # 类型检查 + 产物构建到 dist/
 
 ### 3. 运行核心业务逻辑自动化测试（Node 20 LTS+）
 ```bash
-npm test                  # 核心算法 / ASR / 原型完整性：25 项
+npm test                  # 核心算法 / ASR / 发言人注册表与联动 / 搜索逻辑 / 工程完整性：44 项
+npm run test:ui           # 前端构建 + 真实浏览器（Chromium headless）端到端功能测试：116 项断言
 npm run test:agent:unit   # 会议 Agent 单元测试：规则 / 配置 / 调度 / 宿主校验 / 视图：37 项
 bash scripts/setup-agent-e2e.sh   # 首次运行 E2E 前安装 Pi 1.10.0 到 ~/.cache/mdc-e2e（不污染项目依赖）
 npm run test:agent        # Agent 单元 + 真实 Pi RPC 端到端（mock 模型）：44 项通过，1 项真实模型冒烟默认跳过

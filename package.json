@@ -8,10 +8,11 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "tauri": "tauri",
-    "test": "node --test tests/decisionEngine.test.mjs tests/tencentAsr.test.mjs tests/unisoundAsr.test.mjs",
+    "test": "node --test tests/decisionEngine.test.mjs tests/tencentAsr.test.mjs tests/unisoundAsr.test.mjs tests/speakerRegistry.test.mjs tests/cockpitSearch.test.mjs",
+    "test:ui": "npm run build && node tests/e2e/cockpit.e2e.mjs",
     "test:agent:unit": "node --test tests/agent/unit-*.test.mjs",
     "test:agent": "node --test tests/agent/unit-*.test.mjs tests/agent/e2e-pi.test.mjs",
-    "test:all": "npm test && npm run test:agent",
+    "test:all": "npm test && npm run test:agent && npm run test:ui",
     "e2e:agent": "node integrations/pi/host/cli.mjs run"
   },
   "dependencies": {

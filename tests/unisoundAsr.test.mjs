@@ -325,7 +325,7 @@ test('Project Integrity: 原型与 React 工程均包含实时字幕、观点立
     assert.ok(live.includes(needle), `LivePanel 缺少内容: ${needle}`);
   }
   const stance = fs.readFileSync(path.join(projectRoot, 'src/cockpit/StancePanel.tsx'), 'utf-8');
-  for (const needle of ['各方观点与立场', 'weight', 'urgency', '应对建议']) {
+  for (const needle of ['观点立场', '问题讨论点与各方立场矩阵', 'stMatrix', '--st-cols', '应对建议', 'empty']) {
     assert.ok(stance.includes(needle), `StancePanel 缺少内容: ${needle}`);
   }
   assert.ok(fs.existsSync(path.join(projectRoot, 'src/core/unisoundAsr.js')));

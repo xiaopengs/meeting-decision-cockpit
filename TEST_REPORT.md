@@ -164,3 +164,54 @@ npm run test:all          # 25 + 45（含 1 项可选跳过）
 - Agent 端到端启动真实 Pi RPC 子进程 + 会议 skill + 黑板扩展 + 本地宿主 HTTP，模型由本地 OpenAI 兼容 mock 回放（验证接线与机制，不代表真实模型质量）。
 - 端到端场景覆盖：全链路 32/32 accepted、自愈、重试耗尽、超时降级、预算熔断、提示注入越权 patch、worker 意外退出自动重启。逐项观测结果见 [docs/PI_AGENT_INTEGRATION.md](docs/PI_AGENT_INTEGRATION.md) §12。
 - 真实模型冒烟默认跳过：提供 `MEETING_MODEL_BASE_URL` / `MEETING_MODEL_ID` / `MEETING_MODEL_KEY` 后重新运行 `npm run test:agent` 即自动启用。
+
+## 8. React 应用功能同步与端到端测试（2026-12-20）
+
+背景：主题（霜夜/晨雾）、面板联动、标题行搜索、历史会议等能力此前只落在单文件原型里，React 应用（`src/`，Tauri 桌面壳加载的前端）仍停留在 v1；本轮把原型能力完整迁移到 React 并补齐测试，确保「不只是改界面」。
+
+### 8.1 同步范围
+
+- **状态与逻辑抽为纯模块**：`src/core/speakerRegistry.js`（`SPEAKERS`/`SPEAKER_ORDER`/`NEW_SPEAKERS`、`computeShares` 最大余数法、`registerSpeaker`、`bindSpeaker`、`appendSpeakerCol`、`addMin`）；`src/core/cockpitSearch.js`（`normalizeQuery`/`matchesText`/`matchesAny`/`meetingCardText`/`visibleMeetings`/`visibleLines`/`speakerIdsInMeeting`）。
+- **组件重建**：`MeetingCockpit.tsx`（主题、注册表、采样状态机、搜索、页签）、`LivePanel.tsx`（默认实时字幕 + 筛选 chips + 时间轴 + 悬停原话）、`SharePanel.tsx`（发言分布实时派生）、`TodoPanel.tsx`、`StrategyPanel.tsx`（问题讨论点 → 立论四象限）、`InsightsPanel.tsx`、`StancePanel.tsx`（动态列矩阵 + 待表态空态 + 聚焦）、`HistoryPanel.tsx`（归档列表 + 当时发言回放）；`SettingsPanel.tsx` 新增外观主题、隐私保护、参会人与声纹采样区。移除已被替换的 `BottomCards.tsx`、`SidePanel.tsx`。
+- **样式与资源**：`cockpit.css` 与原型同源（含 `html[data-theme="frost"]` 霜夜主题、历史会议、`.stP.empty` 等），雪松背景从内嵌 base64 改为 `src/assets/cedar.jpg`（564 KB）、`cedar-thumb.jpg`（37 KB），由 Vite 打包为带哈希的资源。
+
+### 8.2 执行命令与结果
+
+```bash
+npm run build        # tsc 严格类型检查 + vite build：通过（dist 产物 css 95 KB / js 245 KB / 图片 602 KB）
+npm test             # 44 项（原 25 项 + speakerRegistry 11 项 + cockpitSearch 8 项）：全部通过
+npm run test:ui      # npm run build + node tests/e2e/cockpit.e2e.mjs：116/116 通过
+npm run test:agent:unit   # 37 项：全部通过（无回归）
+```
+
+| 套件 | 用例/断言数 | 通过 | 失败 | 说明 |
+| --- | --- | --- | --- | --- |
+| `tests/speakerRegistry.test.mjs` | 11 | 11 | 0 | 初始分布 42/32/14/12；最大余数法（含 200 组随机序列总和恒为 100）；绑定/注册不可变；`addMin` 进位；`appendSpeakerCol` 上限挤出；完整链路 B→C→D 得 38/29/14/12/4/3；数据完整性 |
+| `tests/cockpitSearch.test.mjs` | 8 | 8 | 0 | 大小写/空白归一；「回滚」命中 h2、h4 两场；h2 的 6 条发言命中 5 条、h4 命中 1 条；按发言人显示名/时间/关键句标签搜索；参会人去重顺序；洞察与立论问题过滤 |
+| `npm test` 其余既有套件 | 25 | 25 | 0 | 仅更新 `unisoundAsr.test.mjs` 中 StancePanel 的旧文案断言为「观点立场 / 问题讨论点与各方立场矩阵 / stMatrix / --st-cols / 应对建议 / empty」 |
+| `tests/e2e/cockpit.e2e.mjs` | 116 | 116 | 0 | Chromium headless（CDP）加载 `dist`，全流程零 JS 异常 / 零 console.error |
+
+### 8.3 端到端测试覆盖（`npm run test:ui`）
+
+端到端脚本自带静态服务器托管 `dist/`，用 Chromium headless + CDP 执行真实点击、输入、等待与 DOM 断言（`E2E_SHOTS=<dir>` 可落盘 18 张过程截图）：
+
+| 编号 | 场景 | 关键断言 |
+| --- | --- | --- |
+| T1 | 初始渲染与首页结构 | 默认霜夜；标题「会议决策系统」；6 个页签；搜索框在 `headrow` 内且在 `h1` 之后、不在顶栏；首页双栏 = 实时字幕（默认形态）+ 发言分布 + 待办；雪松背景已加载；无横向溢出 |
+| T2 | 初始数据 | 发言分布 42/32/14/12 合计 100%；chips = 全部 + 4 位；待办 1/4；字幕未变暗 |
+| T3 | 主题切换与持久化 | 顶栏按钮霜夜 ⇄ 晨雾、toast 文案、晨雾隐藏霜夜背景层；设置面板主题卡片选中态同步；刷新后仍为晨雾；设置内切回霜夜 |
+| T4 | 采样绑定发言人B | 采样中 `is-sampling` + 按钮禁用；2.4 s 后发言人B 变「声纹置信度 97.2%」、按钮变「采样新发言人」、toast 正确 |
+| T5 | 新增发言人C | 发言分布 5 列 41/29/14/12/4；chips 6 个；声纹名单 5 人含 C 96.4%；字幕末尾为 C 原话（窗口保持 21 条）；时间轴 `data-who=c`；最新原话 14:42 发言人C；矩阵 `--st-cols=5`、每行 5 格、4 个空态、计数「4 个讨论点 · 5 方发言」 |
+| T6 | 新增发言人D | 分布 6 列 38/29/14/12/4/3、紧凑样式；chips 7；矩阵 6 列 × 4 行、8 个空态；按钮「已完成采样」禁用；toast |
+| T7 | 筛选跨面板联动 | 点发言分布 C 列 → 仅 C 高亮、时间轴 20/21 列变暗、字幕 20/21 条变暗；切时间轴形态保留变暗；悬停 tooltip 显示该段原话；再点取消恢复「全部」 |
+| T8 | 新字幕到达 | 恢复播放 3.5 s：时间轴推进到 14:46、列数仍 21、发言分布重算且合计 100%、最新原话同步、暂停文案正确 |
+| T9 | 观点立场矩阵 | 6 列 24 格 + 8 空态；列头「新」；选格详情 = 该格 `data-meta/note`；聚焦列 C 后 25/30 元素变暗且仅 C 列 5 个元素保留；再点取消 |
+| T10 | 历史会议 | 4 场列表；h1 默认选中 6 条记录与关键句标签；切 h2 → 标题/日期/6 条（48 小时、关键风险、待确认）；切 h4 → 5 条；页脚只读说明 |
+| T11 | 全局搜索 | 「回滚」→ 会议卡片仅 h2、h4 可见，当前 h2 发言 5/6 命中，洞察同步过滤；清空恢复 4/6/7；Ctrl+K 聚焦搜索框 |
+| T12 | 立论策略 | 3 个问题、四象限齐全；切换 02 更新详情；左侧选中框无横向滚动且完整位于容器内；标记已讲/恢复；搜索「预算」只留问题 01 |
+| T13 | 洞察 / 待办 / 脑图 | 洞察 7 条互斥展开；待办勾选 2/4、回车新增 2/5；脑图 10 节点 + 连线 + 点击叶节点出现「锁定为共识」 |
+| T14 | 其它交互 | 决策推演弹窗开/关；麦克风静音切换；提醒频率切 5 分钟并 toast |
+| T15 | 移动端 390×844 | 无横向溢出；搜索换行到标题下方整行；字幕固定高度；页签/侧栏可进入历史会议；历史会议单列无溢出 |
+| T16 | 错误检查 | 全流程无未捕获 JS 异常、无 console.error |
+
+> 说明：E2E 断言中的发言分布数值为「关闭自动播放」后的确定值（初始 42/32/14/12 → 加 C 41/29/14/12/4 → 加 D 38/29/14/12/4/3），与 `tests/speakerRegistry.test.mjs` 的纯逻辑结果一致；时间轴达到 `MAX_COLS=21` 后新列挤出头列，故新增 C/D 后窗口仍为 21 列（最早从 14:00 滚动到 14:04，末尾为 C 14:42 / D 14:44）。
