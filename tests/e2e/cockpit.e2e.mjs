@@ -65,9 +65,27 @@ const baseUrl = `http://127.0.0.1:${server.address().port}/`;
 
 /* ---------- Chromium + CDP ---------- */
 function findChrome() {
-  const candidates = [process.env.CHROME_PATH, '/usr/bin/chromium', '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable'].filter(Boolean);
+  const env = process.env;
+  const candidates = [
+    env.CHROME_PATH,
+    // Linux
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+    '/usr/bin/google-chrome',
+    '/usr/bin/google-chrome-stable',
+    // macOS
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+    '/Applications/Chromium.app/Contents/MacOS/Chromium',
+    // Windows（优先 Chrome，其次系统自带 Edge Chromium）
+    env.PROGRAMFILES && path.join(env.PROGRAMFILES, 'Google/Chrome/Application/chrome.exe'),
+    env['PROGRAMFILES(X86)'] && path.join(env['PROGRAMFILES(X86)'], 'Google/Chrome/Application/chrome.exe'),
+    env.LOCALAPPDATA && path.join(env.LOCALAPPDATA, 'Google/Chrome/Application/chrome.exe'),
+    env.PROGRAMFILES && path.join(env.PROGRAMFILES, 'Microsoft/Edge/Application/msedge.exe'),
+    env['PROGRAMFILES(X86)'] && path.join(env['PROGRAMFILES(X86)'], 'Microsoft/Edge/Application/msedge.exe'),
+  ].filter(Boolean);
   for (const c of candidates) if (fs.existsSync(c)) return c;
-  throw new Error('未找到 Chromium，可通过 CHROME_PATH 指定');
+  throw new Error('未找到 Chromium / Chrome / Edge，可通过 CHROME_PATH 环境变量指定浏览器可执行文件');
 }
 const cdpPort = 9400 + Math.floor(Math.random() * 300);
 const userDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mdc-e2e-'));

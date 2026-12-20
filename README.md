@@ -280,6 +280,8 @@ npm run test:agent        # Agent 单元 + 真实 Pi RPC 端到端（mock 模型
 npm run test:all          # 以上全部
 npm run e2e:agent         # 直接跑一场 fixture 会议并打印任务/延迟/tokens/出处审计报告（--out 可落盘 3 份 JSON）
 ```
+
+`npm run test:ui` 的端到端测试不引入额外 npm 依赖，直接以 Chromium headless + CDP 驱动 `vite build` 产物；自动探测 Linux / macOS / Windows 的 Chromium / Chrome / Edge，也可用 `CHROME_PATH` 指定浏览器路径，`E2E_SHOTS=<目录>` 可落盘 18 张过程截图。
 Agent 端到端测试会启动真实 `pi --mode rpc` 子进程、加载 `skills/meeting-decision`、只暴露 `board_read` / `board_propose` 两个工具，并经由本地宿主 HTTP 校验落库；模型由本地 OpenAI 兼容 mock 按 fixture 回放（验证接线与机制，不代表真实模型质量）。真实模型冒烟需提供 `MEETING_MODEL_BASE_URL` / `MEETING_MODEL_ID` / `MEETING_MODEL_KEY` 后自动启用，或手动执行 `npm run e2e:agent -- --real`。
 
 ### 4. 在 Windows 10/11 本机启动完整桌面应用
