@@ -193,12 +193,15 @@ test('Project Integrity: 校验原型 HTML、设计文档与 Tauri Rust 核心�
   assert.ok(protoHtml.includes('共识脑图'));
   assert.ok(protoHtml.includes('待办与责任人'));
   for (const needle of [
-    'data-theme="mist"',
+    '<html lang="zh-CN" data-theme="frost">',
     'html[data-theme="frost"]',
     'id="themeToggle"',
     'class="frostScene"',
+    'class="frostPhoto"',
+    'url("data:image/jpeg;base64,',
     'data-theme-set="mist"',
     'data-theme-set="frost"',
+    "savedTheme = localStorage.getItem(THEME_KEY) || 'frost'",
     'var THEME_KEY',
     'mdc-theme',
     'id="i-snow"',

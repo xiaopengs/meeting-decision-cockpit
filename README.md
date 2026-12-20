@@ -79,7 +79,7 @@ meeting-decision-cockpit/
 
 | 形态 | 入口 | 运行时 | 说明 |
 | --- | --- | --- | --- |
-| ① 高保真单文件原型 | `prototype/meeting_decision_cockpit.html` | 浏览器 | 内联 CSS/JS + SVG 图标精灵 + 内嵌霜枝背景，无构建、无依赖；支持「晨雾 / 霜夜」双主题；视觉与交互基线，GitHub Pages 直接发布 |
+| ① 高保真单文件原型 | `prototype/meeting_decision_cockpit.html` | 浏览器 | 内联 CSS/JS + SVG 图标精灵 + 内嵌雪松雪景照片（JPEG base64），无构建、无依赖；默认「霜夜」主题，可切换「晨雾」；视觉与交互基线，GitHub Pages 直接发布 |
 | ② React Web 版 | `index.html` + `src/` | Node.js + 浏览器 | React 18 + TypeScript + Vite 6，组件 1:1 迁移原型 |
 | ③ Windows 桌面版 | `src-tauri/` | Tauri 2.0 + WebView2 | Rust 原生层：WASAPI 双轨采集、Win32 防录屏、声纹匹配 |
 
@@ -101,7 +101,7 @@ meeting-decision-cockpit/
 - **关键链路**：WASAPI 双轨 → `mpsc` → `TranscriptEvent` → `meeting:transcript` 事件 → 前端；云端 ASR 由「设置校验 → 探测/建连 → `start`/PCM/`end` 帧 → 结果解析」四段组成，腾讯云 HMAC 签名入 URL、云知声 Bearer 头由原生层建连。
 - **状态模型**：`MeetingCockpit` 集中持有页签、筛选、播放等状态；`LivePanel` 持有「时间轴 / 实时字幕」形态切换；`StancePanel` / `SettingsPanel` 各自持有局部状态。
 - **响应式**：断点 1180 / 900 / 520 px；实时字幕区在窄视口按 360 / 320 / 300 px 固定高度并内部滚动。
-- **视觉主题**：默认「晨雾」浅色工作台；顶栏主题按钮或「设置 → 外观主题」可切换「霜夜」深色冰晶玻璃主题（深海蓝底 + 内嵌 SVG 霜枝、半透明玻璃面板、冰蓝强调色），选择写入 `localStorage[mdc-theme]` 持久化。
+- **视觉主题**：默认「霜夜」深色主题——深海蓝调处理后的雪松雪景高清照片（1920×1280 内嵌 JPEG，来源 Wikimedia Commons `Snow falling on cedars 2`，CC0）+ 半透明磨砂玻璃面板 + 冰蓝强调色；顶栏主题按钮或「设置 → 外观主题」可切换「晨雾」浅色工作台，选择写入 `localStorage[mdc-theme]` 持久化，未选择时回退默认「霜夜」。
 - 完整的分层说明、模块清单、时序图、云端协议对比、数据模型、安全边界、现状与演进路线见 **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**。
 
 ## 会议 Agent 框架（方案与选型）
@@ -182,7 +182,7 @@ rustup default stable-x86_64-pc-windows-msvc
 
 ## 原型截图
 
-> 以下截图由 `prototype/meeting_decision_cockpit.html` 实际渲染截取（桌面 1440×900，移动端 390×844）；顶部为主页默认落地的双栏主工作台。
+> 以下截图由 `prototype/meeting_decision_cockpit.html` 实际渲染截取（桌面 1440×900，移动端 390×844）；顶部为主页默认落地的双栏主工作台。首张首页为默认「霜夜」主题，其余视图截图拍摄于「晨雾」主题，可通过顶栏主题按钮一键切换。
 
 **首页双栏排版**：左侧 **2/3 为实时字幕**（可一键切到「时间轴」看发言强度与节奏），右侧 **1/3 只放「发言分布」与「待办事项」**；防录屏保护、声纹采样一并收进设置抽屉。实时字幕按发言顺序垂直滚动、新句自动贴底，底部条实时标注当前发言人；宽度 ≤ 900px 自动改为单列堆叠，≤ 520px 工具栏与筛选条横向滑动，触控目标不小于 34px。
 
