@@ -327,7 +327,7 @@ h1{font-size:clamp(30px,2.9vw,40px);line-height:1.08;letter-spacing:-.02em;font-
 .tipMob{display:none}
 .stanceHead .chip{margin-top:2px}
 .stMatrix{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:7px;padding-right:2px}
-.stAxis,.stRow{display:grid;grid-template-columns:minmax(196px,1.24fr) repeat(4,minmax(0,1fr));gap:7px}
+.stAxis,.stRow{display:grid;grid-template-columns:minmax(196px,1.24fr) repeat(var(--st-cols,4),minmax(0,1fr));gap:7px}
 .stAxis{position:sticky;top:0;z-index:3;background:var(--soft);padding:0 0 2px;flex:none}
 .stAxisCorner{display:flex;flex-direction:column;justify-content:flex-end;gap:1px;padding:4px 8px 5px}
 .stAxisCorner b{font-size:12px;font-weight:600}
@@ -923,6 +923,81 @@ h1{font-size:clamp(28px,2.4vw,36px)}
 }
 
 /* ==========================================================================
+   v5 · 面板联动 / 标题行搜索 / 历史会议
+   ========================================================================== */
+/* 搜索移入标题行：与「会议决策系统」标题同行、位于其右侧 */
+.headrow{gap:14px}
+.headrow .search{flex:0 1 300px;width:300px;min-width:190px;margin-right:auto}
+@media (max-width:1180px){
+  .headrow{flex-wrap:wrap;row-gap:10px}
+  .headrow .search{order:3;flex:1 0 100%;width:100%;margin-right:0}
+}
+
+/* 新增发言人：筛选 / 时间轴 / 发言分布 / 立场矩阵联动 */
+.col.is-dim{opacity:.13}
+.subItem.is-dim{opacity:.26}
+.blk.c{background:#e9a6bd}
+.blk.d{background:#9fd3b5}
+.av-c{background:#e9a6bd;color:#5a2333}
+.av-d{background:#9fd3b5;color:#123f32}
+#shareBody.is-dense .shareWho .av{display:none}
+#shareBody.is-dense .shareCol{padding-left:1px;padding-right:1px}
+#shareBody.is-dense .shareWho{font-size:10px}
+.stP.empty{background:rgba(255,255,255,.42);box-shadow:inset 0 0 0 1px rgba(16,20,24,.08)}
+.stP.empty:hover{transform:none;background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 1px rgba(16,20,24,.14)}
+.stP.empty .stPStance{color:var(--muted)}
+.stP.empty .stPStance i{background:transparent;box-shadow:inset 0 0 0 1.5px #aab1b8}
+.stP.empty b{color:#6a7178}
+.stP.empty small{color:var(--muted)}
+.stP.is-dim,.stAxisWho.is-dim{opacity:.24}
+.stWhoTx em.stNew{color:var(--muted);font-weight:600}
+
+/* 历史会议面板 */
+.historyBoard{flex:1;min-height:0;display:grid;grid-template-columns:minmax(250px,310px) minmax(0,1fr);gap:10px}
+.historySide{background:var(--soft);border-radius:22px;padding:12px 10px 10px;display:flex;flex-direction:column;gap:8px;min-height:0}
+.historySideHead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 4px;flex:none}
+.historySideHead h2{font-size:14px;font-weight:600;letter-spacing:-.005em}
+.historySideHead small{font-size:10.5px;color:var(--muted);white-space:nowrap}
+.histList{display:flex;flex-direction:column;gap:6px;min-height:0;overflow:auto;padding:4px;scroll-padding:4px}
+.histCard{display:flex;flex-direction:column;gap:5px;width:100%;flex:none;border:0;border-radius:16px;padding:10px 11px;background:rgba(255,255,255,.55);box-shadow:inset 0 0 0 1px rgba(16,20,24,.04);transition:background .15s,box-shadow .15s}
+.histCard:hover{background:#fff}
+.histCard.is-sel{background:#fff;box-shadow:0 0 0 2px var(--ink), 0 10px 22px -16px rgba(16,20,24,.35)}
+.histCardTop{display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--muted)}
+.histDate{font-variant-numeric:tabular-nums;font-weight:600}
+.histCardTop .tag{margin-left:auto;height:18px;font-size:10px;padding:0 6px}
+.histCard b{font-size:13px;font-weight:600;line-height:1.4;letter-spacing:-.005em}
+.histCard small{font-size:10.5px;color:var(--muted);line-height:1.4}
+.histPeople{display:flex;align-items:center;gap:4px;font-size:10.5px;color:var(--muted)}
+.histPeople .av{width:18px;height:18px;font-size:8.5px;border-width:1.5px}
+.histPeople .av + .av{margin-left:-6px}
+.histPeople span:last-child{margin-left:3px}
+.historyDetail{background:var(--soft);border-radius:22px;padding:14px 14px 10px;display:flex;flex-direction:column;min-height:0;min-width:0}
+.histDetailHead{flex:none;display:flex;flex-direction:column;gap:7px;padding:2px 4px 10px;border-bottom:1px solid rgba(16,20,24,.07)}
+.histDetailHead h2{font-size:20px;font-weight:600;letter-spacing:-.01em;line-height:1.3}
+.histDetailHead .eyebrow{margin:0}
+.histMetaRow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.histStream{flex:1;min-height:0;overflow:auto;padding:10px 4px 4px;display:flex;flex-direction:column;gap:7px}
+.histItem{display:flex;gap:9px;align-items:flex-start;background:rgba(255,255,255,.55);border-radius:14px;padding:9px 11px;box-shadow:inset 0 0 0 1px rgba(16,20,24,.04);flex:none}
+.histItem .av{width:28px;height:28px;font-size:11.5px;margin-top:1px}
+.histBody{min-width:0;flex:1}
+.histMeta{display:flex;align-items:center;gap:7px;margin-bottom:2px;flex-wrap:wrap}
+.histMeta b{font-size:12px;font-weight:600}
+.histMeta small{font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.histMeta .tag{height:18px;font-size:10px;padding:0 6px}
+.histItem p{font-size:12.5px;line-height:1.7;color:var(--ink);text-wrap:pretty}
+.histFoot{flex:none;padding:8px 4px 2px;font-size:10.5px;color:var(--muted);display:flex;justify-content:space-between;gap:10px}
+@media (max-width:900px){
+  .historyBoard{grid-template-columns:minmax(0,1fr);gap:8px}
+  .historySide{background:transparent;border-radius:0;padding:0;gap:6px}
+  .histList{flex-direction:row;overflow-x:auto;gap:6px;padding:4px 4px 5px;scroll-padding:4px;scrollbar-width:none}
+  .histList::-webkit-scrollbar{display:none}
+  .histCard{width:236px;min-width:236px}
+  .historyDetail{padding:12px;border-radius:20px}
+  .histStream{overflow:visible}
+  .histDetailHead h2{font-size:17px}
+}
+
+/* ==========================================================================
    Theme · 霜夜 Frost（参考效果：深海蓝 + 霜枝冰晶 + 半透明玻璃）
    ========================================================================== */
 .frostScene{display:none}
@@ -1262,6 +1337,35 @@ html[data-theme="frost"] .setTag{background:rgba(126,192,240,.16);color:#bfe7ff}
   html[data-theme="frost"] .app{background:linear-gradient(145deg,rgba(9,27,47,.52),rgba(3,11,22,.68))}
 }
 
+/* ==========================================================================
+   v5 · 霜夜主题适配（面板联动 / 历史会议）
+   ========================================================================== */
+html[data-theme="frost"] .blk.c{background:#f0a8c4}
+html[data-theme="frost"] .blk.d{background:#8fd0b6}
+html[data-theme="frost"] .av-c{background:#e39cb6;color:#3c1223}
+html[data-theme="frost"] .av-d{background:#7cc3aa;color:#06281e}
+html[data-theme="frost"] .who-chip i{background:var(--sp-dot-frost,#d5efff) !important}
+html[data-theme="frost"] .shareCol .shareFill{background:var(--sp-frost,#8fd3ff) !important}
+html[data-theme="frost"] .stP.empty{background:rgba(8,25,44,.34);box-shadow:inset 0 0 0 1px rgba(170,215,250,.1)}
+html[data-theme="frost"] .stP.empty:hover{background:rgba(14,36,60,.6);box-shadow:inset 0 0 0 1px rgba(170,215,250,.24)}
+html[data-theme="frost"] .stP.empty b{color:#b9d4ea}
+html[data-theme="frost"] .stP.empty small{color:#7f9cb5}
+html[data-theme="frost"] .stP.empty .stPStance{color:#8faec7}
+html[data-theme="frost"] .stP.empty .stPStance i{background:transparent;box-shadow:inset 0 0 0 1.5px #6f92b0}
+html[data-theme="frost"] .historySide,html[data-theme="frost"] .historyDetail{background:linear-gradient(160deg,rgba(19,44,72,.62),rgba(7,22,40,.68));border:1px solid rgba(160,215,255,.16);-webkit-backdrop-filter:blur(12px) saturate(118%);backdrop-filter:blur(12px) saturate(118%);box-shadow:inset 0 1px 0 rgba(255,255,255,.09), 0 26px 52px -32px rgba(0,0,0,.85)}
+html[data-theme="frost"] .histCard{background:rgba(8,25,44,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.05), 0 0 0 1px rgba(170,215,250,.1)}
+html[data-theme="frost"] .histCard:hover{background:rgba(20,46,74,.72);box-shadow:inset 0 1px 0 rgba(255,255,255,.07), 0 0 0 1px rgba(170,215,250,.24)}
+html[data-theme="frost"] .histCard.is-sel{background:rgba(17,43,70,.86);box-shadow:0 0 0 2px #c2e8ff, 0 12px 24px -14px rgba(0,0,0,.9)}
+html[data-theme="frost"] .histCard b,html[data-theme="frost"] .histDetailHead h2{color:#eff8ff}
+html[data-theme="frost"] .histCard small,html[data-theme="frost"] .histCardTop,html[data-theme="frost"] .histPeople,html[data-theme="frost"] .histFoot,html[data-theme="frost"] .histMeta small{color:#8ba7c0}
+html[data-theme="frost"] .histDetailHead{border-bottom-color:rgba(170,215,250,.13)}
+html[data-theme="frost"] .histDetailHead .eyebrow{color:#9dbad2}
+html[data-theme="frost"] .histItem{background:rgba(8,25,44,.62);box-shadow:inset 0 1px 0 rgba(255,255,255,.05), 0 0 0 1px rgba(170,215,250,.08)}
+html[data-theme="frost"] .histItem p{color:#e2effa}
+html[data-theme="frost"] .histMeta b{color:#eaf5ff}
+@media (max-width:900px){
+  html[data-theme="frost"] .historySide{background:transparent;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0}
+}
 </style>
 </head>
 <body>
@@ -1307,6 +1411,7 @@ html[data-theme="frost"] .setTag{background:rgba(126,192,240,.16);color:#bfe7ff}
   <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M12 3.2a5.8 5.8 0 0 0-3.4 10.5c.6.45.9 1.1.9 1.8v.3h5v-.3c0-.7.3-1.35.9-1.8A5.8 5.8 0 0 0 12 3.2z"/><path d="M9.8 18.6h4.4M10.6 21h2.8"/></symbol>
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></symbol>
   <symbol id="i-snow" viewBox="0 0 24 24"><path d="M12 2.5v19M3.8 7.2l16.4 9.6M20.2 7.2L3.8 16.8"/><path d="M12 5.6L9.8 3.4M12 5.6l2.2-2.2M12 18.4l-2.2 2.2M12 18.4l2.2 2.2M5.9 9.3l-2.9.4M5.9 9.3l-.5-2.9M18.1 14.7l2.9-.4M18.1 14.7l.5 2.9M18.1 9.3l2.9.4M18.1 9.3l.5-2.9M5.9 14.7l-2.9-.4M5.9 14.7l-.5 2.9"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.6L4 8.7"/><path d="M4 4.6v4.2h4.2"/><path d="M12 7.8V12l2.9 1.8"/></symbol>
 </svg>
 
 <div class="stage">
@@ -1320,6 +1425,7 @@ html[data-theme="frost"] .setTag{background:rgba(126,192,240,.16);color:#bfe7ff}
       <button class="rail-btn" data-go="insights" type="button" aria-label="关键洞察" title="关键洞察"><svg class="ic"><use href="#i-bulb"/></svg></button>
       <button class="rail-btn" data-go="map" type="button" aria-label="共识脑图" title="共识脑图"><svg class="ic"><use href="#i-nodes"/></svg></button>
       <button class="rail-btn" data-go="stance" type="button" aria-label="观点立场" title="观点立场"><svg class="ic"><use href="#i-table"/></svg></button>
+      <button class="rail-btn" data-go="history" type="button" aria-label="历史会议" title="历史会议"><svg class="ic"><use href="#i-history"/></svg></button>
       <button class="rail-btn" id="railSettings" type="button" aria-label="设置" title="设置"><svg class="ic"><use href="#i-sliders"/></svg></button>
       <div class="rail-foot">
         <button class="rail-mic" id="railMic" type="button" aria-label="麦克风开关" title="麦克风"><svg class="ic"><use href="#i-mic"/></svg></button>
@@ -1331,11 +1437,6 @@ html[data-theme="frost"] .setTag{background:rgba(126,192,240,.16);color:#bfe7ff}
     <div class="main">
 
       <header class="topbar">
-        <label class="search">
-          <svg class="ic"><use href="#i-search"/></svg>
-          <input id="searchInput" type="text" placeholder="搜索观点、发言人、待办…" aria-label="搜索观点、发言人、待办" autocomplete="off">
-          <kbd>⌘K</kbd>
-        </label>
         <div class="top-actions">
           <span class="pill pill-rec" id="pillRec"><i class="rec-dot"></i><span id="liveState">实时记录中</span><span class="rec-sep"> · </span><b id="clock">00:42:31</b></span>
           <button class="pill pill-asr" id="asrPill" type="button" title="语音识别设置" aria-label="语音识别：本地 ASR，点击打开设置"><svg class="ic"><use href="#i-wave"/></svg><span id="asrPillText">本地 ASR</span></button>
@@ -1354,6 +1455,11 @@ html[data-theme="frost"] .setTag{background:rgba(126,192,240,.16);color:#bfe7ff}
           <p class="eyebrow">Q3 ERP 重构项目 · 商务与技术终审会</p>
           <h1>会议决策系统</h1>
         </div>
+        <label class="search">
+          <svg class="ic"><use href="#i-search"/></svg>
+          <input id="searchInput" type="text" placeholder="搜索观点、发言人、待办、历史会议…" aria-label="搜索观点、发言人、待办、历史会议" autocomplete="off">
+          <kbd>⌘K</kbd>
+        </label>
         <div class="metrics">
           <div class="metric">
             <span class="metric-ic"><svg class="ic"><use href="#i-clock"/></svg></span>
@@ -1376,6 +1482,7 @@ html[data-theme="frost"] .setTag{background:rgba(126,192,240,.16);color:#bfe7ff}
         <button class="tab" role="tab" aria-selected="false" data-tab="insights" type="button">关键洞察</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="map" type="button">共识脑图</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="stance" type="button">观点立场</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="history" type="button">历史会议</button>
         <button class="tab-add" type="button" aria-label="新建视图" id="addView"><svg class="ic"><use href="#i-plus"/></svg></button>
         <span class="tabs-gap"></span>
         <div class="seg" role="group" aria-label="总控提醒频率">
@@ -1409,7 +1516,7 @@ html[data-theme="frost"] .setTag{background:rgba(126,192,240,.16);color:#bfe7ff}
                 </div>
               </div>
 
-              <div class="liveFilters" role="group" aria-label="按发言人筛选">
+              <div class="liveFilters" id="liveFilters" role="group" aria-label="按发言人筛选">
                 <span class="filterLab">发言人</span>
                 <button class="who-chip is-on" data-who="" type="button">全部</button>
                 <button class="who-chip" data-who="us" type="button"><i style="background:#15171a"></i>我方</button>
@@ -1447,7 +1554,7 @@ html[data-theme="frost"] .setTag{background:rgba(126,192,240,.16);color:#bfe7ff}
             <aside class="homeSide" aria-label="发言分布与待办事项">
               <article class="side-card shareCard" aria-labelledby="shareTitle">
                 <div class="cardHead"><h3 id="shareTitle">发言分布</h3><small>按发言时长 · 点击高亮</small></div>
-                <div class="shareBody">
+                <div class="shareBody" id="shareBody">
                   <button class="shareCol" data-who="us" type="button" aria-label="我方，发言占比 38%">
                     <span class="sharePct">38%</span>
                     <span class="shareTrack"><span class="shareFill" style="height:38%;background:#15171a"></span></span>
@@ -1865,7 +1972,7 @@ html[data-theme="frost"] .setTag{background:rgba(126,192,240,.16);color:#bfe7ff}
                 <h2>观点立场</h2>
                 <p><b>纵轴</b>是问题讨论点（到底在争什么），<b>横轴</b>是各方的立场与方案<span class="tipDesk"> · 点击任意格子看应对建议，点列头可聚焦某方</span><span class="tipMob"> · 点击任意一格看应对建议</span></p>
               </div>
-              <span class="chip chip-mint">4 个讨论点 · 4 方表态</span>
+              <span class="chip chip-mint" id="stanceCount">4 个讨论点 · 4 方发言</span>
             </div>
 
             <div class="stMatrix" id="stanceMatrix" role="group" aria-label="问题讨论点与各方立场矩阵">
@@ -2132,6 +2239,17 @@ html[data-theme="frost"] .setTag{background:rgba(126,192,240,.16);color:#bfe7ff}
                 <div class="in-detail"><div class="in-detail-in"><p>张明远首次松动：周末窗口可以作为交换筹码，换取三期迁移的单独计价。</p></div></div>
               </li>
             </ul>
+          </div>
+        </div>
+
+        <!-- history · 历史会议（列表 + 当时发言记录） -->
+        <div class="panel" data-panel="history" role="tabpanel">
+          <div class="historyBoard">
+            <aside class="historySide" aria-label="历史会议列表">
+              <header class="historySideHead"><h2>历史会议</h2><small id="histTotal">4 场 · 已归档</small></header>
+              <div class="histList" id="historyList" role="tablist" aria-label="历史会议列表"></div>
+            </aside>
+            <section class="historyDetail" id="historyDetail" aria-label="当时发言记录"></section>
           </div>
         </div>
       </section>
@@ -2434,7 +2552,7 @@ html[data-theme="frost"] .setTag{background:rgba(126,192,240,.16);color:#bfe7ff}
 
         <section class="setSection">
           <div class="setTitle"><h3>参会人与声纹</h3><span>说话人归属</span></div>
-          <div class="voiceRoster" aria-label="已绑定参会人">
+          <div class="voiceRoster" id="voiceRoster" aria-label="已绑定参会人">
             <span class="voiceChip"><span class="av av-us">林</span><span class="voiceChipTx"><b>我方 · 林知远</b><small>声纹置信度 99%</small></span></span>
             <span class="voiceChip"><span class="av av-zhang">张</span><span class="voiceChipTx"><b>张明远</b><small>声纹置信度 94%</small></span></span>
             <span class="voiceChip"><span class="av av-li">李</span><span class="voiceChipTx"><b>李敏</b><small>声纹置信度 97%</small></span></span>
@@ -2442,7 +2560,7 @@ html[data-theme="frost"] .setTag{background:rgba(126,192,240,.16);color:#bfe7ff}
           </div>
           <div class="voiceBox" id="voiceBox">
             <div class="voiceIdle">
-              <div class="voiceMeta"><b id="voiceTitle">新增参会人</b><small id="voiceSub">未识别的发言可在此采样并绑定声纹</small></div>
+              <div class="voiceMeta"><b id="voiceTitle">新增参会人</b><small id="voiceSub">新发言人出现时，在此采样即可绑定声纹</small></div>
               <button class="btn-ghost" id="voiceSampleBtn" type="button"><svg class="ic"><use href="#i-mic"/></svg><span>开始采样</span></button>
             </div>
             <div class="voiceSampling" aria-hidden="true">
@@ -2564,6 +2682,27 @@ html[data-theme="frost"] .setTag{background:rgba(126,192,240,.16);color:#bfe7ff}
     $('#clockBig').textContent = t;
   }
 
+  /* ---------- speakers registry（各面板共用的唯一数据源） ---------- */
+  var SPEAKERS = {
+    us:    { id:'us',    name:'我方',    title:'我方 · 林知远', av:'林', avCls:'av-us',    color:'#15171a', frost:'linear-gradient(180deg,#e6f6ff,#9bd4f6)', dot:'#15171a', frostDot:'#d5efff', conf:'99%', role:'我方 · 主讲',   bound:true },
+    zhang: { id:'zhang', name:'张明远',  title:'张明远',        av:'张', avCls:'av-zhang', color:'#c3c9cf', frost:'linear-gradient(180deg,#c3d9ec,#789dbe)', dot:'#c3c9cf', frostDot:'#7f9fbd', conf:'94%', role:'客户方 · 决策人', bound:true },
+    li:    { id:'li',    name:'李敏',    title:'李敏',          av:'李', avCls:'av-li',    color:'#8dbdb0', frost:'linear-gradient(180deg,#b6e4ef,#63b9ce)', dot:'#8dbdb0', frostDot:'#79c6d7', conf:'97%', role:'客户方 · 架构师', bound:true },
+    b:     { id:'b',     name:'发言人B', title:'发言人B',       av:'B', avCls:'av-b',     color:'#c4b1e9', frost:'linear-gradient(180deg,#c9d0ff,#8693e6)', dot:'#c4b1e9', frostDot:'#a8b4f2', conf:'97%', role:'竞品关联',       bound:false }
+  };
+  var SPEAKER_ORDER = ['us', 'zhang', 'li', 'b'];
+  var NEW_SPEAKERS = [
+    { id:'c', name:'发言人C', title:'发言人C', av:'C', avCls:'av-c', color:'#e9a6bd', frost:'linear-gradient(180deg,#ffd3e2,#e58cae)', dot:'#e9a6bd', frostDot:'#f0a2c5', conf:'96.4%', role:'新参会人', bound:true, line:'我这边补充一点：历史遗留字段的迁移清单，需要在上线前一起确认。' },
+    { id:'d', name:'发言人D', title:'发言人D', av:'D', avCls:'av-d', color:'#9fd3b5', frost:'linear-gradient(180deg,#c8f0dd,#7fc7a8)', dot:'#9fd3b5', frostDot:'#8fd0b6', conf:'95.8%', role:'新参会人', bound:true, line:'接口联调由我这边跟进，测试环境今天下班前可以开通。' }
+  ];
+  function speakerById(id){ return SPEAKERS[id] || SPEAKERS.us; }
+  function speakerByName(name){
+    for(var i = 0; i < SPEAKER_ORDER.length; i++){
+      var sp = SPEAKERS[SPEAKER_ORDER[i]];
+      if(sp.name === name || sp.title === name) return sp;
+    }
+    return SPEAKERS.us;
+  }
+
   /* ---------- chart data ---------- */
   var COLS = [
     {t:'14:00', w:'张明远', segs:[['zhang',2],['us',1]], q:'先过一遍议程，价格和工期今天必须落定。'},
@@ -2612,15 +2751,90 @@ html[data-theme="frost"] .setTag{background:rgba(126,192,240,.16);color:#bfe7ff}
   var curFilter = '';
   var chart = $('#chart');
   var tip = $('#chartTip');
+  var shareBody = $('#shareBody');
+
+  /* 发言分布：按字幕段的发言时长权重实时派生，发言人增减或新字幕到达都会重算 */
+  function computeShares(){
+    var weights = {}, total = 0, out = {};
+    SPEAKER_ORDER.forEach(function(id){ weights[id] = 0; });
+    cols.forEach(function(c){
+      (c.segs || []).forEach(function(seg){
+        if(weights[seg[0]] == null) weights[seg[0]] = 0;
+        weights[seg[0]] += seg[1];
+        total += seg[1];
+      });
+    });
+    if(total <= 0){
+      SPEAKER_ORDER.forEach(function(id){ out[id] = 0; });
+      return out;
+    }
+    var used = 0, rest = [];
+    SPEAKER_ORDER.forEach(function(id){
+      var raw = weights[id] / total * 100;
+      var base = Math.floor(raw);
+      out[id] = base;
+      used += base;
+      rest.push({ id: id, rem: raw - base });
+    });
+    rest.sort(function(a, b){ return (b.rem - a.rem) || (SPEAKER_ORDER.indexOf(a.id) - SPEAKER_ORDER.indexOf(b.id)); });
+    for(var i = 0; i < 100 - used && rest.length; i++) out[rest[i % rest.length].id] += 1;
+    return out;
+  }
+  function renderShare(){
+    if(!shareBody) return;
+    var shares = computeShares();
+    shareBody.innerHTML = '';
+    SPEAKER_ORDER.forEach(function(id){
+      var sp = SPEAKERS[id], pct = shares[id] || 0;
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'shareCol' + (curFilter === id ? ' is-on' : '');
+      b.dataset.who = id;
+      b.setAttribute('aria-label', sp.name + '，发言占比 ' + pct + '%');
+      var p = document.createElement('span'); p.className = 'sharePct'; p.textContent = pct + '%';
+      var track = document.createElement('span'); track.className = 'shareTrack';
+      var fill = document.createElement('span'); fill.className = 'shareFill';
+      fill.style.height = pct + '%';
+      fill.style.background = sp.color;
+      fill.style.setProperty('--sp-frost', sp.frost);
+      track.appendChild(fill);
+      var who = document.createElement('span'); who.className = 'shareWho';
+      var av = document.createElement('span'); av.className = 'av ' + sp.avCls; av.textContent = sp.av;
+      who.appendChild(av); who.appendChild(document.createTextNode(sp.name));
+      b.appendChild(p); b.appendChild(track); b.appendChild(who);
+      shareBody.appendChild(b);
+    });
+    shareBody.classList.toggle('is-dense', SPEAKER_ORDER.length > 4);
+  }
+  function renderWhoChips(){
+    var wrap = $('#liveFilters');
+    if(!wrap) return;
+    $$('.who-chip', wrap).forEach(function(c){ c.remove(); });
+    SPEAKER_ORDER.forEach(function(id){
+      var sp = SPEAKERS[id];
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'who-chip' + (curFilter === id ? ' is-on' : '');
+      b.dataset.who = id;
+      var dot = document.createElement('i');
+      dot.style.background = sp.dot;
+      dot.style.setProperty('--sp-dot-frost', sp.frostDot);
+      b.appendChild(dot);
+      b.appendChild(document.createTextNode(sp.name));
+      wrap.appendChild(b);
+    });
+  }
 
   function makeCol(c, i){
     var b = document.createElement('button');
     b.type = 'button';
     b.className = 'col';
     b.dataset.time = c.t;
-    b.dataset.who = c.w;
+    b.dataset.who = speakerByName(c.w).id;
+    b.dataset.name = c.w;
     b.dataset.quote = c.q;
     b.setAttribute('aria-label', c.t + ' ' + c.w + '：' + c.q);
+    if(curFilter && speakerByName(c.w).id !== curFilter) b.classList.add('is-dim');
     c.segs.forEach(function(seg){
       var s = document.createElement('span');
       s.className = 'blk ' + seg[0];
@@ -2659,13 +2873,15 @@ html[data-theme="frost"] .setTag{background:rgba(126,192,240,.16);color:#bfe7ff}
     appendSub(c);
     paintSubNow();
     updateQuote(c);
+    renderShare();
+    applyFilterDim();
   }
 
   /* chart hover tip */
   chart.addEventListener('pointerover', function(e){
     var col = e.target.closest('.col');
     if(!col){ tip.classList.remove('is-on'); return; }
-    tip.textContent = col.dataset.time + ' ' + col.dataset.who + '：' + col.dataset.quote;
+    tip.textContent = col.dataset.time + ' ' + col.dataset.name + '：' + col.dataset.quote;
     tip.classList.add('is-on');
     var wrap = $('#chartWrap').getBoundingClientRect();
     var r = col.getBoundingClientRect();
@@ -2681,7 +2897,7 @@ html[data-theme="frost"] .setTag{background:rgba(126,192,240,.16);color:#bfe7ff}
     if(!col) return;
     $$('.col', chart).forEach(function(c){ c.classList.remove('is-sel'); });
     col.classList.add('is-sel');
-    updateQuote({ t: col.dataset.time, w: col.dataset.who, q: col.dataset.quote }, '回看');
+    updateQuote({ t: col.dataset.time, w: col.dataset.name, q: col.dataset.quote }, '回看');
   });
 
   /* playback */
@@ -2711,17 +2927,22 @@ html[data-theme="frost"] .setTag{background:rgba(126,192,240,.16);color:#bfe7ff}
   }
   btnPlay.addEventListener('click', function(){ setPlaying(!playing); });
 
-  /* speaker filter */
-  var names = { us:'我方', zhang:'张明远', li:'李敏', b:'发言人B' };
-  function setFilter(who){
-    who = who || '';
-    curFilter = (who === '') ? '' : ((curFilter === who) ? '' : who);
-    chart.dataset.filter = curFilter;
-    subList.dataset.filter = curFilter;
+  /* speaker filter（发言分布 / 筛选 chips / 时间轴 / 字幕共用同一状态） */
+  function applyFilterDim(){
+    $$('.col', chart).forEach(function(c){ c.classList.toggle('is-dim', !!curFilter && c.dataset.who !== curFilter); });
+    $$('.subItem', subList).forEach(function(s){ s.classList.toggle('is-dim', !!curFilter && s.dataset.who !== curFilter); });
     $$('.who-chip').forEach(function(c){ c.classList.toggle('is-on', (c.dataset.who || '') === curFilter); });
     $$('.shareCol').forEach(function(c){ c.classList.toggle('is-on', c.dataset.who === curFilter); });
     $$('.av[data-who]').forEach(function(a){ a.classList.toggle('is-on', a.dataset.who === curFilter); });
-    toast(curFilter ? ('已高亮 ' + names[curFilter] + ' 的发言') : '已显示全部发言人');
+  }
+  function setFilter(who){
+    who = who || '';
+    if(who && !SPEAKERS[who]) who = '';
+    curFilter = (who === '') ? '' : ((curFilter === who) ? '' : who);
+    chart.dataset.filter = curFilter;
+    subList.dataset.filter = curFilter;
+    applyFilterDim();
+    toast(curFilter ? ('已高亮 ' + speakerById(curFilter).name + ' 的发言') : '已显示全部发言人');
   }
   document.addEventListener('click', function(e){
     var w = e.target.closest('.who-chip[data-who], .shareCol[data-who], .av[data-who]');
@@ -2741,20 +2962,14 @@ html[data-theme="frost"] .setTag{background:rgba(126,192,240,.16);color:#bfe7ff}
   });
 
   /* ---------- live subtitle mode ---------- */
-  var WHO_META = {
-    '我方':   { id:'us',    av:'林', avCls:'av-us',    conf:'99%' },
-    '张明远': { id:'zhang', av:'张', avCls:'av-zhang', conf:'94%' },
-    '李敏':   { id:'li',    av:'李', avCls:'av-li',    conf:'97%' },
-    '发言人B':{ id:'b',     av:'B', avCls:'av-b',     conf:'97%' }
-  };
   var liveMode = 'chart';
   var subList = $('#subList'), subWrap = $('#subWrap'), chartWrap = $('#chartWrap');
   var subRendered = false;
 
   function makeSubItem(c, isNew){
-    var m = WHO_META[c.w] || WHO_META['我方'];
+    var m = speakerByName(c.w);
     var item = document.createElement('div');
-    item.className = 'subItem' + (isNew ? ' is-new' : '');
+    item.className = 'subItem' + (isNew ? ' is-new' : '') + ((curFilter && m.id !== curFilter) ? ' is-dim' : '');
     item.dataset.who = m.id;
     var av = document.createElement('span');
     av.className = 'av ' + m.avCls; av.textContent = m.av;
@@ -2792,10 +3007,10 @@ html[data-theme="frost"] .setTag{background:rgba(126,192,240,.16);color:#bfe7ff}
   }
   function paintSubNow(){
     var last = cols[cols.length - 1];
-    var m = WHO_META[last.w] || WHO_META['我方'];
+    var m = speakerByName(last.w);
     var av = $('#subNowAv');
     av.className = 'av ' + m.avCls; av.textContent = m.av;
-    $('#subNowName').textContent = last.w === '我方' ? '我方 · 林知远' : last.w;
+    $('#subNowName').textContent = m.id === 'us' ? '我方 · 林知远' : m.name;
     $('#subNowState').textContent = playing ? '正在说话 · 实时转写中…' : '已暂停 · 继续记录后恢复实时字幕';
     $('#subNow').classList.toggle('is-paused', !playing);
   }
@@ -2971,6 +3186,7 @@ html[data-theme="frost"] .setTag{background:rgba(126,192,240,.16);color:#bfe7ff}
       var next = (cur === who.dataset.col) ? '' : who.dataset.col;
       if(next) stanceMatrix.dataset.focus = next; else stanceMatrix.removeAttribute('data-focus');
       $$('.stAxisWho', stanceMatrix).forEach(function(w){ w.classList.toggle('is-focus', w.dataset.col === next); });
+      $$('.stP, .stAxisWho', stanceMatrix).forEach(function(el){ el.classList.toggle('is-dim', !!next && el.dataset.col !== next); });
       if(next){
         var nm = who.querySelector('.stWhoTx b span');
         toast('已聚焦 ' + (nm ? nm.textContent : '该方') + '，再点一次取消');
@@ -3044,29 +3260,224 @@ html[data-theme="frost"] .setTag{background:rgba(126,192,240,.16);color:#bfe7ff}
     });
   });
 
-  /* ---------- voiceprint sampling (settings) ---------- */
+  /* ---------- voiceprint sampling：绑定未识别发言人 / 新增参会人 → 全站联动 ---------- */
   var voiceBox = $('#voiceBox'), voiceBtn = $('#voiceSampleBtn'), voiceTimer = null;
+  var voiceRoster = $('#voiceRoster'), newSpkIdx = 0;
+  function renderRoster(){
+    if(!voiceRoster) return;
+    voiceRoster.innerHTML = '';
+    SPEAKER_ORDER.forEach(function(id){
+      var sp = SPEAKERS[id], bound = sp.bound !== false;
+      var chip = document.createElement('span');
+      chip.className = 'voiceChip' + (bound ? ' is-bound' : '');
+      if(id === 'b') chip.id = 'voiceChipB';
+      var av = document.createElement('span'); av.className = 'av ' + sp.avCls; av.textContent = sp.av;
+      var tx = document.createElement('span'); tx.className = 'voiceChipTx';
+      var b = document.createElement('b'); b.textContent = sp.title;
+      var sm = document.createElement('small'); sm.textContent = bound ? ('声纹置信度 ' + sp.conf) : '待绑定';
+      tx.appendChild(b); tx.appendChild(sm);
+      chip.appendChild(av); chip.appendChild(tx);
+      voiceRoster.appendChild(chip);
+    });
+  }
+  function syncStanceMeta(){
+    if(stanceMatrix) stanceMatrix.style.setProperty('--st-cols', String(SPEAKER_ORDER.length));
+    var cnt = $('#stanceCount');
+    if(cnt){
+      var rows = $$('.stRow', stanceMatrix).length;
+      cnt.textContent = rows + ' 个讨论点 · ' + SPEAKER_ORDER.length + ' 方发言';
+    }
+  }
+  function addStanceColumn(sp){
+    if(!stanceMatrix) return;
+    var axis = $('.stAxis', stanceMatrix);
+    var focus = stanceMatrix.dataset.focus || '';
+    var head = document.createElement('button');
+    head.className = 'stAxisWho' + (focus && focus !== sp.id ? ' is-dim' : '');
+    head.type = 'button'; head.dataset.col = sp.id;
+    head.setAttribute('aria-label', '聚焦' + sp.name);
+    head.innerHTML = '<span class="av ' + sp.avCls + '">' + sp.av + '</span>'
+      + '<span class="stWhoTx"><b><span>' + sp.name + '</span><em class="stNew">新</em></b><small>' + (sp.role || '新参会人') + ' · 刚绑定</small></span>';
+    axis.appendChild(head);
+    $$('.stRow', stanceMatrix).forEach(function(row){
+      var no = $('.stNo', row), tg = $('.tag', row);
+      var tagTx = (no ? no.textContent : '') + ' ' + (tg ? tg.textContent : '讨论点');
+      var cell = document.createElement('button');
+      cell.className = 'stP empty' + (focus && focus !== sp.id ? ' is-dim' : '');
+      cell.type = 'button'; cell.dataset.col = sp.id;
+      cell.dataset.meta = tagTx + ' × ' + sp.name + ' · 尚未表态';
+      cell.dataset.note = sp.name + ' 刚加入会议，尚未在该讨论点表态；等 TA 发言后先确认立场，再决定是否拉入阵营。';
+      cell.innerHTML = '<span class="stPSpeaker"><span class="av ' + sp.avCls + '">' + sp.av + '</span>' + sp.name + '</span>'
+        + '<span class="stPStance"><i></i>待表态</span>'
+        + '<b>尚未表明立场</b>'
+        + '<small>新参会人 · 等待发言后归入阵营</small>';
+      row.appendChild(cell);
+    });
+    syncStanceMeta();
+  }
+  function onSpeakerBorn(sp){
+    SPEAKER_ORDER.push(sp.id);
+    SPEAKERS[sp.id] = sp;
+    // 新发言人现场发言一句：字幕 / 时间轴 / 发言分布 / 最新原话 同时更新
+    var last = cols[cols.length - 1];
+    var c = { t: addMin(last.t, 2), w: sp.name, segs: [[sp.id, 2]], q: sp.line };
+    cols.push(c);
+    if(cols.length > MAXCOLS) cols.shift();
+    paintChart(true);
+    appendSub(c);
+    paintSubNow();
+    updateQuote(c);
+    renderShare();
+    applyFilterDim();
+    // 其余面板同步：筛选 chips / 声纹名单 / 观点立场矩阵
+    renderWhoChips();
+    renderRoster();
+    addStanceColumn(sp);
+    applySearch();
+  }
   if(voiceBox && voiceBtn){
     voiceBtn.addEventListener('click', function(){
-      if(voiceBox.classList.contains('is-sampling')) return;
+      if(voiceBox.classList.contains('is-sampling') || voiceBtn.disabled) return;
+      var target = null, isNew = false;
+      if(!SPEAKERS.b.bound){ target = SPEAKERS.b; }
+      else if(newSpkIdx < NEW_SPEAKERS.length){ target = NEW_SPEAKERS[newSpkIdx]; isNew = true; }
+      else { toast('当前演示已新增 2 位参会人'); return; }
       voiceBox.classList.remove('is-bound');
       voiceBox.classList.add('is-sampling');
+      voiceBtn.disabled = true;
       clearTimeout(voiceTimer);
       voiceTimer = setTimeout(function(){
         voiceBox.classList.remove('is-sampling');
         voiceBox.classList.add('is-bound');
-        $('#voiceTitle').textContent = '发言人B 已绑定';
-        $('#voiceSub').textContent = '声纹置信度 97.2% · 说话人归属已生效';
-        voiceBtn.querySelector('span').textContent = '重新采样';
-        var chip = $('#voiceChipB');
-        if(chip){
-          chip.classList.add('is-bound');
-          var conf = chip.querySelector('small');
-          if(conf) conf.textContent = '声纹置信度 97.2%';
+        voiceBtn.disabled = false;
+        if(isNew){
+          newSpkIdx++;
+          onSpeakerBorn(target);
+          $('#voiceTitle').textContent = target.name + ' 已绑定';
+          $('#voiceSub').textContent = '声纹置信度 ' + target.conf + ' · 已同步到发言分布、实时字幕与观点立场';
+          if(newSpkIdx < NEW_SPEAKERS.length) voiceBtn.querySelector('span').textContent = '继续采样新参会人';
+          else { voiceBtn.querySelector('span').textContent = '已完成采样'; voiceBtn.disabled = true; }
+          toast('新增参会人：' + target.name + ' · 已同步到各面板');
+        } else {
+          target.bound = true;
+          target.conf = '97.2%';
+          $('#voiceTitle').textContent = target.name + ' 已绑定';
+          $('#voiceSub').textContent = '声纹置信度 97.2% · 说话人归属已生效';
+          voiceBtn.querySelector('span').textContent = '采样新发言人';
+          renderRoster();
+          toast('声纹已绑定：' + target.name + ' · 97.2%');
         }
-        toast('声纹已绑定：发言人B · 97.2%');
       }, 2400);
     });
+  }
+
+  /* ---------- 历史会议：列表 + 当时发言记录 ---------- */
+  var HISTORY = [
+    { id:'h1', date:'12-18', week:'周四', fullDate:'2026-12-18', time:'10:00–10:52', dur:'52 分钟', title:'Q3 ERP 需求澄清会', tag:'需求澄清', tagCls:'tag-mint',
+      lines:[
+        { t:'10:02', who:'zhang', text:'先对齐一下范围：这次 Q3 ERP 重构，财务、采购、库存三个模块都要进来。' },
+        { t:'10:08', who:'li', text:'库存模块的老表结构字段太多，迁移前需要先做一轮字段清理。', key:'风险' },
+        { t:'10:14', who:'us', text:'字段清理可以放进首期，但历史数据要按三年归档还是全量迁移？' },
+        { t:'10:21', who:'zhang', text:'至少保留三年，审计那边会抽查 2023 年以后的单据。' },
+        { t:'10:33', who:'li', text:'那迁移清单下周先出一版，我按财务、采购、库存分模块列字段和清洗规则。' },
+        { t:'10:41', who:'us', text:'好，清单出来后我们再评估工作量和排期。', key:'待办' }
+      ] },
+    { id:'h2', date:'12-16', week:'周二', fullDate:'2026-12-16', time:'15:30–16:20', dur:'50 分钟', title:'技术架构与回滚方案评审', tag:'技术评审', tagCls:'tag-lilac',
+      lines:[
+        { t:'15:32', who:'li', text:'按现有方案，数据库切换放在周六凌晨，业务低峰窗口只有 6 小时。' },
+        { t:'15:39', who:'us', text:'如果切换失败，回滚要多久？有没有做过演练？' },
+        { t:'15:46', who:'li', text:'理论上 4 小时能回滚，但需要保留旧库只读，停机窗口要预留 48 小时。', key:'关键风险' },
+        { t:'15:58', who:'b', text:'我们之前的项目是双写过渡两周，切换和回滚都不会影响主流程。' },
+        { t:'16:07', who:'us', text:'双写会增加改造量，可以评估；但 SLA 里必须写明回滚时限和赔付。', key:'待确认' },
+        { t:'16:15', who:'li', text:'我这边出回滚演练方案，下周评审时给到具体步骤和耗时。' }
+      ] },
+    { id:'h3', date:'12-14', week:'周一', fullDate:'2026-12-14', time:'14:00–14:45', dur:'45 分钟', title:'首期范围与 9·30 节点对齐', tag:'节点对齐', tagCls:'tag-pink',
+      lines:[
+        { t:'14:03', who:'zhang', text:'9 月 30 日是集团定的上线节点，核心报表必须在那之前跑通。' },
+        { t:'14:10', who:'us', text:'核心报表没问题，但三期迁移如果也压进首期，节点就会顺延两周。' },
+        { t:'14:18', who:'zhang', text:'三期迁移不能砍，竞争对手给客户的方案里是包含迁移的。', key:'分歧' },
+        { t:'14:27', who:'us', text:'那请明确：是保 9·30 节点，还是保三期迁移？两个都要，就要加预算或加人。' },
+        { t:'14:36', who:'zhang', text:'先按保节点做，迁移范围我回去和业务再确认一次。', key:'待办' }
+      ] },
+    { id:'h4', date:'12-11', week:'周四', fullDate:'2026-12-11', time:'11:00–11:40', dur:'40 分钟', title:'商务报价预沟通', tag:'商务沟通', tagCls:'tag-mint',
+      lines:[
+        { t:'11:04', who:'zhang', text:'先透个底，竞品给我们的报价是 140 万全包，还带两周驻场。' },
+        { t:'11:12', who:'b', text:'140 万包含三期迁移和两周驻场，签约后两周就能启动。' },
+        { t:'11:20', who:'us', text:'报价里包含 48 小时回滚和书面 SLA 吗？如果没有，这个价格不可比。', key:'立场' },
+        { t:'11:28', who:'zhang', text:'SLA 可以谈，但预算上限基本就是 140 万，你们看能不能往下走一点。' },
+        { t:'11:35', who:'us', text:'价格要在同口径下比，我们把模块清单和人天拆开，下次会上逐项对。', key:'待办' }
+      ] }
+  ];
+  var historyList = $('#historyList'), historyDetail = $('#historyDetail');
+  var histCur = HISTORY[0].id;
+  function histSpeakerIds(m){
+    var ids = [];
+    m.lines.forEach(function(l){ if(ids.indexOf(l.who) === -1) ids.push(l.who); });
+    return ids;
+  }
+  function renderHistoryList(){
+    if(!historyList) return;
+    historyList.innerHTML = '';
+    HISTORY.forEach(function(m){
+      var ids = histSpeakerIds(m);
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'histCard searchable' + (m.id === histCur ? ' is-sel' : '');
+      btn.dataset.hist = m.id;
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', m.id === histCur ? 'true' : 'false');
+      var avs = ids.map(function(id){ var sp = speakerById(id); return '<span class="av ' + sp.avCls + '">' + sp.av + '</span>'; }).join('');
+      btn.innerHTML = '<span class="histCardTop"><span class="histDate">' + m.date + ' ' + m.week + '</span><span class="tag ' + m.tagCls + '">' + m.tag + '</span></span>'
+        + '<b>' + m.title + '</b>'
+        + '<small>' + m.time + ' · ' + m.dur + ' · ' + m.lines.length + ' 条发言</small>'
+        + '<span class="histPeople">' + avs + '<span>' + ids.length + ' 人参会</span></span>';
+      historyList.appendChild(btn);
+    });
+    var total = $('#histTotal');
+    if(total) total.textContent = HISTORY.length + ' 场 · 已归档';
+  }
+  function renderHistoryDetail(){
+    if(!historyDetail) return;
+    var m = HISTORY.filter(function(x){ return x.id === histCur; })[0] || HISTORY[0];
+    var ids = histSpeakerIds(m);
+    var html = '<header class="histDetailHead">'
+      + '<p class="eyebrow">历史会议 · ' + m.fullDate + '</p>'
+      + '<h2>' + m.title + '</h2>'
+      + '<div class="histMetaRow"><span class="tag ' + m.tagCls + '">' + m.tag + '</span>'
+      + '<span class="tag tag-gray">' + m.time + ' · ' + m.dur + '</span>'
+      + '<span class="tag tag-gray">' + m.lines.length + ' 条发言记录</span>'
+      + '<span class="tag tag-gray">' + ids.length + ' 人参会</span></div>'
+      + '</header><div class="histStream" id="histStream">';
+    m.lines.forEach(function(l){
+      var sp = speakerById(l.who);
+      html += '<div class="histItem searchable" data-who="' + sp.id + '">'
+        + '<span class="av ' + sp.avCls + '">' + sp.av + '</span>'
+        + '<div class="histBody"><div class="histMeta"><b>' + (sp.id === 'us' ? '我方 · 林知远' : sp.name) + '</b><small>' + l.t + '</small>'
+        + (l.key ? '<span class="tag tag-mint">' + l.key + '</span>' : '') + '</div>'
+        + '<p>' + l.text + '</p></div></div>';
+    });
+    html += '</div><footer class="histFoot"><span>只读归档 · 按时间顺序回放当时发言</span><span>' + m.lines.length + ' 条</span></footer>';
+    historyDetail.innerHTML = html;
+    var stream = $('#histStream'); if(stream) stream.scrollTop = 0;
+    applySearch();
+  }
+  function selectHistory(id){
+    if(!HISTORY.some(function(m){ return m.id === id; })) return;
+    histCur = id;
+    $$('.histCard', historyList).forEach(function(c){
+      var on = c.dataset.hist === id;
+      c.classList.toggle('is-sel', on);
+      c.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    renderHistoryDetail();
+  }
+  if(historyList){
+    historyList.addEventListener('click', function(e){
+      var card = e.target.closest('.histCard');
+      if(card) selectHistory(card.dataset.hist);
+    });
+    renderHistoryList();
+    renderHistoryDetail();
   }
 
   /* ---------- modal ---------- */
@@ -3090,13 +3501,15 @@ html[data-theme="frost"] .setTag{background:rgba(126,192,240,.16);color:#bfe7ff}
 
   /* ---------- search ---------- */
   var si = $('#searchInput');
-  si.addEventListener('input', function(){
+  function applySearch(){
+    if(!si) return;
     var q = si.value.trim().toLowerCase();
     $$('.searchable').forEach(function(el){
       var hit = !q || el.textContent.toLowerCase().indexOf(q) !== -1;
       el.classList.toggle('is-hidden', !hit);
     });
-  });
+  }
+  si.addEventListener('input', applySearch);
   document.addEventListener('keydown', function(e){
     if((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k'){
       e.preventDefault();
@@ -3503,6 +3916,10 @@ html[data-theme="frost"] .setTag{background:rgba(126,192,240,.16);color:#bfe7ff}
   try { savedTheme = localStorage.getItem(THEME_KEY) || 'frost'; } catch(err) {}
   applyTheme(savedTheme, { silent: true });
   paintAsrPill();
+  renderWhoChips();
+  renderShare();
+  renderRoster();
+  syncStanceMeta();
   paintChart();
   paintClock();
   paintSubNow();
