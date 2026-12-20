@@ -209,4 +209,38 @@ test('Project Integrity: 校验原型 HTML、设计文档与 Tauri Rust 核心�
   ]) {
     assert.ok(protoHtml.includes(needle), `原型缺少主题要素: ${needle}`);
   }
+  for (const needle of [
+    'data-panel="history"',
+    'data-tab="history"',
+    'data-go="history"',
+    'id="historyList"',
+    'id="historyDetail"',
+    'id="shareBody"',
+    'id="liveFilters"',
+    'id="voiceRoster"',
+    'id="stanceCount"',
+    'repeat(var(--st-cols,4)',
+    'var SPEAKERS = {',
+    'var SPEAKER_ORDER',
+    'var NEW_SPEAKERS',
+    'function computeShares()',
+    'function renderShare()',
+    'function renderWhoChips()',
+    'function addStanceColumn(',
+    'function onSpeakerBorn(',
+    'var HISTORY = [',
+    'function applySearch()',
+  ]) {
+    assert.ok(protoHtml.includes(needle), `原型缺少面板联动/历史会议要素: ${needle}`);
+  }
+  // 搜索框须位于标题行内、与「会议决策系统」标题同行右侧
+  const headStart = protoHtml.indexOf('<section class="headrow">');
+  const headEnd = protoHtml.indexOf('</section>', headStart);
+  const searchAt = protoHtml.indexOf('id="searchInput"');
+  assert.ok(headStart > 0 && searchAt > headStart && searchAt < headEnd, '搜索框应位于标题行内（与会议决策系统标题平行）');
+  const headHtml = protoHtml.slice(headStart, headEnd);
+  assert.ok(headHtml.indexOf('<h1>会议决策系统</h1>') < headHtml.indexOf('id="searchInput"'), '搜索框应位于会议决策系统标题右侧');
+  const topbarStart = protoHtml.indexOf('<header class="topbar">');
+  const topbarEnd = protoHtml.indexOf('</header>', topbarStart);
+  assert.ok(protoHtml.indexOf('id="searchInput"') > topbarEnd, '顶栏中不应再保留搜索框');
 });
