@@ -1452,6 +1452,47 @@ html[data-theme="frost"] .histNewBtn{background:rgba(8,25,44,.55);border-color:r
   .histNewBtn{width:28px;padding:0;justify-content:center}
 }
 
+
+/* ==========================================================================
+   v7 · 演示数据收进按钮 / 去除准备度与准确率 / 搜索移入历史会议
+   ========================================================================== */
+.pill-demo{background:var(--soft);color:var(--ink-2);font-weight:600;gap:6px;cursor:pointer}
+.pill-demo .ic{width:13px;height:13px}
+.pill-demo:hover{background:var(--soft-2);color:var(--ink)}
+.pill-demo.is-on{background:var(--lilac);color:var(--lilac-ink)}
+.pill-demo.is-on:hover{background:#ded2f5}
+.histSearch{width:100%;height:34px;margin:0 0 10px;padding:0 8px 0 12px;flex:none;order:0}
+.histSearch input{font-size:12.5px}
+.histSearch kbd{font-size:10px;padding:3px 5px}
+.histNoHit{margin:10px 2px;font-size:12px;color:var(--muted)}
+.todoEmpty{list-style:none;font-size:12px;color:var(--muted);text-align:center;padding:18px 8px;border:1px dashed var(--line-2);border-radius:12px}
+.panelEmpty{display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:320px;padding:40px 20px;text-align:center;border-radius:20px;border:1px dashed var(--line-2);background:var(--soft);color:var(--muted)}
+.panelEmptyIco{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#fff;color:var(--ink);box-shadow:0 2px 10px rgba(16,20,24,.08)}
+.panelEmptyIco .ic{width:20px;height:20px}
+.panelEmpty b{font-size:14px;font-weight:600;color:var(--ink)}
+.panelEmpty small{font-size:12px;max-width:340px;line-height:1.55}
+body:not(.is-demo) .argueBoard,body:not(.is-demo) .mapCard,body:not(.is-demo) .stanceCard,body:not(.is-demo) .insightBoard{display:none}
+body:not(.is-demo) .panelEmpty{display:flex}
+html[data-theme="frost"] .pill-demo{background:rgba(8,25,44,.55);color:#cfe6f7;box-shadow:inset 0 0 0 1px rgba(170,215,250,.16)}
+html[data-theme="frost"] .pill-demo:hover{background:rgba(20,46,74,.72);color:#eff8ff}
+html[data-theme="frost"] .pill-demo.is-on{background:rgba(143,211,255,.32);color:#eff8ff;box-shadow:inset 0 0 0 1px rgba(160,215,255,.5)}
+html[data-theme="frost"] .histSearch{background:rgba(8,24,43,.55);border:1px solid rgba(170,215,250,.14);color:#8ba7c0}
+html[data-theme="frost"] .histSearch:focus-within{background:rgba(9,29,51,.8);box-shadow:0 0 0 1px rgba(160,215,255,.36), 0 0 0 4px rgba(110,185,245,.11)}
+html[data-theme="frost"] .histSearch input{color:#e9f4fd}
+html[data-theme="frost"] .histSearch input::placeholder{color:#7f9db6}
+html[data-theme="frost"] .histSearch kbd{background:rgba(170,215,250,.08);border-color:rgba(170,215,250,.16);color:#a9c4db}
+html[data-theme="frost"] .histNoHit{color:#8faec7}
+html[data-theme="frost"] .todoEmpty{color:#8faec7;border-color:rgba(170,215,250,.16);background:rgba(5,18,33,.35)}
+html[data-theme="frost"] .panelEmpty{background:rgba(5,18,33,.42);border-color:rgba(170,215,250,.16);color:#8faec7}
+html[data-theme="frost"] .panelEmpty b{color:#dcecfb}
+html[data-theme="frost"] .panelEmptyIco{background:rgba(125,190,240,.16);color:#bfe7ff;box-shadow:none}
+@media (max-width:520px){
+  .histSearch kbd{display:none}
+  .top-actions{gap:5px}
+  .pill-new{padding:0 11px}
+  .pill-demo,.pill-asr{width:34px;padding:0;justify-content:center}
+  .pill-demo span,.pill-asr span{display:none}
+}
 </style>
 </head>
 <body>
@@ -1524,9 +1565,10 @@ html[data-theme="frost"] .histNewBtn{background:rgba(8,25,44,.55);border-color:r
 
       <header class="topbar">
         <div class="top-actions">
-          <span class="pill pill-rec" id="pillRec"><i class="rec-dot"></i><span id="liveState">实时记录中</span><span class="rec-sep"> · </span><b id="clock">00:42:31</b></span>
+          <span class="pill pill-rec is-paused" id="pillRec"><i class="rec-dot"></i><span id="liveState">待机</span><span class="rec-sep"> · </span><b id="clock">00:00:00</b></span>
           <button class="pill pill-asr" id="asrPill" type="button" title="语音识别设置" aria-label="语音识别：本地 ASR，点击打开设置"><svg class="ic"><use href="#i-wave"/></svg><span id="asrPillText">本地 ASR</span></button>
           <button class="pill pill-new" id="newMeetingBtn" type="button" aria-label="新建会议"><svg class="ic"><use href="#i-plus"/></svg><span>新建会议</span></button>
+          <button class="pill pill-demo" id="demoBtn" type="button" aria-pressed="false" aria-label="加载演示数据" title="加载示例会议与示例发言，演示各面板联动"><svg class="ic"><use href="#i-play"/></svg><span id="demoBtnText">演示</span></button>
           <button class="pill pill-support" id="supportBtn" type="button">在线支持</button>
           <button class="icon-btn theme-toggle" id="themeToggle" type="button" aria-label="切换主题，当前：霜夜" title="切换主题（霜夜 / 晨雾）">
             <svg class="ic ic-snow"><use href="#i-snow"/></svg>
@@ -1539,26 +1581,13 @@ html[data-theme="frost"] .histNewBtn{background:rgba(8,25,44,.55);border-color:r
 
       <section class="headrow">
         <div>
-          <p class="eyebrow" id="meetingEyebrow">Q3 ERP 重构项目 · 商务与技术终审会</p>
+          <p class="eyebrow" id="meetingEyebrow">尚未开始会议</p>
           <h1>会议决策系统</h1>
         </div>
-        <label class="search">
-          <svg class="ic"><use href="#i-search"/></svg>
-          <input id="searchInput" type="text" placeholder="搜索观点、发言人、待办、历史会议…" aria-label="搜索观点、发言人、待办、历史会议" autocomplete="off">
-          <kbd>⌘K</kbd>
-        </label>
         <div class="metrics">
           <div class="metric">
             <span class="metric-ic"><svg class="ic"><use href="#i-clock"/></svg></span>
-            <div><small>会议已进行</small><b id="clockBig">00:42:31</b></div>
-          </div>
-          <button class="metric metric-btn" id="openModal" type="button" title="展开决策推演" aria-label="决策准备度 17/20，点击展开推演">
-            <span class="metric-ic"><svg class="ic"><use href="#i-target"/></svg></span>
-            <div><small>决策准备度</small><b>17<span class="metric-of">/20</span></b></div>
-          </button>
-          <div class="metric">
-            <span class="metric-ic"><svg class="ic"><use href="#i-wave"/></svg></span>
-            <div><small>声纹识别准确率</small><b>98.4%</b></div>
+            <div><small>会议已进行</small><b id="clockBig">00:00:00</b></div>
           </div>
         </div>
       </section>
@@ -1629,11 +1658,11 @@ html[data-theme="frost"] .histNewBtn{background:rgba(8,25,44,.55);border-color:r
               <div class="liveFoot">
                 <div class="glass-card">
                   <small>我方战略锚点</small>
-                  <b>首年不低于 180 万 · 不降价换范围</b>
+                  <b id="anchorText">等待会议开始后生成</b>
                 </div>
                 <div class="glass-card">
-                  <small id="quoteMeta">最新原话 · 14:40 张明远</small>
-                  <b id="quoteText">“这样吧，今天先定范围，价格下周再谈一轮。”</b>
+                  <small id="quoteMeta">最新原话 · 等待发言</small>
+                  <b id="quoteText">“尚未开始会议…”</b>
                 </div>
               </div>
             </section>
@@ -1713,6 +1742,7 @@ html[data-theme="frost"] .histNewBtn{background:rgba(8,25,44,.55);border-color:r
 
         <!-- strategy · 立论策略：以问题讨论点为起点 -->
         <div class="panel" data-panel="strategy" role="tabpanel">
+          <div class="panelEmpty" data-panel-empty><span class="panelEmptyIco"><svg class="ic"><use href="#i-activity"/></svg></span><b>暂无本场数据</b><small>点击顶部「演示」加载示例数据；新建会议后，本面板会随本场发言实时更新</small></div>
           <div class="argueBoard">
             <aside class="argueSide" aria-label="问题讨论点">
               <header class="argueSideHead"><h2>问题讨论点</h2><small>3 个 · 按争议排序</small></header>
@@ -1957,6 +1987,7 @@ html[data-theme="frost"] .histNewBtn{background:rgba(8,25,44,.55);border-color:r
 
         <!-- map -->
         <div class="panel" data-panel="map" role="tabpanel">
+          <div class="panelEmpty" data-panel-empty><span class="panelEmptyIco"><svg class="ic"><use href="#i-nodes"/></svg></span><b>暂无本场数据</b><small>点击顶部「演示」加载示例数据；新建会议后，本面板会随本场发言实时更新</small></div>
           <div class="mapCard">
             <div class="mapHead">
               <div>
@@ -2053,6 +2084,7 @@ html[data-theme="frost"] .histNewBtn{background:rgba(8,25,44,.55);border-color:r
 
         <!-- stance · 观点立场：纵轴问题讨论点 × 横轴各方立场与方案 -->
         <div class="panel" data-panel="stance" role="tabpanel">
+          <div class="panelEmpty" data-panel-empty><span class="panelEmptyIco"><svg class="ic"><use href="#i-table"/></svg></span><b>暂无本场数据</b><small>点击顶部「演示」加载示例数据；新建会议后，本面板会随本场发言实时更新</small></div>
           <div class="stanceCard">
             <div class="stanceHead">
               <div>
@@ -2260,6 +2292,7 @@ html[data-theme="frost"] .histNewBtn{background:rgba(8,25,44,.55);border-color:r
 
         <!-- insights -->
         <div class="panel" data-panel="insights" role="tabpanel">
+          <div class="panelEmpty" data-panel-empty><span class="panelEmptyIco"><svg class="ic"><use href="#i-bulb"/></svg></span><b>暂无本场数据</b><small>点击顶部「演示」加载示例数据；新建会议后，本面板会随本场发言实时更新</small></div>
           <div class="insightBoard">
             <div class="insightHead">
               <div>
@@ -2334,6 +2367,11 @@ html[data-theme="frost"] .histNewBtn{background:rgba(8,25,44,.55);border-color:r
           <div class="historyBoard">
             <aside class="historySide" aria-label="历史会议列表">
               <header class="historySideHead"><div><h2>历史会议</h2><small id="histTotal">4 场 · 已归档</small></div><button class="btn-ghost histNewBtn" id="historyNewBtn" type="button"><svg class="ic"><use href="#i-plus"/></svg><span>新建会议</span></button></header>
+              <label class="search histSearch">
+                <svg class="ic"><use href="#i-search"/></svg>
+                <input id="searchInput" type="text" placeholder="搜索历史会议、发言人、发言记录…" aria-label="搜索历史会议、发言人、发言记录" autocomplete="off">
+                <kbd>⌘K</kbd>
+              </label>
               <div class="histList" id="historyList" role="tablist" aria-label="历史会议列表"></div>
             </aside>
             <section class="historyDetail" id="historyDetail" aria-label="当时发言记录"></section>
@@ -2768,27 +2806,6 @@ html[data-theme="frost"] .histNewBtn{background:rgba(8,25,44,.55);border-color:r
   </aside>
 </div>
 
-<!-- ===== modal ===== -->
-<div class="modal" id="modal" hidden>
-  <div class="modalScrim" data-close></div>
-  <div class="modalCard" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-    <header>
-      <div>
-        <small>决策推演 · 实时评估</small>
-        <h3 id="modalTitle">这套打法，17 / 20</h3>
-      </div>
-      <button class="icon-btn" id="closeModal" type="button" aria-label="关闭"><svg class="ic"><use href="#i-x"/></svg></button>
-    </header>
-    <div class="scores">
-      <div class="scoreRow"><span>锚定清晰度</span><i><b style="width:90%"></b></i><em>18</em></div>
-      <div class="scoreRow"><span>漏洞覆盖</span><i><b style="width:80%"></b></i><em>16</em></div>
-      <div class="scoreRow"><span>时间压迫</span><i><b style="width:75%"></b></i><em>15</em></div>
-      <div class="scoreRow"><span>分工落地</span><i><b style="width:95%"></b></i><em>19</em></div>
-    </div>
-    <p class="modalNote"><b>下一步建议：</b>先抛出「Q3 延期是否接受」的追问，逼对方在「缩范围」和「加预算」之间二选一；同时让李敏在明早 10:00 前补齐脏数据量级评估，把风险时间点前移。</p>
-  </div>
-</div>
-
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -2861,7 +2878,7 @@ html[data-theme="frost"] .histNewBtn{background:rgba(8,25,44,.55);border-color:r
   $$('.rail-btn[data-go]').forEach(function(b){ b.addEventListener('click', function(){ showTab(b.dataset.go); }); });
 
   /* ---------- clock ---------- */
-  var secs = 42 * 60 + 31;
+  var secs = 0;
   function fmt(s){
     var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), ss = s % 60;
     return [h, m, ss].map(function(n){ return String(n).padStart(2, '0'); }).join(':');
@@ -2936,7 +2953,7 @@ html[data-theme="frost"] .histNewBtn{background:rgba(8,25,44,.55);border-color:r
     return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
   }
 
-  var cols = COLS.slice();
+  var cols = [];
   var MAXCOLS = 21;
   var curFilter = '';
   var chart = $('#chart');
@@ -3103,6 +3120,7 @@ html[data-theme="frost"] .histNewBtn{background:rgba(8,25,44,.55);border-color:r
 
   /* playback */
   var playing = false, moreIdx = 0;
+  var demoOn = false, demoBaseMeeting = null;
   var timers = { clock: null, col: null };
   var btnPlay = $('#btnPlay');
 
@@ -3111,22 +3129,95 @@ html[data-theme="frost"] .histNewBtn{background:rgba(8,25,44,.55);border-color:r
     btnPlay.innerHTML = '<svg class="ic ' + (on ? 'ic--fill' : 'ic--fill') + '"><use href="#i-' + (on ? 'pause' : 'play') + '"/></svg>';
     btnPlay.setAttribute('aria-label', on ? '暂停实时记录' : '继续实时记录');
     $('#pillRec').classList.toggle('is-paused', !on);
-    $('#liveState').textContent = on ? '实时记录中' : '已暂停';
+    $('#liveState').textContent = on ? '实时记录中' : (demoOn ? '已暂停' : '待机');
     var badge = $('#liveBadge');
     if(badge){
       badge.classList.toggle('is-paused', !on);
       var bt = $('#liveBadgeText');
-      if(bt) bt.textContent = on ? '实时转写中' : '已暂停转写';
+      if(bt) bt.textContent = on ? '实时转写中' : (demoOn ? '已暂停转写' : '待机');
     }
     paintSubNow();
     clearInterval(timers.clock);
     clearInterval(timers.col);
-    if(on){
+    if(on && demoOn){
       timers.clock = setInterval(function(){ secs++; paintClock(); }, 1000);
       timers.col = setInterval(appendCol, 3000);
     }
   }
-  btnPlay.addEventListener('click', function(){ setPlaying(!playing); });
+  btnPlay.addEventListener('click', function(){
+    if(!demoOn){ toast('当前没有实时流 · 点击顶部「演示」加载示例数据'); return; }
+    setPlaying(!playing);
+  });
+
+  /* ---------- 演示模式：mock 数据收进顶栏「演示」按钮 ---------- */
+  function setDemoUI(on){
+    demoOn = !!on;
+    document.body.classList.toggle('is-demo', demoOn);
+    var b = $('#demoBtn');
+    if(b){
+      b.classList.toggle('is-on', demoOn);
+      b.setAttribute('aria-pressed', demoOn ? 'true' : 'false');
+      b.setAttribute('aria-label', demoOn ? '退出演示' : '加载演示数据');
+      var u = b.querySelector('use'); if(u) u.setAttribute('href', demoOn ? '#i-x' : '#i-play');
+      var tx = $('#demoBtnText'); if(tx) tx.textContent = demoOn ? '退出演示' : '演示';
+    }
+    var at = $('#anchorText'); if(at) at.textContent = demoOn ? '首年不低于 180 万 · 不降价换范围' : '等待会议开始后生成';
+  }
+  function resetRegistryToSeed(){
+    SPEAKER_ORDER.length = 0;
+    ['us','zhang','li','b'].forEach(function(id){ SPEAKER_ORDER.push(id); });
+    Object.keys(SPEAKERS).forEach(function(k){ if(['us','zhang','li','b'].indexOf(k) === -1) delete SPEAKERS[k]; });
+    SPEAKERS.b.bound = false; SPEAKERS.b.conf = '97%';
+    $$('.stAxisWho[data-col="c"], .stAxisWho[data-col="d"]').forEach(function(el){ el.remove(); });
+    $$('.stRow .stP[data-col="c"], .stRow .stP[data-col="d"]').forEach(function(el){ el.remove(); });
+    syncStanceMeta();
+  }
+  function toggleDemo(){
+    if(demoOn){
+      demoBaseMeeting = demoBaseMeeting || null;
+      var base = demoBaseMeeting;
+      demoBaseMeeting = null;
+      setDemoUI(false);
+      currentMeeting = base;
+      var eb = $('#meetingEyebrow'); if(eb) eb.textContent = meetingEyebrow(currentMeeting);
+      resetLiveForMeeting();
+      setLiveMode('subtitle');
+      showTab('live');
+      renderHistoryList();
+      renderHistoryDetail();
+      toast(currentMeeting ? ('已退出演示 · 回到「' + currentMeeting.title + '」') : '已退出演示 · 当前无进行中会议');
+      return;
+    }
+    demoBaseMeeting = currentMeeting;
+    if(!currentMeeting){
+      currentMeeting = SEED_MEETING;
+      var eb2 = $('#meetingEyebrow'); if(eb2) eb2.textContent = meetingEyebrow(currentMeeting);
+    }
+    setDemoUI(true);
+    cols.length = 0;
+    COLS.forEach(function(c){ cols.push(c); });
+    moreIdx = 0;
+    secs = 42 * 60 + 31;
+    curFilter = '';
+    resetRegistryToSeed();
+    newSpkIdx = 0;
+    if(todoList){ todoList.innerHTML = TODOS_HTML; refreshTodo(); }
+    paintClock();
+    paintChart();
+    renderWhoChips();
+    renderShare();
+    renderRoster();
+    applyFilterDim();
+    if(cols.length) updateQuote(cols[cols.length - 1]);
+    setLiveMode('subtitle');
+    showTab('live');
+    setPlaying(true);
+    renderHistoryList();
+    renderHistoryDetail();
+    toast(demoBaseMeeting ? '已加载演示数据 · 当前会议演示中' : '已加载演示数据：示例会议 · 演示中');
+  }
+  var demoBtnEl = $('#demoBtn');
+  if(demoBtnEl) demoBtnEl.addEventListener('click', toggleDemo);
 
   /* speaker filter（发言分布 / 筛选 chips / 时间轴 / 字幕共用同一状态） */
   function applyFilterDim(){
@@ -3195,7 +3286,9 @@ html[data-theme="frost"] .histNewBtn{background:rgba(8,25,44,.55);border-color:r
     if(!cols.length){
       var empty = document.createElement('div');
       empty.className = 'subEmpty'; empty.id = 'subEmpty';
-      empty.innerHTML = '<span class="subEmptyIco"><svg class="ic"><use href="#i-mic"/></svg></span><b>会议已创建，等待首条发言…</b><small>开始记录后，实时字幕会按发言顺序逐条出现在这里</small>';
+      empty.innerHTML = currentMeeting
+        ? '<span class="subEmptyIco"><svg class="ic"><use href="#i-mic"/></svg></span><b>会议已创建，等待首条发言…</b><small>实时转写开始后，字幕会按发言顺序逐条出现在这里</small>'
+        : '<span class="subEmptyIco"><svg class="ic"><use href="#i-mic"/></svg></span><b>尚未开始会议</b><small>点击顶部「新建会议」开始记录，或点击「演示」查看示例数据</small>';
       subList.appendChild(empty);
     }
     var frag = document.createDocumentFragment();
@@ -3219,7 +3312,7 @@ html[data-theme="frost"] .histNewBtn{background:rgba(8,25,44,.55);border-color:r
     var av = $('#subNowAv');
     av.className = 'av ' + m.avCls; av.textContent = m.av;
     $('#subNowName').textContent = m.id === 'us' ? '我方 · 林知远' : m.name;
-    $('#subNowState').textContent = playing ? '正在说话 · 实时转写中…' : '已暂停 · 继续记录后恢复实时字幕';
+    $('#subNowState').textContent = playing ? '正在说话 · 实时转写中…' : (demoOn ? '已暂停 · 继续记录后恢复实时字幕' : '待机 · 尚无实时转写');
     $('#subNow').classList.toggle('is-paused', !playing);
   }
   function setLiveMode(mode){
@@ -3421,12 +3514,23 @@ html[data-theme="frost"] .histNewBtn{background:rgba(8,25,44,.55);border-color:r
 
   /* ---------- todo ---------- */
   var todoList = $('#todoList');
+  var TODOS_HTML = todoList ? todoList.innerHTML : '';
   function refreshTodo(){
     var items = $$('.todo', todoList);
     var done = items.filter(function(li){ return li.classList.contains('is-done'); }).length;
     $('#todoCount').textContent = done + '/' + items.length + ' 已完成';
     var pc = $('#pendingCount');
     if(pc) pc.textContent = String(items.length - done);
+    var emptyEl = $('#todoEmpty');
+    if(items.length === 0){
+      if(!emptyEl){
+        var li = document.createElement('li');
+        li.className = 'todoEmpty'; li.id = 'todoEmpty'; li.textContent = '暂无待办 · 会议开始后自动提取';
+        todoList.appendChild(li);
+      }
+    } else if(emptyEl){
+      emptyEl.remove();
+    }
   }
   todoList.addEventListener('change', function(e){
     var cb = e.target.closest('.todo-cb');
@@ -3619,7 +3723,7 @@ html[data-theme="frost"] .histNewBtn{background:rgba(8,25,44,.55);border-color:r
   /* ---------- 会议档案：新建的进行中会议 + 当前会议 ---------- */
   var MEET_KEY = 'meeting-cockpit.meetings.v1', CUR_KEY = 'meeting-cockpit.current-meeting.v1';
   var SEED_MEETING = { id:'seed-demo', title:'Q3 ERP 重构项目 · 商务与技术终审会', project:'Q3 ERP 重构项目', type:'商务谈判', status:'seed' };
-  var currentMeeting = SEED_MEETING;
+  var currentMeeting = null;
   var CREATED = (function(){
     try {
       var arr = JSON.parse(localStorage.getItem(MEET_KEY) || '[]');
@@ -3637,7 +3741,8 @@ html[data-theme="frost"] .histNewBtn{background:rgba(8,25,44,.55);border-color:r
     return [h, m, s].map(function(x){ return String(x).padStart(2, '0'); }).join(':');
   }
   function meetingEyebrow(m){
-    if(!m || m.id === SEED_MEETING.id) return 'Q3 ERP 重构项目 · 商务与技术终审会';
+    if(!m) return '尚未开始会议';
+    if(m.id === SEED_MEETING.id) return 'Q3 ERP 重构项目 · 商务与技术终审会';
     return [m.project, m.type, m.title].filter(Boolean).join(' · ');
   }
   function allMeetings(){
@@ -3676,6 +3781,8 @@ html[data-theme="frost"] .histNewBtn{background:rgba(8,25,44,.55);border-color:r
       btn.className = 'histCard searchable' + (m.id === histCur ? ' is-sel' : '');
       btn.dataset.hist = m.id;
       btn.dataset.status = m.status || 'archived';
+      btn.dataset.search = [m.title, m.project, m.type, m.asrLabel, m.agentLabel, m.week, m.fullDate, m.time, m.dur]
+        .concat((m.lines || []).map(function(l){ return l.text; })).join(' ').toLowerCase();
       btn.setAttribute('role', 'tab');
       btn.setAttribute('aria-selected', m.id === histCur ? 'true' : 'false');
       var avs = ids.map(function(id){ var sp = speakerById(id); return '<span class="av ' + sp.avCls + '">' + sp.av + '</span>'; }).join('');
@@ -3743,43 +3850,37 @@ html[data-theme="frost"] .histNewBtn{background:rgba(8,25,44,.55);border-color:r
     renderHistoryDetail();
   }
 
-  /* ---------- modal ---------- */
-  var modal = $('#modal'), openModalBtn = $('#openModal'), closeModalBtn = $('#closeModal');
-  function openModal(){
-    modal.hidden = false;
-    closeModalBtn.focus();
-  }
-  function closeModal(){
-    modal.hidden = true;
-    openModalBtn.focus();
-  }
-  openModalBtn.addEventListener('click', openModal);
-  closeModalBtn.addEventListener('click', closeModal);
-  modal.addEventListener('click', function(e){
-    if(e.target === modal || e.target.classList.contains('modalScrim')) closeModal();
-  });
-  document.addEventListener('keydown', function(e){
-    if(e.key === 'Escape' && !modal.hidden) closeModal();
-  });
-
-  /* ---------- search ---------- */
+  /* ---------- search（仅作用于历史会议面板） ---------- */
   var si = $('#searchInput');
   function applySearch(){
     if(!si) return;
     var q = si.value.trim().toLowerCase();
-    $$('.searchable').forEach(function(el){
-      var hit = !q || el.textContent.toLowerCase().indexOf(q) !== -1;
+    $$('#historyList .searchable, #historyDetail .searchable').forEach(function(el){
+      var hay = (el.dataset.search || el.textContent).toLowerCase();
+      var hit = !q || hay.indexOf(q) !== -1;
       el.classList.toggle('is-hidden', !hit);
     });
-  }
-  si.addEventListener('input', applySearch);
-  document.addEventListener('keydown', function(e){
-    if((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k'){
-      e.preventDefault();
-      si.focus();
-      si.select();
+    var oldNh = $('#histNoHit'); if(oldNh) oldNh.remove();
+    if(q && historyList){
+      var visCards = $$('.histCard', historyList).filter(function(c){ return !c.classList.contains('is-hidden'); }).length;
+      if(!visCards){
+        var nh = document.createElement('p');
+        nh.className = 'histNoHit'; nh.id = 'histNoHit';
+        nh.textContent = '没有匹配「' + si.value.trim() + '」的会议';
+        historyList.appendChild(nh);
+      }
     }
-  });
+  }
+  if(si){
+    si.addEventListener('input', applySearch);
+    document.addEventListener('keydown', function(e){
+      if((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k'){
+        e.preventDefault();
+        showTab('history');
+        setTimeout(function(){ si.focus(); si.select(); }, 30);
+      }
+    });
+  }
 
   /* ---------- misc buttons ---------- */
   $('#supportBtn').addEventListener('click', function(){ toast('专家在线：已为你接入会议支持通道'); });
@@ -4356,18 +4457,13 @@ html[data-theme="frost"] .histNewBtn{background:rgba(8,25,44,.55);border-color:r
     moreIdx = 0;
     secs = 0;
     curFilter = '';
-    SPEAKER_ORDER.length = 0;
-    ['us','zhang','li','b'].forEach(function(id){ SPEAKER_ORDER.push(id); });
-    Object.keys(SPEAKERS).forEach(function(k){ if(['us','zhang','li','b'].indexOf(k) === -1) delete SPEAKERS[k]; });
-    SPEAKERS.b.bound = false; SPEAKERS.b.conf = '97%';
+    resetRegistryToSeed();
     newSpkIdx = 0;
-    $$('.stAxisWho[data-col="c"], .stAxisWho[data-col="d"]').forEach(function(el){ el.remove(); });
-    $$('.stRow .stP[data-col="c"], .stRow .stP[data-col="d"]').forEach(function(el){ el.remove(); });
-    syncStanceMeta();
     var vt = $('#voiceTitle'); if(vt) vt.textContent = '新增参会人';
     var vs = $('#voiceSub'); if(vs) vs.textContent = '新发言人出现时，在此采样即可绑定声纹';
     if(voiceBtn){ voiceBtn.querySelector('span').textContent = '开始采样'; voiceBtn.disabled = false; }
     if(voiceBox) voiceBox.classList.remove('is-sampling', 'is-bound');
+    if(todoList){ todoList.innerHTML = ''; refreshTodo(); }
     paintClock();
     paintChart();
     subList.innerHTML = '';
@@ -4376,9 +4472,10 @@ html[data-theme="frost"] .histNewBtn{background:rgba(8,25,44,.55);border-color:r
     renderShare();
     renderRoster();
     applyFilterDim();
+    setPlaying(false);
     paintSubNow();
     $('#quoteMeta').textContent = '最新原话 · 等待发言';
-    $('#quoteText').textContent = '“会议已创建，等待首条发言…”';
+    $('#quoteText').textContent = currentMeeting ? '“会议已创建，等待首条发言…”' : '“尚未开始会议…”';
   }
   function wizProbeAgent(ag){
     return new Promise(function(resolve){
@@ -4565,6 +4662,7 @@ html[data-theme="frost"] .histNewBtn{background:rgba(8,25,44,.55);border-color:r
       try { localStorage.setItem(ASR_KEY, JSON.stringify(asrCfg)); } catch(e){}
       fillAsrForm(asrCfg);
       paintAsrPill();
+      if(demoOn){ setDemoUI(false); demoBaseMeeting = null; }
       currentMeeting = rec;
       $('#meetingEyebrow').textContent = meetingEyebrow(rec);
       histCur = rec.id;
@@ -4572,8 +4670,8 @@ html[data-theme="frost"] .histNewBtn{background:rgba(8,25,44,.55);border-color:r
       renderHistoryList();
       renderHistoryDetail();
       setLiveMode('subtitle');
+      showTab('live');
       wizEl.hidden = true;
-      setPlaying(true);
       toast('会议已创建：' + rec.title + ' · ' + asrLabel + ' / ' + (ag.enabled ? ag.model : '会议 Agent 未启用'));
     });
   }
@@ -4587,6 +4685,14 @@ html[data-theme="frost"] .histNewBtn{background:rgba(8,25,44,.55);border-color:r
   renderShare();
   renderRoster();
   syncStanceMeta();
+  /* 默认空会话（不播放 mock 数据），演示模式不持久化 */
+  setDemoUI(false);
+  if(todoList) todoList.innerHTML = '';
+  paintChart();
+  paintClock();
+  refreshTodo();
+  setLiveMode('subtitle');
+  setPlaying(false);
   try {
     var savedCur = localStorage.getItem(CUR_KEY);
     if(savedCur){
@@ -4596,17 +4702,12 @@ html[data-theme="frost"] .histNewBtn{background:rgba(8,25,44,.55);border-color:r
         var eb = $('#meetingEyebrow'); if(eb) eb.textContent = meetingEyebrow(foundCur);
         histCur = foundCur.id;
         resetLiveForMeeting();
+        setLiveMode('subtitle');
         renderHistoryList();
         renderHistoryDetail();
       }
     }
   } catch(e){}
-  paintChart();
-  paintClock();
-  paintSubNow();
-  refreshTodo();
-  setLiveMode('subtitle');
-  setPlaying(true);
 })();
 </script>
 </body>
