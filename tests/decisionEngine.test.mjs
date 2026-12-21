@@ -222,16 +222,24 @@ test('Project Integrity: 校验原型 HTML、设计文档与 Tauri Rust 核心�
     'repeat(var(--st-cols,4)',
     'var SPEAKERS = {',
     'var SPEAKER_ORDER',
-    'var NEW_SPEAKERS',
+    'var DEMO_XFILES',
+    'function buildSessionSpeakers(',
     'function computeShares()',
     'function renderShare()',
     'function renderWhoChips()',
     'function addStanceColumn(',
-    'function onSpeakerBorn(',
+    'id="xfileDrawer"',
+    'id="xfileSection"',
+    'id="railXfile"',
+    'id="shareEmpty"',
     'var HISTORY = [',
     'function applySearch()',
   ]) {
     assert.ok(protoHtml.includes(needle), `原型缺少面板联动/历史会议要素: ${needle}`);
+  }
+  // v8：移除「预设发言人 + 声纹采样绑定」旧模型
+  for (const gone of ['id="voiceSampleBtn"', '参会人与声纹', 'var NEW_SPEAKERS', 'function onSpeakerBorn(', 'resetRegistryToSeed']) {
+    assert.ok(!protoHtml.includes(gone), `原型应已移除旧预设发言人模型: ${gone}`);
   }
   // 搜索框已收进历史会议面板（标题行与顶栏不再有搜索框）
   const headStart = protoHtml.indexOf('<section class="headrow">');
@@ -257,4 +265,20 @@ test('Project Integrity: 校验原型 HTML、设计文档与 Tauri Rust 核心�
   assert.ok(!/决策准备度|声纹识别准确率|openModal|InsightModal/.test(cockpitTsx), 'React 版应已移除准备度/准确率/推演弹窗');
   assert.ok(historyTsx.includes('id="searchInput"') && historyTsx.includes('histSearch'), 'React 版搜索框应位于历史会议面板内');
   assert.ok(!fs.existsSync(path.join(projectRoot, 'src/cockpit/InsightModal.tsx')), 'InsightModal 组件应已删除');
+
+  // v8：人物 X 档案（声纹自动识别，不再预设发言人）双端同步
+  const drawerTsx = path.join(projectRoot, 'src/cockpit/XFileDrawer.tsx');
+  assert.ok(fs.existsSync(path.join(projectRoot, 'src/core/xfileProfiles.js')), '缺少 X 档案领域模块 xfileProfiles.js');
+  assert.ok(fs.existsSync(drawerTsx), '缺少 X 档案抽屉组件 XFileDrawer.tsx');
+  const drawerSrc = fs.readFileSync(drawerTsx, 'utf-8');
+  for (const needle of ['id="xfileDrawer"', 'id="xfList"', 'id="xfName"', 'id="xfBackground"', 'id="xfPersonality"', 'id="xfViewpoints"', 'id="xfEnroll"', 'id="xfSave"']) {
+    assert.ok(drawerSrc.includes(needle), `X 档案抽屉缺少要素: ${needle}`);
+  }
+  assert.ok(cockpitTsx.includes('xfileProfiles') && cockpitTsx.includes('buildSessionSpeakers'), 'React 版应由 X 档案声纹派生本场发言人');
+  assert.ok(cockpitTsx.includes('id="railXfile"'), 'React 侧栏应包含 X 档案入口');
+  assert.ok(!/voiceSampleBtn|SEED_REGISTRY|SEED_ORDER/.test(cockpitTsx), 'React 版应已移除预设发言人注册表与声纹采样');
+  const liveTsx = fs.readFileSync(path.join(projectRoot, 'src/cockpit/LivePanel.tsx'), 'utf-8');
+  assert.ok(liveTsx.includes('data-bind-who') && liveTsx.includes('未识别 · 点击建档'), '实时字幕应支持未知发言人点击建档');
+  const shareTsx = fs.readFileSync(path.join(projectRoot, 'src/cockpit/SharePanel.tsx'), 'utf-8');
+  assert.ok(shareTsx.includes('id="shareEmpty"') && shareTsx.includes('尚未识别到发言人'), '发言分布应包含未识别空态');
 });

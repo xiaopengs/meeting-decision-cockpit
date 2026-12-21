@@ -3,9 +3,10 @@
  * 真实浏览器（Chromium headless + CDP）加载 `vite build` 产物，逐项验证「功能可用」：
  *   1. 初始渲染 / 首页双栏 / 标题行搜索位置 / 雪松背景
  *   2. 主题切换（霜夜 ⇄ 晨雾）+ 设置面板主题卡片 + localStorage 持久化
- *   3. 设置 → 参会人与声纹：采样绑定发言人B → 新增发言人C → 新增发言人D
- *      每次采样后校验：发言分布列与百分比、筛选 chips、时间轴列、实时字幕、
- *      最新原话、观点立场矩阵列与空态、声纹名单、标题计数 全部联动更新
+ *   3. 人物 X 档案（不预设发言人）：设置入口 → 抽屉查看 / 校验 / 新建 / 录入声纹（演示副本）
+ *      未知发言人点击「未识别 · 点击建档」→ 绑定已有档案（王蕾）→ 全站实名联动
+ *      编辑已有档案改名 → 字幕 / 发言分布 / chips / 最新原话 / 立场矩阵 同步
+ *   3b. 真实档案库：空态引导 → 新建「陈一鸣」→ 录入声纹 → localStorage 持久化 → 刷新保留 → 删除清空
  *   4. 发言分布 / chips / 时间轴 / 字幕 共用同一筛选状态（点击 → 变暗 → 再点取消）
  *   5. 播放中每 3 秒到达新字幕：时间轴追加、发言分布重算、最新原话刷新
  *   6. 观点立场矩阵：选格看建议、列头聚焦/取消聚焦（含新增发言人列）
@@ -291,7 +292,13 @@ try {
     demoOn: document.querySelector('#demoBtn')?.getAttribute('aria-pressed'),
     todoEmpty: !!document.querySelector('#todoEmpty'),
     todos: document.querySelectorAll('#todoList .todo').length,
-    sharePcts: [...document.querySelectorAll('#shareBody .sharePct')].map(e => e.textContent).join(','),
+    shareCols: document.querySelectorAll('#shareBody .shareCol').length,
+    shareEmpty: !!document.querySelector('#shareEmpty'),
+    shareEmptyText: document.querySelector('#shareEmpty')?.textContent.replace(/\\s+/g,' ').trim() || '',
+    chips: [...document.querySelectorAll('#liveFilters .who-chip')].map(c => c.textContent.trim()),
+    subNowName: document.querySelector('#subNowName').textContent,
+    railXfile: !!document.querySelector('#railXfile'),
+    xfileDrawer: !!document.querySelector('#xfileDrawer'),
     panelEmpties: document.querySelectorAll('[data-panel="strategy"] .panelEmpty, [data-panel="insights"] .panelEmpty, [data-panel="map"] .panelEmpty, [data-panel="stance"] .panelEmpty').length,
     mockPanelsVisible: !!document.querySelector('[data-panel="strategy"] .argueBoard') || !!document.querySelector('#insights') || !!document.querySelector('#stanceMatrix') || !!document.querySelector('#mapCanvas'),
     histCards: document.querySelectorAll('#historyList .histCard').length,
@@ -303,7 +310,8 @@ try {
     overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth
   })`);
   check('初始为空会话：标题行「尚未开始会议」、计时 00:00:00、状态「待机」', idle.eyebrow === '尚未开始会议' && idle.clock === '00:00:00' && idle.liveState === '待机', JSON.stringify([idle.eyebrow, idle.clock, idle.liveState]));
-  check('默认不展示 mock 演示：实时字幕空态引导、待办空态、发言分布 0%', idle.subItems === 0 && idle.subEmpty.includes('尚未开始会议') && idle.subEmpty.includes('演示') && idle.todoEmpty && idle.todos === 0 && idle.sharePcts === '0%,0%,0%,0%', JSON.stringify([idle.subItems, idle.subEmpty, idle.todoEmpty, idle.sharePcts]));
+  check('默认不展示 mock 演示：实时字幕空态引导、待办空态、发言分布空态（不预设发言人）', idle.subItems === 0 && idle.subEmpty.includes('尚未开始会议') && idle.subEmpty.includes('演示') && idle.todoEmpty && idle.todos === 0 && idle.shareEmpty && idle.shareCols === 0 && idle.shareEmptyText.includes('尚未识别到发言人'), JSON.stringify([idle.subItems, idle.subEmpty, idle.todoEmpty, idle.shareEmpty]));
+  check('待机不预设发言人：筛选仅「全部」、当前发言条「等待发言」、侧栏有 X 档案入口且抽屉未挂载', idle.chips.join() === '全部' && idle.subNowName === '等待发言' && idle.railXfile && !idle.xfileDrawer, JSON.stringify([idle.chips, idle.subNowName]));
   check('四个静态演示面板收起为空态（无示例立论/洞察/脑图/立场数据）', idle.panelEmpties === 4 && !idle.mockPanelsVisible, JSON.stringify([idle.panelEmpties, idle.mockPanelsVisible]));
   check('mock 演示收进顶栏按钮：默认「演示」未激活，历史会议与搜索保留', idle.demoText === '演示' && idle.demoOn === 'false' && idle.histCards === 4 && idle.searchInHistory, JSON.stringify([idle.demoText, idle.demoOn, idle.histCards, idle.searchInHistory]));
   check('已移除「决策准备度」指标与推演弹窗入口，顶部仅保留「会议已进行」', idle.metricCount === 1 && !idle.removedMetrics && !idle.openModal, JSON.stringify([idle.metricCount, idle.removedMetrics, idle.openModal]));
@@ -341,6 +349,9 @@ try {
     subHidden: document.querySelector('#subWrap').hidden,
     chartHidden: document.querySelector('#chartWrap').hidden,
     subItems: document.querySelectorAll('#subList .subItem').length,
+    shareOrder: [...document.querySelectorAll('#shareBody .shareCol')].map(c => c.dataset.who).join(),
+    shareUnknown: [...document.querySelectorAll('#shareBody .shareCol.is-unknown')].map(c => c.dataset.who).join(),
+    demoToast: document.querySelector('#toast')?.textContent || '',
     lastSubWho: document.querySelector('#subList .subItem:last-child')?.dataset.who,
     lastSubText: document.querySelector('#subList .subItem:last-child')?.textContent.replace(/\\s+/g,' ').trim(),
     bgPhoto: getComputedStyle(document.querySelector('.frostPhoto')).backgroundImage,
@@ -361,6 +372,7 @@ try {
   check('首页为双栏网格：liveCard + homeSide（发言分布 + 待办）', t1.homeGrid === 'homeGrid' && t1.hasLiveCard && t1.hasHomeSide && t1.hasShare && t1.hasTodo);
   check('默认形态为实时字幕（字幕可见、时间轴隐藏）', t1.liveMode === 'subtitle' && !t1.subHidden && t1.chartHidden, JSON.stringify([t1.liveMode, t1.subHidden, t1.chartHidden]));
   check('实时字幕 21 条，最后一条为张明远 14:40 原话', t1.subItems === 21 && t1.lastSubWho === 'zhang' && t1.lastSubText.includes('14:40') && t1.lastSubText.includes('今天先定范围'), t1.lastSubText);
+  check('演示按 X 档案声纹自动识别：张明远 / 林知远 / 李敏 实名，b 簇为未知发言人待建档', t1.shareOrder === 'zhang,us,li,b' && t1.shareUnknown === 'b' && t1.demoToast.includes('已自动识别 3 位 · 1 位待建档'), JSON.stringify([t1.shareOrder, t1.shareUnknown, t1.demoToast]));
   check('雪松背景图已加载（CSS url 指向构建后的 cedar 资源）', /cedar/i.test(t1.bgPhoto), t1.bgPhoto.slice(0, 120));
   check('顶栏主题切换按钮存在', t1.themeToggle);
   check('桌面 1440 无横向溢出', t1.overflowX <= 0, `overflowX=${t1.overflowX}`);
@@ -369,11 +381,21 @@ try {
   /* ============ T2 初始数据 ============ */
   section('T2 初始发言分布 / 筛选 chips / 待办');
   const s0 = await shareSnapshot();
-  check('初始发言分布 4 列：我方 42% · 张明远 32% · 李敏 14% · 发言人B 12%',
-    s0.order.join() === 'us,zhang,li,b' && s0.pcts.join() === '42,32,14,12', JSON.stringify(s0));
+  check('初始发言分布 4 列按发言出现顺序：张明远 32% · 林知远 42% · 李敏 14% · 未知发言人 1 12%',
+    s0.order.join() === 'zhang,us,li,b' && s0.pcts.join() === '32,42,14,12', JSON.stringify(s0));
   check('发言占比合计 100%', sum(s0.pcts) === 100, String(sum(s0.pcts)));
   const chips0 = await j(`JSON.stringify([...document.querySelectorAll('#liveFilters .who-chip')].map(c => (c.dataset.who || 'all') + (c.classList.contains('is-on') ? '*' : '')))`);
-  check('筛选 chips：全部(选中) + 4 位发言人', chips0.join() === 'all*,us,zhang,li,b', chips0.join());
+  check('筛选 chips：全部(选中) + 4 位（张明远 / 林知远 / 李敏 / 未知发言人 1）', chips0.join() === 'all*,zhang,us,li,b', chips0.join());
+  const n0 = await j(`JSON.stringify({
+    shareNames: [...document.querySelectorAll('#shareBody .shareCol .shareWho')].map(c => c.textContent.trim()),
+    shareUnkTag: document.querySelector('#shareBody .shareCol.is-unknown .shareUnknown')?.textContent || '',
+    subUnknown: document.querySelectorAll('#subList .subItem .subTag.is-unknown').length,
+    subKnown: document.querySelectorAll('#subList .subItem .subTag:not(.is-unknown)').length,
+    bindWho: document.querySelector('#subList .subItem .subTag.is-unknown')?.dataset.bindWho || '',
+    unkAv: document.querySelector('#subList .subItem .subTag.is-unknown')?.closest('.subItem')?.querySelector('.av')?.className || ''
+  })`);
+  check('未知发言人在发言分布标「待建档」，在字幕中为「未识别 · 点击建档」按钮',
+    n0.shareNames[3].includes('未知发言人 1') && n0.shareUnkTag === '待建档' && n0.subUnknown === 3 && n0.subKnown === 18 && n0.bindWho === 'b' && n0.unkAv.includes('av-unknown'), JSON.stringify(n0));
   check('初始待办 1/4 已完成', (await ev(`document.querySelector('#todoCount').textContent`)) === '1/4 已完成');
   check('初始实时字幕未变暗', (await ev(`document.querySelectorAll('#subList .subItem.is-dim').length`)) === 0);
 
@@ -414,149 +436,283 @@ try {
   await sleep(150);
   check('设置内切回霜夜', (await ev(`document.documentElement.dataset.theme`)) === 'frost');
 
-  /* ============ T4 采样绑定 发言人B ============ */
-  section('T4 声纹采样：绑定未识别发言人B');
-  const v0 = await j(`JSON.stringify({
-    roster: [...document.querySelectorAll('#voiceRoster .voiceChip')].map(c => c.textContent.replace(/\\s+/g,' ').trim()),
-    chipB: document.querySelector('#voiceChipB')?.className,
-    title: document.querySelector('#voiceTitle').textContent,
-    sub: document.querySelector('#voiceSub').textContent,
-    btn: document.querySelector('#voiceSampleBtn').textContent.trim(),
-    disabled: document.querySelector('#voiceSampleBtn').disabled
+  /* ============ T4 人物 X 档案：设置入口 + 抽屉查看 / 校验 / 新建 / 录入声纹 ============ */
+  section('T4 人物 X 档案：设置入口、抽屉查看 / 校验 / 新建 / 录入声纹（演示副本）');
+  await ev(`document.querySelector('#railSettings').click()`);
+  await waitFor(`document.querySelector('#settingsPanel')`);
+  await sleep(200);
+  const xf0 = await j(`JSON.stringify({
+    section: !!document.querySelector('#xfileSection'),
+    title: document.querySelector('#xfileSection .setTitle h3')?.textContent,
+    chips: [...document.querySelectorAll('#xfileSection #voiceRoster .voiceChip')].map(c => (c.dataset.xf || '') + ':' + c.textContent.replace(/\\s+/g,' ').trim()),
+    voiceTitle: document.querySelector('#voiceTitle')?.textContent,
+    voiceSub: document.querySelector('#voiceSub')?.textContent,
+    openBtn: document.querySelector('#openXfiles')?.textContent.trim(),
+    oldBtn: !!document.querySelector('#voiceSampleBtn'),
+    oldTitle: /参会人与声纹/.test(document.querySelector('#settingsPanel')?.textContent || '')
   })`);
-  check('声纹名单初始 4 人，发言人B 待绑定', v0.roster.length === 4 && v0.roster[3].includes('待绑定') && !v0.chipB.includes('is-bound'), JSON.stringify(v0.roster));
-  check('采样按钮初始为「开始采样」', v0.btn === '开始采样' && !v0.disabled, v0.btn);
-  await ev(`document.querySelector('#voiceSampleBtn').click()`);
+  check('设置面板「人物 X 档案」区：4 份档案 chip（3 份已录入 + 王蕾未录入）',
+    xf0.section && xf0.title === '人物 X 档案' && xf0.chips.length === 4
+    && xf0.chips[0].startsWith('demo-lin:') && xf0.chips[0].includes('林知远') && xf0.chips[0].includes('声纹 99% · 3 段')
+    && xf0.chips[3].includes('王蕾') && xf0.chips[3].includes('未录入声纹')
+    && xf0.voiceTitle === 'X 档案声纹库' && xf0.voiceSub === '4 份档案 · 3 份已录入声纹' && xf0.openBtn === '管理 X 档案', JSON.stringify(xf0));
+  check('旧「参会人与声纹 / 开始采样」入口已移除', !xf0.oldBtn && !xf0.oldTitle, JSON.stringify([xf0.oldBtn, xf0.oldTitle]));
+
+  await ev(`document.querySelector('#openXfiles').click()`);
+  await waitFor(`document.querySelector('#xfileDrawer')`);
   await sleep(250);
-  const vSampling = await j(`JSON.stringify({ cls: document.querySelector('#voiceBox').className, disabled: document.querySelector('#voiceSampleBtn').disabled })`);
-  check('采样进行中：voiceBox 进入 is-sampling 且按钮禁用', vSampling.cls.includes('is-sampling') && vSampling.disabled === true, JSON.stringify(vSampling));
-  await sleep(2600);
-  const v1 = await j(`JSON.stringify({
-    roster: [...document.querySelectorAll('#voiceRoster .voiceChip')].map(c => c.textContent.replace(/\\s+/g,' ').trim()),
-    chipB: document.querySelector('#voiceChipB').className,
-    title: document.querySelector('#voiceTitle').textContent,
-    sub: document.querySelector('#voiceSub').textContent,
-    btn: document.querySelector('#voiceSampleBtn').textContent.trim(),
-    disabled: document.querySelector('#voiceSampleBtn').disabled,
-    cls: document.querySelector('#voiceBox').className,
-    toast: document.querySelector('#toast').textContent
+  const xd0 = await j(`JSON.stringify({
+    drawer: !!document.querySelector('#xfileDrawer'),
+    settings: !!document.querySelector('#settingsPanel'),
+    count: document.querySelector('#xfCount')?.textContent,
+    rows: [...document.querySelectorAll('#xfList .xfRow')].map(r => r.dataset.xfId),
+    sel: document.querySelector('#xfList .xfRow.is-sel')?.dataset.xfId,
+    name: document.querySelector('#xfName')?.value,
+    rel: document.querySelector('#xfRelation button.is-on')?.dataset.relation,
+    role: document.querySelector('#xfRole')?.value,
+    org: document.querySelector('#xfOrg')?.value,
+    bg: document.querySelector('#xfBackground')?.value,
+    pers: document.querySelector('#xfPersonality')?.value,
+    vp: document.querySelector('#xfViewpoints')?.value,
+    voiceStatus: document.querySelector('#xfVoiceStatus')?.textContent,
+    enroll: document.querySelector('#xfEnroll')?.textContent.trim(),
+    enrollDisabled: document.querySelector('#xfEnroll')?.disabled,
+    delExists: !!document.querySelector('#xfDelete'),
+    saveLabel: document.querySelector('#xfSave')?.textContent.trim(),
+    formTitle: document.querySelector('#xfFormTitle')?.textContent,
+    banner: !!document.querySelector('#xfBindBanner')
   })`);
-  check('绑定后：发言人B 显示声纹置信度 97.2%', v1.roster[3].includes('声纹置信度 97.2%') && v1.chipB.includes('is-bound'), v1.roster[3]);
-  check('绑定后：标题/说明/按钮文案更新', v1.title === '发言人B 已绑定' && v1.sub.includes('说话人归属已生效') && v1.btn === '采样新发言人' && !v1.disabled, JSON.stringify([v1.title, v1.btn]));
-  check('绑定后：toast 提示', v1.toast === '声纹已绑定：发言人B · 97.2%', v1.toast);
-  check('绑定后：发言分布列数仍为 4', (await ev(`document.querySelectorAll('#shareBody .shareCol').length`)) === 4);
-  await shot('04-voice-bound-b');
+  check('点「管理 X 档案」→ 设置关闭、抽屉打开，左列 4 份档案', xd0.drawer && !xd0.settings && xd0.count === '4 份档案' && xd0.rows.join() === 'demo-lin,demo-zhang,demo-li,demo-wang', JSON.stringify([xd0.drawer, xd0.settings, xd0.rows]));
+  check('默认选中林知远：身份背景 / 性格 / 观点主张回填', xd0.sel === 'demo-lin' && xd0.name === '林知远' && xd0.rel === '我方' && xd0.role === '我方 · 主讲' && xd0.org === '我方团队' && xd0.bg.includes('总负责人') && xd0.pers === '稳健、数据驱动、守价坚定' && xd0.vp.split('\n').length === 3, JSON.stringify([xd0.sel, xd0.name, xd0.pers]));
+  check('声纹状态：已录入 3 段样本 99%，按钮「重新采样」', xd0.voiceStatus === '已录入声纹 · 3 段样本 · 99%' && xd0.enroll === '重新采样' && !xd0.enrollDisabled, JSON.stringify([xd0.voiceStatus, xd0.enroll]));
+  check('已有档案：显示「删除档案」与「保存档案」，无绑定横幅', xd0.delExists && xd0.saveLabel === '保存档案' && !xd0.banner && xd0.formTitle === '编辑档案 · 林知远', JSON.stringify([xd0.delExists, xd0.saveLabel, xd0.formTitle]));
+  await shot('04-xfile-drawer');
 
-  /* ============ T5 采样新增 发言人C ============ */
-  section('T5 新增参会人 发言人C：全站面板联动');
-  await ev(`document.querySelector('#voiceSampleBtn').click()`);
-  await sleep(2700);
-  const c1 = await j(`JSON.stringify({
-    share: { order: [...document.querySelectorAll('#shareBody .shareCol')].map(c => c.dataset.who), pcts: [...document.querySelectorAll('#shareBody .shareCol')].map(c => parseInt(c.querySelector('.sharePct').textContent, 10)) },
-    chips: [...document.querySelectorAll('#liveFilters .who-chip')].map(c => (c.dataset.who || 'all')),
-    roster: [...document.querySelectorAll('#voiceRoster .voiceChip')].map(c => c.textContent.replace(/\\s+/g,' ').trim()),
-    stanceCols: getComputedStyle(document.querySelector('#stanceMatrix')).getPropertyValue('--st-cols').trim(),
-    axis: [...document.querySelectorAll('#stanceMatrix .stAxisWho')].map(c => c.dataset.col),
-    rowCells: [...document.querySelectorAll('#stanceMatrix .stRow')].map(r => r.querySelectorAll('.stP').length),
-    emptyCells: document.querySelectorAll('#stanceMatrix .stP.empty').length,
-    stanceCount: document.querySelector('#stanceCount').textContent,
-    lastSub: document.querySelector('#subList .subItem:last-child')?.textContent.replace(/\\s+/g,' ').trim(),
-    lastSubWho: document.querySelector('#subList .subItem:last-child')?.dataset.who,
-    subCount: document.querySelectorAll('#subList .subItem').length,
-    lastColWho: document.querySelector('#chart .col:last-child')?.dataset.who,
-    lastColName: document.querySelector('#chart .col:last-child')?.dataset.name,
-    lastColTime: document.querySelector('#chart .col:last-child')?.dataset.time,
-    colsCount: document.querySelectorAll('#chart .col').length,
-    quoteMeta: document.querySelector('#quoteMeta').textContent,
-    quoteText: document.querySelector('#quoteText').textContent,
-    title: document.querySelector('#voiceTitle').textContent,
-    sub: document.querySelector('#voiceSub').textContent,
-    btn: document.querySelector('#voiceSampleBtn').textContent.trim(),
-    disabled: document.querySelector('#voiceSampleBtn').disabled,
-    toast: document.querySelector('#toast').textContent
+  /* 新建 + 姓名校验 */
+  await ev(`document.querySelector('#xfNewBtn').click()`);
+  await sleep(150);
+  await ev(`document.querySelector('#xfSave').click()`);
+  await sleep(150);
+  const xv0 = await j(`JSON.stringify({
+    hasErr: document.querySelector('#xfForm .field[data-field="name"]')?.classList.contains('has-err'),
+    err: document.querySelector('#xfForm .field[data-field="name"] .err')?.textContent || '',
+    rel: document.querySelector('#xfRelation button.is-on')?.dataset.relation,
+    enrollDisabled: document.querySelector('#xfEnroll')?.disabled,
+    voiceStatus: document.querySelector('#xfVoiceStatus')?.textContent,
+    delExists: !!document.querySelector('#xfDelete'),
+    saveLabel: document.querySelector('#xfSave')?.textContent.trim(),
+    formTitle: document.querySelector('#xfFormTitle')?.textContent
   })`);
-  check('发言分布由 4 列增至 5 列，含发言人C 且占比为正', c1.share.order.join() === 'us,zhang,li,b,c' && c1.share.pcts[4] > 0, JSON.stringify(c1.share));
-  check('发言占比合计仍为 100%', sum(c1.share.pcts) === 100, String(sum(c1.share.pcts)));
-  check('发言分布按字幕段权重重算：我方 41 · 张明远 29 · 李敏 14 · B 12 · C 4', c1.share.pcts.join() === '41,29,14,12,4', c1.share.pcts.join());
-  check('筛选 chips 新增「发言人C」（共 6 个）', c1.chips.length === 6 && c1.chips.includes('c'), c1.chips.join());
-  check('声纹名单新增 发言人C（96.4%，共 5 人）', c1.roster.length === 5 && c1.roster[4].includes('发言人C') && c1.roster[4].includes('96.4%'), c1.roster[4]);
-  check('实时字幕末尾新增发言人C 的原话（窗口上限 21 条，最早的 14:00 已被挤出）', c1.lastSubWho === 'c' && c1.lastSub.includes('发言人C') && c1.lastSub.includes('历史遗留字段的迁移清单') && c1.subCount === 21, c1.lastSub);
-  check('时间轴末尾新增发言人C 的色块列（data-who=c / data-name=发言人C，列数保持上限 21）', c1.lastColWho === 'c' && c1.lastColName === '发言人C' && c1.colsCount === 21, JSON.stringify([c1.lastColWho, c1.lastColName, c1.colsCount]));
-  check('最新原话切换为 发言人C（时间 +2 分钟 → 14:42）', c1.quoteMeta.includes('14:42') && c1.quoteMeta.includes('发言人C') && c1.quoteText.includes('历史遗留字段'), `${c1.quoteMeta} ${c1.quoteText}`);
-  check('观点立场矩阵：--st-cols=5，列头 5 个，每行 5 格，新增 4 个「待表态」空态', c1.stanceCols === '5' && c1.axis.join() === 'us,zhang,li,b,c' && c1.rowCells.join() === '5,5,5,5' && c1.emptyCells === 4, JSON.stringify([c1.stanceCols, c1.axis, c1.rowCells, c1.emptyCells]));
-  check('立场矩阵计数更新为「4 个讨论点 · 5 方发言」', c1.stanceCount === '4 个讨论点 · 5 方发言', c1.stanceCount);
-  check('声纹区文案：发言人C 已绑定 / 按钮变为「继续采样新参会人」', c1.title === '发言人C 已绑定' && c1.sub.includes('已同步到发言分布') && c1.btn === '继续采样新参会人' && !c1.disabled, JSON.stringify([c1.title, c1.btn]));
-  check('toast 提示同步到各面板', c1.toast === '新增参会人：发言人C · 已同步到各面板', c1.toast);
-  await shot('05-added-c');
+  check('新建态：空姓名保存 → 提示「请输入姓名」并阻断', xv0.hasErr && xv0.err === '请输入姓名' && xv0.formTitle === '新建人物档案', JSON.stringify(xv0));
+  check('新建态：默认关系客户方、声纹录入禁用、无删除键', xv0.rel === '客户方' && xv0.enrollDisabled && !xv0.delExists && xv0.voiceStatus === '未录入声纹' && xv0.saveLabel === '保存档案', JSON.stringify(xv0));
+  await ev(`${SET_INPUT}('#xfName', '王')`);
+  await sleep(80);
+  await ev(`document.querySelector('#xfSave').click()`);
+  await sleep(120);
+  check('姓名 1 个字 → 提示「姓名至少 2 个字」', (await ev(`document.querySelector('#xfForm .field[data-field="name"] .err')?.textContent`)) === '姓名至少 2 个字');
 
-  /* ============ T6 采样新增 发言人D ============ */
-  section('T6 新增参会人 发言人D：6 方发言');
-  await ev(`document.querySelector('#voiceSampleBtn').click()`);
-  await sleep(2700);
-  const d1 = await j(`JSON.stringify({
-    share: { order: [...document.querySelectorAll('#shareBody .shareCol')].map(c => c.dataset.who), pcts: [...document.querySelectorAll('#shareBody .shareCol')].map(c => parseInt(c.querySelector('.sharePct').textContent, 10)), dense: document.querySelector('#shareBody').classList.contains('is-dense') },
-    chips: document.querySelectorAll('#liveFilters .who-chip').length,
-    roster: [...document.querySelectorAll('#voiceRoster .voiceChip')].map(c => c.textContent.replace(/\\s+/g,' ').trim()),
-    stanceCols: getComputedStyle(document.querySelector('#stanceMatrix')).getPropertyValue('--st-cols').trim(),
-    rowCells: [...document.querySelectorAll('#stanceMatrix .stRow')].map(r => r.querySelectorAll('.stP').length),
-    emptyCells: document.querySelectorAll('#stanceMatrix .stP.empty').length,
-    stanceCount: document.querySelector('#stanceCount').textContent,
-    lastSubWho: document.querySelector('#subList .subItem:last-child')?.dataset.who,
-    subCount: document.querySelectorAll('#subList .subItem').length,
-    lastColWho: document.querySelector('#chart .col:last-child')?.dataset.who,
-    quoteMeta: document.querySelector('#quoteMeta').textContent,
-    title: document.querySelector('#voiceTitle').textContent,
-    btn: document.querySelector('#voiceSampleBtn').textContent.trim(),
-    disabled: document.querySelector('#voiceSampleBtn').disabled,
-    toast: document.querySelector('#toast').textContent
+  await ev(`${SET_INPUT}('#xfName', '赵敏')`);
+  await ev(`document.querySelector('#xfRelation button[data-relation="竞品"]').click()`);
+  await ev(`${SET_INPUT}('#xfRole', '竞品 · 售前顾问')`);
+  await ev(`${SET_INPUT}('#xfOrg', '竞品厂商')`);
+  await ev(`${SET_INPUT}('#xfBackground', '竞品的售前顾问，负责 140 万全包方案的讲解，惯用低价锚定客户预算。')`);
+  await ev(`${SET_INPUT}('#xfPersonality', '直接、强势、善用数字')`);
+  await ev(`${SET_INPUT}('#xfViewpoints', '140 万全包含三期迁移\\n签约两周即可启动\\n免费赠送两周驻场')`);
+  await sleep(150);
+  const xdirty = await j(`JSON.stringify({ hint: document.querySelector('.xfFootHint')?.textContent, rel: document.querySelector('#xfRelation button.is-on')?.dataset.relation, err: document.querySelector('#xfForm .field[data-field="name"]')?.classList.contains('has-err') })`);
+  check('输入后清除错误，关系切到「竞品」，提示「未保存」', xdirty.rel === '竞品' && xdirty.hint === '未保存' && !xdirty.err, JSON.stringify(xdirty));
+  await ev(`document.querySelector('#xfSave').click()`);
+  await sleep(300);
+  const xd1 = await j(`JSON.stringify({
+    count: document.querySelector('#xfCount')?.textContent,
+    rows: [...document.querySelectorAll('#xfList .xfRow')].map(r => r.dataset.xfId),
+    sel: document.querySelector('#xfList .xfRow.is-sel')?.dataset.xfId,
+    selText: document.querySelector('#xfList .xfRow.is-sel')?.textContent.replace(/\\s+/g,' ').trim(),
+    selAv: document.querySelector('#xfList .xfRow.is-sel .av')?.className,
+    name: document.querySelector('#xfName')?.value, rel: document.querySelector('#xfRelation button.is-on')?.dataset.relation,
+    role: document.querySelector('#xfRole')?.value, org: document.querySelector('#xfOrg')?.value, bg: document.querySelector('#xfBackground')?.value,
+    pers: document.querySelector('#xfPersonality')?.value, vp: document.querySelector('#xfViewpoints')?.value,
+    toast: document.querySelector('#toast')?.textContent,
+    stored: localStorage.getItem('meeting-cockpit.xfiles.v1'),
+    saveLabel: document.querySelector('#xfSave')?.textContent.trim(),
+    delExists: !!document.querySelector('#xfDelete')
   })`);
-  check('发言分布 6 列，含发言人D，合计 100%，人数 >4 启用紧凑样式', d1.share.order.join() === 'us,zhang,li,b,c,d' && d1.share.pcts[5] > 0 && sum(d1.share.pcts) === 100 && d1.share.dense, JSON.stringify(d1.share));
-  check('6 列占比重算为 38/29/14/12/4/3', d1.share.pcts.join() === '38,29,14,12,4,3', d1.share.pcts.join());
-  check('筛选 chips 7 个（全部 + 6 位）', d1.chips === 7, String(d1.chips));
-  check('声纹名单 6 人，含 发言人D（95.8%）', d1.roster.length === 6 && d1.roster[5].includes('发言人D') && d1.roster[5].includes('95.8%'), d1.roster[5]);
-  check('观点立场矩阵 6 列 × 4 行，空态 8 个，计数「4 个讨论点 · 6 方发言」', d1.stanceCols === '6' && d1.rowCells.join() === '6,6,6,6' && d1.emptyCells === 8 && d1.stanceCount === '4 个讨论点 · 6 方发言', JSON.stringify([d1.stanceCols, d1.rowCells, d1.emptyCells, d1.stanceCount]));
-  check('实时字幕/时间轴末尾为 发言人D（窗口保持 21 条）', d1.lastSubWho === 'd' && d1.subCount === 21 && d1.lastColWho === 'd', JSON.stringify([d1.lastSubWho, d1.subCount, d1.lastColWho]));
-  check('最新原话切换为 发言人D（14:44）', d1.quoteMeta.includes('14:44') && d1.quoteMeta.includes('发言人D'), d1.quoteMeta);
-  check('采样批次完成：按钮「已完成采样」且禁用', d1.title === '发言人D 已绑定' && d1.btn === '已完成采样' && d1.disabled === true && d1.toast === '新增参会人：发言人D · 已同步到各面板', JSON.stringify([d1.title, d1.btn, d1.disabled, d1.toast]));
-  await shot('06-added-d-settings');
+  check('保存新档案：列表 5 份，自动选中新档案（竞品 → av-b 配色）', xd1.count === '5 份档案' && xd1.rows.length === 5 && xd1.sel !== 'demo-lin' && xd1.sel.startsWith('xf-') && xd1.selAv.includes('av-b'), JSON.stringify([xd1.rows, xd1.selAv]));
+  check('新建档案字段完整：姓名 / 关系 / 角色 / 单位 / 背景 / 性格 / 观点主张', xd1.name === '赵敏' && xd1.rel === '竞品' && xd1.role === '竞品 · 售前顾问' && xd1.org === '竞品厂商' && xd1.bg.includes('售前顾问') && xd1.pers === '直接、强势、善用数字' && xd1.vp.split('\n').length === 3, JSON.stringify(xd1));
+  check('新建 toast 与列表状态（未录入声纹，可删除）', xd1.toast === '已新建档案：赵敏' && xd1.selText.includes('未录入声纹') && xd1.saveLabel === '保存档案' && xd1.delExists, JSON.stringify([xd1.toast, xd1.selText]));
+  check('演示模式新建只改临时副本，不写入档案库', xd1.stored === null, String(xd1.stored));
+
+  /* 录入声纹 */
+  await ev(`document.querySelector('#xfEnroll').click()`);
+  await sleep(200);
+  const xs0 = await j(`JSON.stringify({
+    sampling: document.querySelector('#xfileDrawer #voiceBox')?.classList.contains('is-sampling'),
+    disabled: document.querySelector('#xfEnroll')?.disabled,
+    label: document.querySelector('#xfEnroll')?.textContent.trim()
+  })`);
+  check('点「录入声纹」→ 采样中（voiceBox is-sampling、按钮禁用）', xs0.sampling && xs0.disabled && xs0.label === '声纹采样中…', JSON.stringify(xs0));
+  await sleep(2700);
+  const xs1 = await j(`JSON.stringify({
+    sampling: document.querySelector('#xfileDrawer #voiceBox')?.classList.contains('is-sampling'),
+    bound: document.querySelector('#xfileDrawer #voiceBox')?.classList.contains('is-bound'),
+    status: document.querySelector('#xfVoiceStatus')?.textContent,
+    label: document.querySelector('#xfEnroll')?.textContent.trim(),
+    disabled: document.querySelector('#xfEnroll')?.disabled,
+    row: document.querySelector('#xfList .xfRow.is-sel')?.textContent.replace(/\\s+/g,' ').trim(),
+    toast: document.querySelector('#toast')?.textContent,
+    stored: localStorage.getItem('meeting-cockpit.xfiles.v1')
+  })`);
+  check('2.4 秒后录入完成：1 段样本 · 97.2%，按钮变「重新采样」', !xs1.sampling && xs1.bound && xs1.status === '已录入声纹 · 1 段样本 · 97.2%' && xs1.label === '重新采样' && !xs1.disabled, JSON.stringify(xs1));
+  check('录入后列表状态与 toast 同步（演示不落库）', xs1.toast === '已录入声纹：赵敏 · 1 段样本' && xs1.row.includes('声纹 97.2% · 1 段') && xs1.stored === null, JSON.stringify([xs1.toast, xs1.row]));
+  await shot('05-xfile-enrolled');
+  await ev(`document.querySelector('#closeXfiles').click()`);
+  await sleep(250);
+  check('关闭抽屉回到首页', (await ev(`!document.querySelector('#xfileDrawer')`)) === true);
+
+  /* ============ T5 未知发言人：点击建档 → 绑定已有 X 档案（王蕾） ============ */
+  section('T5 未知发言人点击建档：绑定王蕾，全站自动实名');
+  const u0 = await j(`JSON.stringify({
+    shareCols: document.querySelectorAll('#shareBody .shareCol').length,
+    shareCls: document.querySelector('#shareBody .shareCol[data-who="b"]')?.className,
+    shareUnk: document.querySelector('#shareBody .shareCol[data-who="b"] .shareUnknown')?.textContent,
+    shareName: document.querySelector('#shareBody .shareCol[data-who="b"] .shareWho')?.textContent.trim(),
+    sharePct: document.querySelector('#shareBody .shareCol[data-who="b"] .sharePct')?.textContent,
+    subName: document.querySelector('#subList .subItem[data-who="b"] .subMeta b')?.textContent,
+    subTagCls: document.querySelector('#subList .subItem[data-who="b"] .subTag')?.className,
+    bindWho: document.querySelector('#subList .subItem[data-who="b"] .subTag')?.dataset.bindWho || ''
+  })`);
+  check('新建档案未绑定声纹：本场仍 4 列，b 簇保持「未知发言人 1 / 待建档」',
+    u0.shareCols === 4 && u0.shareCls.includes('is-unknown') && u0.shareUnk === '待建档' && u0.shareName.includes('未知发言人 1')
+    && u0.sharePct === '12%' && u0.subName === '未知发言人 1' && u0.subTagCls.includes('is-unknown') && u0.bindWho === 'b', JSON.stringify(u0));
+
+  await ev(`document.querySelector('#subList .subItem[data-who="b"] .subTag[data-bind-who="b"]').click()`);
+  await waitFor(`document.querySelector('#xfileDrawer')`);
+  await sleep(250);
+  const b0 = await j(`JSON.stringify({
+    bannerHidden: document.querySelector('#xfBindBanner')?.hidden,
+    banner: document.querySelector('#xfBindBanner')?.textContent.replace(/\\s+/g,' ').trim() || '',
+    bindBtns: [...document.querySelectorAll('#xfList .xfBindBtn')].map(b => b.dataset.bindProfile),
+    count: document.querySelector('#xfCount')?.textContent
+  })`);
+  check('点击「未识别 · 点击建档」→ 抽屉以绑定模式打开（横幅 + 每份档案「绑定」按钮）',
+    b0.bannerHidden === false && b0.banner.includes('正在为「未知发言人 1」绑定 X 档案') && b0.bindBtns.length === 5 && b0.count === '5 份档案', JSON.stringify(b0));
+  await shot('06-xfile-bind-mode');
+
+  await ev(`document.querySelector('#xfNewBtn').click()`);
+  await sleep(150);
+  const bNew = await ev(`document.querySelector('#xfSave').textContent.trim()`);
+  check('绑定模式下新建档案：保存按钮变为「保存并绑定」', bNew === '保存并绑定', bNew);
+  await ev(`document.querySelector('#xfList [data-pick="demo-wang"]').click()`);
+  await sleep(200);
+  const bSel = await j(`JSON.stringify({ name: document.querySelector('#xfName')?.value, voiceStatus: document.querySelector('#xfVoiceStatus')?.textContent, saveLabel: document.querySelector('#xfSave')?.textContent.trim(), role: document.querySelector('#xfRole')?.value })`);
+  check('选中王蕾（未录入声纹）：按钮回到「保存档案」，由左侧「绑定」执行绑定', bSel.name === '王蕾' && bSel.voiceStatus === '未录入声纹' && bSel.saveLabel === '保存档案' && bSel.role === '竞品 · 市场总监', JSON.stringify(bSel));
+  await ev(`document.querySelector('#xfList .xfBindBtn[data-bind-profile="demo-wang"]').click()`);
+  await sleep(350);
+  const b1 = await j(`JSON.stringify({
+    drawer: !!document.querySelector('#xfileDrawer'),
+    toast: document.querySelector('#toast')?.textContent,
+    subName: document.querySelector('#subList .subItem[data-who="b"] .subMeta b')?.textContent,
+    subTag: document.querySelector('#subList .subItem[data-who="b"] .subTag')?.textContent,
+    subTagCls: document.querySelector('#subList .subItem[data-who="b"] .subTag')?.className,
+    subAvCls: document.querySelector('#subList .subItem[data-who="b"] .av')?.className,
+    shareName: document.querySelector('#shareBody .shareCol[data-who="b"] .shareWho')?.textContent.trim(),
+    shareCls: document.querySelector('#shareBody .shareCol[data-who="b"]')?.className,
+    shareUnk: !!document.querySelector('#shareBody .shareCol[data-who="b"] .shareUnknown'),
+    sharePct: document.querySelector('#shareBody .shareCol[data-who="b"] .sharePct')?.textContent,
+    chips: [...document.querySelectorAll('#liveFilters .who-chip')].map(c => c.textContent.trim()),
+    axisName: document.querySelector('#stanceMatrix .stAxisWho[data-col="b"] .stWhoTx b span')?.textContent,
+    axisSmall: document.querySelector('#stanceMatrix .stAxisWho[data-col="b"] .stWhoTx small')?.textContent,
+    axisUnk: document.querySelector('#stanceMatrix .stAxisWho[data-col="b"]')?.classList.contains('is-unknown'),
+    cellSpeaker: document.querySelector('#stanceMatrix .stP[data-col="b"] .stPSpeaker')?.textContent.trim(),
+    stored: localStorage.getItem('meeting-cockpit.xfiles.v1')
+  })`);
+  check('绑定后抽屉关闭，toast「已绑定：未知发言人 1 → 王蕾 · 声纹 97.2%」', !b1.drawer && b1.toast === '已绑定：未知发言人 1 → 王蕾 · 声纹 97.2%', JSON.stringify([b1.drawer, b1.toast]));
+  check('实时字幕 b 簇变为实名王蕾 + 声纹 97.2%（不再是未识别按钮）', b1.subName === '王蕾' && b1.subTag === '声纹 97.2%' && !b1.subTagCls.includes('is-unknown') && b1.subAvCls.includes('av-b'), JSON.stringify([b1.subName, b1.subTag, b1.subTagCls]));
+  check('发言分布去「待建档」：b 列显示王蕾、占比不变', b1.shareName.includes('王蕾') && !b1.shareCls.includes('is-unknown') && !b1.shareUnk && b1.sharePct === '12%', JSON.stringify([b1.shareName, b1.sharePct]));
+  check('筛选 chips 同步王蕾、不再出现未知发言人', b1.chips.join() === '全部,张明远,林知远,李敏,王蕾', b1.chips.join());
+  check('观点立场矩阵 b 列头/格内显示王蕾（竞品 · 市场总监），去未知态', b1.axisName === '王蕾' && b1.axisSmall === '竞品 · 市场总监' && !b1.axisUnk && b1.cellSpeaker.includes('王蕾'), JSON.stringify([b1.axisName, b1.axisSmall]));
+  check('演示绑定不写入档案库', b1.stored === null, String(b1.stored));
+  await shot('07-xfile-bound');
+
+  /* ============ T6 编辑已有档案：改名 → 全站实名联动 ============ */
+  section('T6 编辑已有档案：改名后全站实名联动');
+  await ev(`document.querySelector('#railXfile').click()`);
+  await waitFor(`document.querySelector('#xfileDrawer')`);
+  await sleep(250);
+  const e0 = await j(`JSON.stringify({
+    wangRow: document.querySelector('#xfList [data-xf-id="demo-wang"]')?.textContent.replace(/\\s+/g,' ').trim(),
+    count: document.querySelector('#xfCount')?.textContent,
+    banner: !!document.querySelector('#xfBindBanner'),
+    bindBtns: document.querySelectorAll('#xfList .xfBindBtn').length
+  })`);
+  check('侧栏入口重新打开抽屉：王蕾已录入声纹 97.2% · 1 段，非绑定模式', e0.wangRow.includes('声纹 97.2% · 1 段') && e0.count === '5 份档案' && !e0.banner && e0.bindBtns === 0, JSON.stringify(e0));
+  await ev(`document.querySelector('#xfList [data-pick="demo-zhang"]').click()`);
+  await sleep(200);
+  await ev(`${SET_INPUT}('#xfName', '张总')`);
+  await sleep(120);
+  await ev(`document.querySelector('#xfSave').click()`);
+  await sleep(300);
+  const e1 = await j(`JSON.stringify({
+    toast: document.querySelector('#toast')?.textContent,
+    subName: document.querySelector('#subList .subItem[data-who="zhang"] .subMeta b')?.textContent,
+    shareName: document.querySelector('#shareBody .shareCol[data-who="zhang"] .shareWho')?.textContent.trim(),
+    chips: [...document.querySelectorAll('#liveFilters .who-chip')].map(c => c.textContent.trim()),
+    axisName: document.querySelector('#stanceMatrix .stAxisWho[data-col="zhang"] .stWhoTx b span')?.textContent,
+    cellSpeaker: document.querySelector('#stanceMatrix .stP[data-col="zhang"] .stPSpeaker')?.textContent.trim(),
+    quote: document.querySelector('#quoteMeta')?.textContent,
+    listRow: document.querySelector('#xfList [data-xf-id="demo-zhang"]')?.textContent.replace(/\\s+/g,' ').trim(),
+    stored: localStorage.getItem('meeting-cockpit.xfiles.v1')
+  })`);
+  check('保存后 toast「已保存档案：张总」', e1.toast === '已保存档案：张总', e1.toast);
+  check('改名实时联动：字幕 / 发言分布 / 筛选 chips / 最新原话',
+    e1.subName === '张总' && e1.shareName.includes('张总') && !e1.shareName.includes('张明远')
+    && e1.chips.includes('张总') && !e1.chips.includes('张明远') && e1.quote.includes('张总') && e1.listRow.includes('张总'), JSON.stringify(e1));
+  check('立场矩阵列头与格内发言人同步改为张总（演示不落库）', e1.axisName === '张总' && e1.cellSpeaker.includes('张总') && e1.stored === null, JSON.stringify([e1.axisName, e1.cellSpeaker]));
+  await shot('08-xfile-renamed');
+  /* 改回原名，保持后续用例数据一致 */
+  await ev(`${SET_INPUT}('#xfName', '张明远')`);
+  await sleep(120);
+  await ev(`document.querySelector('#xfSave').click()`);
+  await sleep(300);
+  check('改回「张明远」：toast 与字幕同步恢复', (await ev(`document.querySelector('#toast').textContent`)) === '已保存档案：张明远' && (await ev(`document.querySelector('#subList .subItem[data-who="zhang"] .subMeta b').textContent`)) === '张明远');
+  await ev(`document.querySelector('#closeXfiles').click()`);
+  await sleep(250);
+  check('关闭抽屉回到首页', (await ev(`!document.querySelector('#xfileDrawer')`)) === true);
 
   /* ============ T7 筛选联动（发言分布 → 字幕/时间轴/chips） ============ */
   section('T7 筛选状态跨面板联动');
-  await ev(`document.querySelector('#closeSettings').click()`);
-  await sleep(350);
-  check('关闭设置后回到首页', (await ev(`!document.querySelector('#settingsPanel')`)) === true);
-  await ev(`document.querySelector('#shareBody .shareCol[data-who="c"]').click()`);
+  await ev(`document.querySelector('#shareBody .shareCol[data-who="li"]').click()`);
   await sleep(200);
   const f1 = await j(`JSON.stringify({
     onChip: [...document.querySelectorAll('#liveFilters .who-chip.is-on')].map(c => c.dataset.who || 'all'),
     onShare: [...document.querySelectorAll('#shareBody .shareCol.is-on')].map(c => c.dataset.who),
     dimCols: document.querySelectorAll('#chart .col.is-dim').length,
     cols: document.querySelectorAll('#chart .col').length,
-    cCols: document.querySelectorAll('#chart .col[data-who="c"]').length,
+    cCols: document.querySelectorAll('#chart .col[data-who="li"]').length,
     dimSubs: document.querySelectorAll('#subList .subItem.is-dim').length,
     subs: document.querySelectorAll('#subList .subItem').length,
-    cSubs: document.querySelectorAll('#subList .subItem[data-who="c"]').length,
+    cSubs: document.querySelectorAll('#subList .subItem[data-who="li"]').length,
     toast: document.querySelector('#toast').textContent
   })`);
-  check('点发言分布 C 列 → 仅 C 的 chip 与柱高亮', f1.onChip.join() === 'c' && f1.onShare.join() === 'c', JSON.stringify([f1.onChip, f1.onShare]));
-  check('时间轴：除 C 的列外全部变暗（21 列中保留 1 列 C）', f1.dimCols === f1.cols - f1.cCols && f1.cCols === 1 && f1.dimCols === 20, JSON.stringify([f1.dimCols, f1.cols, f1.cCols]));
-  check('实时字幕：除 C 的条目外全部变暗', f1.dimSubs === f1.subs - f1.cSubs && f1.cSubs >= 1, JSON.stringify([f1.dimSubs, f1.subs, f1.cSubs]));
-  check('筛选 toast 使用中文发言人名', f1.toast === '已高亮 发言人C 的发言', f1.toast);
-  await shot('07-filter-c');
+  check('点发言分布「李敏」列 → 仅该 chip 与柱高亮', f1.onChip.join() === 'li' && f1.onShare.join() === 'li', JSON.stringify([f1.onChip, f1.onShare]));
+  check('时间轴：除李敏的列外全部变暗（21 列中保留李敏的列）', f1.dimCols === f1.cols - f1.cCols && f1.cCols === 3 && f1.dimCols === 18, JSON.stringify([f1.dimCols, f1.cols, f1.cCols]));
+  check('实时字幕：除李敏的条目外全部变暗', f1.dimSubs === f1.subs - f1.cSubs && f1.cSubs === 3, JSON.stringify([f1.dimSubs, f1.subs, f1.cSubs]));
+  check('筛选 toast 使用中文发言人名', f1.toast === '已高亮 李敏 的发言', f1.toast);
+  await shot('09-filter-li');
   /* 在字幕形态验证变暗，并切换时间轴形态验证色块变暗 */
   await ev(`document.querySelector('#liveModeSeg button[data-mode="chart"]').click()`);
   await sleep(200);
-  const f2 = await j(`JSON.stringify({ mode: document.querySelector('.liveCard').dataset.mode, chartHidden: document.querySelector('#chartWrap').hidden, subHidden: document.querySelector('#subWrap').hidden, dimCols: document.querySelectorAll('#chart .col.is-dim').length, cols: document.querySelectorAll('#chart .col').length, title: document.querySelector('#liveTitle').textContent })`);
-  check('切换到时间轴形态：时间轴可见，变暗列保留', f2.mode === 'chart' && !f2.chartHidden && f2.subHidden && f2.dimCols === 20, JSON.stringify(f2));
-  await shot('08-chart-mode-filter-c');
+  const f2 = await j(`JSON.stringify({ mode: document.querySelector('.liveCard').dataset.mode, chartHidden: document.querySelector('#chartWrap').hidden, subHidden: document.querySelector('#subWrap').hidden, dimCols: document.querySelectorAll('#chart .col.is-dim').length, title: document.querySelector('#liveTitle').textContent })`);
+  check('切换到时间轴形态：时间轴可见，变暗列保留', f2.mode === 'chart' && !f2.chartHidden && f2.subHidden && f2.dimCols === f1.dimCols && f2.title === '现场节奏', JSON.stringify(f2));
+  await shot('10-chart-mode-filter');
   /* 悬停色块显示原话 tooltip */
   await ev(`(function(){ const col = document.querySelector('#chart .col'); const r = col.getBoundingClientRect(); col.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, clientX: r.left + r.width/2, clientY: r.top + 10 })); })()`);
   await sleep(150);
   const tip = await j(`JSON.stringify({ on: document.querySelector('#chartTip').classList.contains('is-on'), text: document.querySelector('#chartTip').textContent })`);
   const firstCol = await j(`JSON.stringify({ time: document.querySelector('#chart .col').dataset.time, name: document.querySelector('#chart .col').dataset.name, quote: document.querySelector('#chart .col').dataset.quote })`);
   check('时间轴悬停色块显示该段原话 tooltip', tip.on && tip.text === `${firstCol.time} ${firstCol.name}：${firstCol.quote}`, `${tip.text} | expect ${firstCol.time} ${firstCol.name}：${firstCol.quote}`);
-  /* 再点一次 C 列取消筛选 */
-  await ev(`document.querySelector('#shareBody .shareCol[data-who="c"]').click()`);
+  /* 再点一次取消筛选 */
+  await ev(`document.querySelector('#shareBody .shareCol[data-who="li"]').click()`);
   await sleep(150);
   const f3 = await j(`JSON.stringify({ onChip: [...document.querySelectorAll('#liveFilters .who-chip.is-on')].map(c => c.dataset.who || 'all'), dimCols: document.querySelectorAll('#chart .col.is-dim').length, dimSubs: document.querySelectorAll('#subList .subItem.is-dim').length, toast: document.querySelector('#toast').textContent })`);
   check('再次点击取消筛选：全部恢复，chips 回到「全部」', f3.onChip.join() === 'all' && f3.dimCols === 0 && f3.dimSubs === 0 && f3.toast === '已显示全部发言人', JSON.stringify(f3));
@@ -570,49 +726,54 @@ try {
   await sleep(3500);
   await ev(`document.querySelector('#btnPlay').click()`);
   await sleep(200);
-  const afterTick = await j(`JSON.stringify({ share: [...document.querySelectorAll('#shareBody .sharePct')].map(e => e.textContent), lastTime: document.querySelector('#chart .col:last-child').dataset.time, quote: document.querySelector('#quoteMeta').textContent, cols: document.querySelectorAll('#chart .col').length, cols2: document.querySelectorAll('#chart .col').length, tight: document.querySelector('#chart .col:last-child').dataset.name, sum: [...document.querySelectorAll('#shareBody .sharePct')].reduce((a,e)=>a+parseInt(e.textContent,10),0), lastSubWho: document.querySelector('#subList .subItem:last-child').dataset.who, live: document.querySelector('#liveState').textContent })`);
-  check('新字幕到达后时间轴推进到 14:46，最新原话同步', afterTick.lastTime === '14:46' && afterTick.quote.includes('14:46'), JSON.stringify([beforeTick.lastTime, afterTick.lastTime, afterTick.quote]));
+  const afterTick = await j(`JSON.stringify({ share: [...document.querySelectorAll('#shareBody .sharePct')].map(e => e.textContent), lastTime: document.querySelector('#chart .col:last-child').dataset.time, quote: document.querySelector('#quoteMeta').textContent, cols: document.querySelectorAll('#chart .col').length, tight: document.querySelector('#chart .col:last-child').dataset.name, lastSubWho: document.querySelector('#subList .subItem:last-child').dataset.who, sum: [...document.querySelectorAll('#shareBody .sharePct')].reduce((a,e)=>a+parseInt(e.textContent,10),0), live: document.querySelector('#liveState').textContent })`);
+  check('新字幕到达后时间轴推进到 14:42，最新原话同步为林知远', afterTick.lastTime === '14:42' && afterTick.quote.includes('14:42') && afterTick.quote.includes('林知远') && afterTick.tight === '林知远', JSON.stringify([beforeTick.lastTime, afterTick.lastTime, afterTick.quote]));
   check('时间轴保持上限 21 列不无限增长', afterTick.cols === 21, String(afterTick.cols));
   check('新字幕到达后发言分布已重算且合计 100%（与到达前不同）', afterTick.share.join() !== beforeTick.share.join() && afterTick.sum === 100, `${beforeTick.share.join('/')} → ${afterTick.share.join('/')}`);
-  check('实时字幕末尾同步为最新一条', afterTick.lastSubWho === afterTick.tight || !!afterTick.lastSubWho, afterTick.lastSubWho);
+  check('新字幕归属声纹簇 us → 字幕末尾为林知远', afterTick.lastSubWho === 'us', afterTick.lastSubWho);
   check('暂停后状态显示「已暂停」', afterTick.live === '已暂停', afterTick.live);
 
   /* ============ T9 观点立场矩阵 ============ */
-  section('T9 观点立场矩阵：选格、聚焦新增发言人列');
+  section('T9 观点立场矩阵：选格、聚焦已识别的发言人列');
   await ev(`document.querySelector('.tab[data-tab="stance"]').click()`);
   await sleep(350);
   const st0 = await j(`JSON.stringify({
     active: document.querySelector('.panel.is-active')?.dataset.panel,
     axis: [...document.querySelectorAll('#stanceMatrix .stAxisWho')].map(c => c.dataset.col),
+    axisNames: [...document.querySelectorAll('#stanceMatrix .stAxisWho .stWhoTx b span')].map(c => c.textContent),
+    chipOrder: [...document.querySelectorAll('#liveFilters .who-chip')].map(c => c.dataset.who).slice(1),
+    chipNames: [...document.querySelectorAll('#liveFilters .who-chip')].map(c => c.textContent.trim()).slice(1),
     cells: document.querySelectorAll('#stanceMatrix .stP').length,
     empty: document.querySelectorAll('#stanceMatrix .stP.empty').length,
-    emptyText: document.querySelector('#stanceMatrix .stP.empty')?.textContent.replace(/\\s+/g,' ').trim(),
-    newHead: document.querySelector('#stanceMatrix .stAxisWho[data-col="c"]')?.textContent.replace(/\\s+/g,' ').trim(),
+    bHead: document.querySelector('#stanceMatrix .stAxisWho[data-col="b"]')?.textContent.replace(/\\s+/g,' ').trim(),
+    bUnk: document.querySelector('#stanceMatrix .stAxisWho[data-col="b"]')?.classList.contains('is-unknown'),
+    bCell: document.querySelector('#stanceMatrix .stP[data-col="b"] .stPSpeaker')?.textContent.trim(),
     selCount: document.querySelectorAll('#stanceMatrix .stP.is-sel').length,
     detailMeta: document.querySelector('#stDetailMeta').textContent,
     detailText: document.querySelector('#stDetailText').textContent,
     overflow: document.querySelector('#stanceMatrix').scrollWidth - document.querySelector('#stanceMatrix').clientWidth
   })`);
   check('切换到观点立场面板', st0.active === 'stance', st0.active);
-  check('矩阵 6 列 × 4 行 = 24 格，新增发言人两列为空态（8 格）', st0.axis.length === 6 && st0.cells === 24 && st0.empty === 8, JSON.stringify([st0.axis.length, st0.cells, st0.empty]));
-  check('空态格子文案：待表态 / 尚未表明立场', st0.emptyText.includes('待表态') && st0.emptyText.includes('尚未表明立场'), st0.emptyText);
-  check('新增列头带「新」标记与角色', st0.newHead.includes('发言人C') && st0.newHead.includes('新') && st0.newHead.includes('刚绑定'), st0.newHead);
+  check('矩阵 4 列 × 4 行 = 16 格，列顺序与本场发言顺序（chips）一致，无空态补列',
+    st0.axis.join() === st0.chipOrder.join() && st0.axisNames.join() === st0.chipNames.join()
+    && st0.axisNames.join() === '林知远,张明远,李敏,王蕾' && st0.cells === 16 && st0.empty === 0, JSON.stringify([st0.axis, st0.axisNames, st0.cells, st0.empty]));
+  check('绑定后的王蕾列显示实名与角色，不再带未知态', st0.bHead.includes('王蕾') && st0.bHead.includes('竞品 · 市场总监') && !st0.bUnk && st0.bCell.includes('王蕾'), JSON.stringify([st0.bHead, st0.bUnk]));
   check('初始选中第一格并展示应对建议', st0.selCount === 1 && st0.detailMeta.includes('01 预算口径') && st0.detailText.includes('应对建议'), st0.detailMeta);
-  check('6 列矩阵无横向溢出（容器内滚动）', st0.overflow <= 0, `overflow=${st0.overflow}`);
+  check('4 列矩阵无横向溢出（容器内滚动）', st0.overflow <= 0, `overflow=${st0.overflow}`);
   /* 点选第 2 行 zhang 格 */
   const pickMeta = await ev(`document.querySelectorAll('#stanceMatrix .stRow')[1].querySelector('.stP[data-col="zhang"]').dataset.meta`);
   await ev(`document.querySelectorAll('#stanceMatrix .stRow')[1].querySelector('.stP[data-col="zhang"]').click()`);
   await sleep(150);
   const st1 = await j(`JSON.stringify({ meta: document.querySelector('#stDetailMeta').textContent, sel: document.querySelectorAll('#stanceMatrix .stP.is-sel').length, isTarget: document.querySelectorAll('#stanceMatrix .stRow')[1].querySelector('.stP[data-col="zhang"]').classList.contains('is-sel') })`);
   check('点击任意格子：详情区显示该格立场与应对建议', st1.meta === pickMeta && st1.sel === 1 && st1.isTarget, st1.meta);
-  /* 聚焦新增发言人列 c */
-  await ev(`document.querySelector('#stanceMatrix .stAxisWho[data-col="c"]').click()`);
+  /* 聚焦王蕾列 b */
+  await ev(`document.querySelector('#stanceMatrix .stAxisWho[data-col="b"]').click()`);
   await sleep(150);
-  const st2 = await j(`JSON.stringify({ focus: document.querySelector('#stanceMatrix').dataset.focus, dim: document.querySelectorAll('#stanceMatrix .is-dim').length, total: document.querySelectorAll('#stanceMatrix .stP, #stanceMatrix .stAxisWho').length, keep: document.querySelectorAll('#stanceMatrix .is-dim').length === 24 ? 0 : [...document.querySelectorAll('#stanceMatrix .stP:not(.is-dim), #stanceMatrix .stAxisWho:not(.is-dim)')].map(e => e.dataset.col), toast: document.querySelector('#toast').textContent })`);
-  check('点击列头聚焦发言人C：其余列与格子全部变暗（保留 5 个）', st2.focus === 'c' && st2.dim === 25 && st2.keep.join() === 'c,c,c,c,c', JSON.stringify([st2.focus, st2.dim, st2.keep]));
-  check('聚焦 toast 提示', st2.toast === '已聚焦 发言人C，再点一次取消', st2.toast);
-  await shot('09-stance-focus-c');
-  await ev(`document.querySelector('#stanceMatrix .stAxisWho[data-col="c"]').click()`);
+  const st2 = await j(`JSON.stringify({ focus: document.querySelector('#stanceMatrix').dataset.focus, dim: document.querySelectorAll('#stanceMatrix .is-dim').length, total: document.querySelectorAll('#stanceMatrix .stP, #stanceMatrix .stAxisWho').length, keep: [...document.querySelectorAll('#stanceMatrix .stP:not(.is-dim), #stanceMatrix .stAxisWho:not(.is-dim)')].map(e => e.dataset.col), toast: document.querySelector('#toast').textContent })`);
+  check('点击列头聚焦王蕾：其余列与格子全部变暗（保留 5 个）', st2.focus === 'b' && st2.total === 20 && st2.dim === 15 && st2.keep.join() === 'b,b,b,b,b', JSON.stringify([st2.focus, st2.total, st2.dim, st2.keep]));
+  check('聚焦 toast 提示', st2.toast === '已聚焦 王蕾，再点一次取消', st2.toast);
+  await shot('11-stance-focus-b');
+  await ev(`document.querySelector('#stanceMatrix .stAxisWho[data-col="b"]').click()`);
   await sleep(150);
   const st3 = await j(`JSON.stringify({ focus: document.querySelector('#stanceMatrix').dataset.focus || '', dim: document.querySelectorAll('#stanceMatrix .is-dim').length })`);
   check('再次点击取消聚焦', st3.focus === '' && st3.dim === 0, JSON.stringify(st3));
@@ -798,6 +959,152 @@ try {
   await sleep(120);
   const fr = await j(`JSON.stringify({ on: document.querySelector('.seg button.is-on').dataset.freq, toast: document.querySelector('#toast').textContent, pressed: document.querySelector('.seg button[data-freq="5"]').getAttribute('aria-pressed') })`);
   check('切换提醒频率为 5 分钟并 toast 提示', fr.on === '5' && fr.pressed === 'true' && fr.toast === '总控提醒频率：每 5 分钟', JSON.stringify(fr));
+
+  /* ============ T14b 真实档案库：空态 → 新建 → 录入声纹 → 持久化 → 删除 ============ */
+  section('T14b 真实档案库：空态新建、录入声纹、localStorage 持久化与删除');
+  await ev(`try { localStorage.removeItem('meeting-cockpit.xfiles.v1'); } catch(e) {}`);
+  await send('Page.navigate', { url: baseUrl });
+  await waitFor(`document.querySelector('#btnPlay')`);
+  await sleep(350);
+  const rx0 = await j(`JSON.stringify({
+    eyebrow: document.querySelector('#meetingEyebrow').textContent,
+    shareEmpty: !!document.querySelector('#shareEmpty'),
+    shareCols: document.querySelectorAll('#shareBody .shareCol').length,
+    chips: [...document.querySelectorAll('#liveFilters .who-chip')].map(c => c.textContent.trim()),
+    stored: localStorage.getItem('meeting-cockpit.xfiles.v1')
+  })`);
+  check('真实模式待机：空会话 + 发言分布空态 + 无预设发言人 chips', rx0.eyebrow === '尚未开始会议' && rx0.shareEmpty && rx0.shareCols === 0 && rx0.chips.join() === '全部' && rx0.stored === null, JSON.stringify(rx0));
+
+  await ev(`document.querySelector('#railSettings').click()`);
+  await waitFor(`document.querySelector('#settingsPanel')`);
+  await sleep(200);
+  const rx1 = await j(`JSON.stringify({
+    emptyHint: document.querySelector('#xfileEmptyHint')?.textContent || '',
+    roster: !!document.querySelector('#voiceRoster'),
+    voiceTitle: document.querySelector('#voiceTitle')?.textContent,
+    voiceSub: document.querySelector('#voiceSub')?.textContent,
+    openBtn: document.querySelector('#openXfiles')?.textContent.trim()
+  })`);
+  check('空档案库：设置面板显示建档引导（无 chip 列表），入口仍为「管理 X 档案」',
+    rx1.emptyHint.includes('尚未建立人物档案') && !rx1.roster && rx1.voiceTitle === 'X 档案声纹库' && rx1.voiceSub.includes('新建档案') && rx1.openBtn === '管理 X 档案', JSON.stringify(rx1));
+
+  await ev(`document.querySelector('#openXfiles').click()`);
+  await waitFor(`document.querySelector('#xfileDrawer')`);
+  await sleep(250);
+  const rx2 = await j(`JSON.stringify({
+    count: document.querySelector('#xfCount')?.textContent,
+    empty: document.querySelector('#xfEmpty')?.textContent.replace(/\\s+/g,' ').trim() || '',
+    rows: document.querySelectorAll('#xfList .xfRow').length,
+    sel: document.querySelector('#xfList .xfRow.is-sel')?.dataset.xfId || '',
+    name: document.querySelector('#xfName')?.value,
+    rel: document.querySelector('#xfRelation button.is-on')?.dataset.relation,
+    formTitle: document.querySelector('#xfFormTitle')?.textContent,
+    hint: document.querySelector('.xfFootHint')?.textContent,
+    del: !!document.querySelector('#xfDelete'),
+    enrollDisabled: document.querySelector('#xfEnroll')?.disabled
+  })`);
+  check('空库打开抽屉：列表空态引导、直接进入新建表单（无删除键、声纹录入禁用）',
+    rx2.count === '0 份档案' && rx2.empty.includes('还没有人物档案') && rx2.rows === 0 && rx2.sel === '' && rx2.name === '' && rx2.rel === '客户方'
+    && rx2.formTitle === '新建人物档案' && rx2.hint === '填写后保存档案' && !rx2.del && rx2.enrollDisabled, JSON.stringify(rx2));
+
+  await ev(`${SET_INPUT}('#xfName', '陈一鸣')`);
+  await ev(`document.querySelector('#xfRelation button[data-relation="客户方"]').click()`);
+  await ev(`${SET_INPUT}('#xfRole', '客户方 · IT 总监')`);
+  await ev(`${SET_INPUT}('#xfOrg', '启明电子')`);
+  await ev(`${SET_INPUT}('#xfBackground', '启明电子 IT 总监，负责本轮系统选型的技术把关。')`);
+  await ev(`${SET_INPUT}('#xfPersonality', '谨慎、抠细节、重数据')`);
+  await ev(`${SET_INPUT}('#xfViewpoints', '先看同行业案例\\n数据迁移必须可回滚')`);
+  await sleep(150);
+  await ev(`document.querySelector('#xfSave').click()`);
+  await sleep(350);
+  const rx3 = await j(`JSON.stringify({
+    stored: JSON.parse(localStorage.getItem('meeting-cockpit.xfiles.v1') || 'null'),
+    toast: document.querySelector('#toast')?.textContent,
+    count: document.querySelector('#xfCount')?.textContent,
+    sel: document.querySelector('#xfList .xfRow.is-sel')?.dataset.xfId || '',
+    row: document.querySelector('#xfList .xfRow.is-sel')?.textContent.replace(/\\s+/g,' ').trim() || '',
+    formTitle: document.querySelector('#xfFormTitle')?.textContent,
+    del: !!document.querySelector('#xfDelete'),
+    disabled: document.querySelector('#xfEnroll')?.disabled
+  })`);
+  const rec0 = Array.isArray(rx3.stored) && rx3.stored.length === 1 ? rx3.stored[0] : null;
+  check('新建「陈一鸣」→ 写入 localStorage（1 份档案，字段完整，客户方 tone=1 / av-zhang）',
+    !!rec0 && rec0.name === '陈一鸣' && rec0.relation === '客户方' && rec0.role === '客户方 · IT 总监' && rec0.org === '启明电子'
+    && rec0.background.includes('技术把关') && rec0.personality.join('、') === '谨慎、抠细节、重数据' && rec0.viewpoints.length === 2
+    && rec0.tone === 1 && rec0.voice === null, JSON.stringify(rec0).slice(0, 260));
+  check('保存后：toast 提示、选中新档案、可删除、可录入声纹',
+    rx3.toast === '已新建档案：陈一鸣' && rx3.count === '1 份档案' && rx3.sel === rec0.id && rx3.sel.startsWith('xf-')
+    && rx3.row.includes('未录入声纹') && rx3.formTitle === '编辑档案 · 陈一鸣' && rx3.del && !rx3.disabled, JSON.stringify([rx3.toast, rx3.sel, rx3.row]));
+  const rec1Id = rec0 ? rec0.id : '';
+
+  await ev(`document.querySelector('#xfEnroll').click()`);
+  await sleep(200);
+  check('真实档案点「录入声纹」→ 进入采样中', (await ev(`document.querySelector('#xfileDrawer #voiceBox').classList.contains('is-sampling') && document.querySelector('#xfEnroll').disabled`)) === true);
+  await sleep(2700);
+  const rx4 = await j(`JSON.stringify({
+    stored: JSON.parse(localStorage.getItem('meeting-cockpit.xfiles.v1') || 'null'),
+    status: document.querySelector('#xfVoiceStatus')?.textContent,
+    label: document.querySelector('#xfEnroll')?.textContent.trim(),
+    row: document.querySelector('#xfList .xfRow.is-sel')?.textContent.replace(/\\s+/g,' ').trim() || '',
+    toast: document.querySelector('#toast')?.textContent
+  })`);
+  const rec1 = Array.isArray(rx4.stored) && rx4.stored.length === 1 ? rx4.stored[0] : null;
+  check('录入完成：声纹写入档案库（self- 模板、1 段样本、97.2%），列表与 toast 同步',
+    !!rec1 && !!rec1.voice && rec1.voice.enrolled === true && rec1.voice.samples === 1 && rec1.voice.conf === '97.2%' && rec1.voice.template === `self-${rec1Id}`
+    && rx4.status === '已录入声纹 · 1 段样本 · 97.2%' && rx4.label === '重新采样' && rx4.row.includes('声纹 97.2% · 1 段') && rx4.toast === '已录入声纹：陈一鸣 · 1 段样本', JSON.stringify(rec1 && rec1.voice).concat(' | ' + rx4.toast));
+  await shot('14b-xfile-real-profile');
+  await ev(`document.querySelector('#closeXfiles').click()`);
+  await sleep(250);
+  check('关闭抽屉回到首页', (await ev(`!document.querySelector('#xfileDrawer')`)) === true);
+
+  /* 刷新后：会话仍为空（无预设发言人），档案库保留 */
+  await send('Page.navigate', { url: baseUrl });
+  await waitFor(`document.querySelector('#btnPlay')`);
+  await sleep(350);
+  const rx5 = await j(`JSON.stringify({
+    eyebrow: document.querySelector('#meetingEyebrow').textContent,
+    shareEmpty: !!document.querySelector('#shareEmpty'),
+    shareCols: document.querySelectorAll('#shareBody .shareCol').length,
+    chips: [...document.querySelectorAll('#liveFilters .who-chip')].map(c => c.textContent.trim()),
+    stored: JSON.parse(localStorage.getItem('meeting-cockpit.xfiles.v1') || 'null')
+  })`);
+  check('刷新后：待机仍为空会话（不会因档案库里有声纹而预设发言人）',
+    rx5.eyebrow === '尚未开始会议' && rx5.shareEmpty && rx5.shareCols === 0 && rx5.chips.join() === '全部' && Array.isArray(rx5.stored) && rx5.stored.length === 1, JSON.stringify([rx5.shareCols, rx5.chips, rx5.stored && rx5.stored.length]));
+
+  await ev(`document.querySelector('#railSettings').click()`);
+  await waitFor(`document.querySelector('#settingsPanel')`);
+  await sleep(200);
+  const rx6 = await j(`JSON.stringify({
+    chips: [...document.querySelectorAll('#xfileSection #voiceRoster .voiceChip')].map(c => c.textContent.replace(/\\s+/g,' ').trim()),
+    hint: !!document.querySelector('#xfileEmptyHint'),
+    voiceSub: document.querySelector('#voiceSub')?.textContent
+  })`);
+  check('刷新后设置面板：档案 chip 保留（陈一鸣 · 声纹 97.2% · 1 段），空态提示消失',
+    rx6.chips.length === 1 && rx6.chips[0].includes('陈一鸣') && rx6.chips[0].includes('声纹 97.2% · 1 段') && !rx6.hint && rx6.voiceSub === '1 份档案 · 1 份已录入声纹', JSON.stringify(rx6));
+
+  await ev(`document.querySelector('#openXfiles').click()`);
+  await waitFor(`document.querySelector('#xfileDrawer')`);
+  await sleep(250);
+  await ev(`document.querySelector('#xfDelete').click()`);
+  await sleep(300);
+  const rx7 = await j(`JSON.stringify({
+    toast: document.querySelector('#toast')?.textContent,
+    stored: JSON.parse(localStorage.getItem('meeting-cockpit.xfiles.v1') || 'null'),
+    count: document.querySelector('#xfCount')?.textContent,
+    empty: !!document.querySelector('#xfEmpty'),
+    rows: document.querySelectorAll('#xfList .xfRow').length,
+    formTitle: document.querySelector('#xfFormTitle')?.textContent,
+    name: document.querySelector('#xfName')?.value,
+    del: !!document.querySelector('#xfDelete')
+  })`);
+  check('删除档案：toast 提示、localStorage 清空为 []、列表回空态并切回新建表单',
+    rx7.toast === '已删除档案：陈一鸣' && Array.isArray(rx7.stored) && rx7.stored.length === 0 && rx7.count === '0 份档案' && rx7.empty
+    && rx7.rows === 0 && rx7.formTitle === '新建人物档案' && rx7.name === '' && !rx7.del, JSON.stringify([rx7.toast, rx7.stored, rx7.count, rx7.formTitle]));
+
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await sleep(250);
+  check('按 Esc 关闭 X 档案抽屉', (await ev(`!document.querySelector('#xfileDrawer')`)) === true);
 
   /* ============ T15 移动端视口 ============ */
   section('T15 移动端 390×844：无横向溢出、历史会议内搜索可达、历史会议可达');

@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { speakerByName, type Speaker } from '../core/speakerRegistry';
+import { speakerOfCol, type Speaker } from '../core/speakerRegistry';
 import type { ChartCol } from './data';
 import { Icon } from './icons';
 
@@ -23,6 +23,8 @@ interface LivePanelProps {
   onTogglePlay: () => void;
   onFilterClick: (who: string) => void;
   onSelectCol: (col: ChartCol) => void;
+  /** 点击「未知发言人」标签：打开 X 档案为 TA 建档 / 绑定 */
+  onBindUnknown?: (id: string) => void;
   /** 首页右栏（发言分布 + 待办事项），与实时字幕同处首页双排网格 */
   side?: React.ReactNode;
 }
@@ -61,6 +63,7 @@ export const LivePanel: React.FC<LivePanelProps> = ({
   onTogglePlay,
   onFilterClick,
   onSelectCol,
+  onBindUnknown,
   side,
 }) => {
   const [mode, setMode] = useState<LiveMode>('subtitle');
@@ -117,8 +120,7 @@ export const LivePanel: React.FC<LivePanelProps> = ({
   };
 
   const last = cols[cols.length - 1];
-  const lastSp = last ? speakerByName(registry, order, last.w) : speakerByName(registry, order, order[0]);
-  const lastLabel = lastSp.id === 'us' ? '我方 · 林知远' : lastSp.name;
+  const lastSp = last ? speakerOfCol(last, registry, order) : null;
   const copy = MODE_COPY[mode];
 
   return (
@@ -225,21 +227,34 @@ export const LivePanel: React.FC<LivePanelProps> = ({
                 </div>
               )}
               {cols.map((c, i) => {
-                const sp = speakerByName(registry, order, c.w);
+                const sp = speakerOfCol(c, registry, order);
                 const dim = !!filterWho && sp.id !== filterWho;
                 const isNew = i === cols.length - 1 && newestT === c.t;
                 return (
                   <div
-                    key={`${c.t}-${c.w}`}
+                    key={`${c.t}-${i}`}
                     className={`subItem${isNew ? ' is-new' : ''}${dim ? ' is-dim' : ''}`}
                     data-who={sp.id}
+                    data-unknown={sp.unknown ? '1' : undefined}
                   >
                     <span className={`av ${sp.avCls}`}>{sp.av}</span>
                     <div className="subBody">
                       <div className="subMeta">
-                        <b>{c.w}</b>
+                        <b>{sp.name}</b>
                         <small>{c.t}</small>
-                        <span className="subTag">声纹 {sp.conf}</span>
+                        {sp.unknown ? (
+                          <button
+                            type="button"
+                            className="subTag is-unknown"
+                            data-bind-who={sp.id}
+                            title="该声音尚未匹配到 X 档案声纹，点击选择档案或新建档案并录入声纹"
+                            onClick={() => onBindUnknown && onBindUnknown(sp.id)}
+                          >
+                            未识别 · 点击建档
+                          </button>
+                        ) : (
+                          <span className="subTag">声纹 {sp.conf}</span>
+                        )}
                       </div>
                       <p className="subText">{c.q}</p>
                     </div>
@@ -248,11 +263,17 @@ export const LivePanel: React.FC<LivePanelProps> = ({
               })}
             </div>
             <div className={`subNow${playing ? '' : ' is-paused'}`} id="subNow">
-              <span className={`av ${lastSp.avCls}`} id="subNowAv">
-                {lastSp.av}
-              </span>
+              {lastSp ? (
+                <span className={`av ${lastSp.avCls}`} id="subNowAv">
+                  {lastSp.av}
+                </span>
+              ) : (
+                <span className="av av-unknown" id="subNowAv">
+                  ?
+                </span>
+              )}
               <div className="subNowTx">
-                <b id="subNowName">{lastLabel}</b>
+                <b id="subNowName">{lastSp ? lastSp.name : '等待发言'}</b>
                 <small id="subNowState">
                   {playing
                     ? '正在说话 · 实时转写中…'
@@ -285,19 +306,19 @@ export const LivePanel: React.FC<LivePanelProps> = ({
               onClick={handleClick}
             >
               {cols.map((c, i) => {
-                const sp = speakerByName(registry, order, c.w);
+                const sp = speakerOfCol(c, registry, order);
                 const dim = !!filterWho && sp.id !== filterWho;
                 const isNew = i === cols.length - 1 && newestT === c.t;
                 return (
                   <button
-                    key={`${c.t}-${c.w}`}
+                    key={`${c.t}-${i}`}
                     type="button"
                     className={`col${dim ? ' is-dim' : ''}${selectedT === c.t ? ' is-sel' : ''}${isNew ? ' is-new' : ''}`}
                     data-time={c.t}
                     data-who={sp.id}
-                    data-name={c.w}
+                    data-name={sp.name}
                     data-quote={c.q}
-                    aria-label={`${c.t} ${c.w}：${c.q}`}
+                    aria-label={`${c.t} ${sp.name}：${c.q}`}
                   >
                     {c.segs.map((seg, si) => (
                       <span

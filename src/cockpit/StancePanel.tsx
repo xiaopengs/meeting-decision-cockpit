@@ -38,8 +38,8 @@ function buildCell(rowIdx: number, who: string, base: StanceCell | undefined, sp
       note: base.note,
       speaker: (
         <>
-          <span className={`av ${base.avCls}`}>{base.av}</span>
-          {base.speaker}
+          <span className={`av ${sp ? sp.avCls : base.avCls}`}>{sp ? sp.av : base.av}</span>
+          {sp ? sp.name : base.speaker}
         </>
       ),
       stance: base.stance,
@@ -155,36 +155,27 @@ export const StancePanel: React.FC<StancePanelProps> = ({ active, registry, orde
               const isNew = !base && !!sp;
               const isFocus = focus === col;
               const dim = !!focus && !isFocus;
+              /* 列头名称 / 头像 / 角色以本场识别结果（X 档案）为准；立场分数沿用示例数据 */
+              const name = sp ? sp.name : base ? base.name : col;
+              const av = sp ? sp.av : base ? base.av : '?';
+              const avCls = sp ? sp.avCls : base ? base.avCls : 'av-us';
+              const role = sp ? sp.role : base ? base.role : '新参会人';
               return (
                 <button
                   key={col}
-                  className={`stAxisWho${isFocus ? ' is-focus' : ''}${dim ? ' is-dim' : ''}`}
+                  className={`stAxisWho${isFocus ? ' is-focus' : ''}${dim ? ' is-dim' : ''}${sp && sp.unknown ? ' is-unknown' : ''}`}
                   type="button"
                   data-col={col}
-                  aria-label={isNew && sp ? `聚焦${sp.name}` : base ? `聚焦${base.name === '林知远' ? '我方 · 林知远' : base.name}` : `聚焦${col}`}
+                  aria-label={`聚焦${name}`}
                   onClick={() => clickWho(col)}
                 >
-                  <span className={`av ${base ? base.avCls : sp ? sp.avCls : 'av-us'}`}>
-                    {base ? base.av : sp ? sp.av : '?'}
-                  </span>
+                  <span className={`av ${avCls}`}>{av}</span>
                   <span className="stWhoTx">
-                    {base ? (
-                      <>
-                        <b>
-                          <span>{base.name}</span>
-                          <em className={base.tone}>{base.score}</em>
-                        </b>
-                        <small>{base.role}</small>
-                      </>
-                    ) : (
-                      <>
-                        <b>
-                          <span>{sp ? sp.name : col}</span>
-                          <em className="stNew">新</em>
-                        </b>
-                        <small>{`${(sp && sp.role) || '新参会人'} · 刚绑定`}</small>
-                      </>
-                    )}
+                    <b>
+                      <span>{name}</span>
+                      {base ? <em className={base.tone}>{base.score}</em> : <em className="stNew">新</em>}
+                    </b>
+                    <small>{isNew ? `${role} · 刚绑定` : role}</small>
                   </span>
                 </button>
               );

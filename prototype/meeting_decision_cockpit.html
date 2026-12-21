@@ -1493,6 +1493,89 @@ html[data-theme="frost"] .panelEmptyIco{background:rgba(125,190,240,.16);color:#
   .pill-demo,.pill-asr{width:34px;padding:0;justify-content:center}
   .pill-demo span,.pill-asr span{display:none}
 }
+/* ==========================================================================
+   v8 · 人物 X 档案 / 声纹自动识别 / 未知发言人建档
+   ========================================================================== */
+.av-unknown{background:#b8c0c8;color:#fff}
+.subMeta .subTag.is-unknown{appearance:none;border:0;background:transparent;box-shadow:inset 0 0 0 1px #e0b46a;color:#9a6413;cursor:pointer;padding:1px 8px;font-family:inherit;line-height:1.5}
+.subMeta .subTag.is-unknown:hover{background:#fff3dc}
+.shareCol.is-unknown .sharePct{color:#9a6413}
+.shareUnknown{font-style:normal;font-size:9.5px;font-weight:600;color:#9a6413;background:#fff3dc;border-radius:999px;padding:1px 6px;line-height:1.4;white-space:nowrap}
+.shareEmpty{flex:1;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:8px 6px;text-align:center}
+.shareEmpty b{font-size:12.5px;font-weight:600;color:var(--ink)}
+.shareEmpty small{font-size:11px;color:var(--muted);line-height:1.55}
+.stAxisWho.is-unknown .stWhoTx b span{color:#9a6413}
+.xfEmptyInline{margin:0;font-size:11.5px;line-height:1.6;color:var(--muted);background:var(--soft);border-radius:12px;padding:10px 12px}
+.xfOverlay{z-index:58}
+.xfPanel{width:min(880px,100%)}
+.xfBody{flex:1;min-height:0;display:grid;grid-template-columns:252px minmax(0,1fr)}
+.xfSide{min-height:0;display:flex;flex-direction:column;border-right:1px solid var(--line);padding:0 12px 14px}
+.xfSideHead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px 10px;font-size:11px;color:var(--muted);flex:none}
+.xfNewBtn{padding:0 10px;height:30px;font-size:11.5px}
+.xfList{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.xfRow{display:flex;align-items:stretch;gap:4px;border-radius:14px;border:1px solid transparent;transition:background .15s,border-color .15s}
+.xfRow:hover{background:var(--soft)}
+.xfRow.is-sel{background:#f4faf8;border-color:var(--mint-3)}
+.xfRowMain{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:8px 8px 8px 9px;border:0;background:transparent;text-align:left;border-radius:14px;font-family:inherit;cursor:pointer;color:inherit}
+.xfRowTx{min-width:0;display:flex;flex-direction:column;gap:1px}
+.xfRowTx b{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xfRowTx small{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xfRowTx em{font-style:normal;font-size:10px;color:#9a6413;font-weight:600}
+.xfRowTx em.is-on{color:var(--mint-ink)}
+.xfBindBtn{flex:none;align-self:center;margin-right:5px;height:28px;padding:0 10px;border-radius:999px;border:0;background:var(--ink);color:#fff;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit}
+.xfBindBtn:hover{background:#2a2f34}
+.xfEmpty{display:flex;flex-direction:column;gap:6px;padding:16px 8px;color:var(--muted)}
+.xfEmpty b{font-size:12.5px;color:var(--ink);font-weight:600}
+.xfEmpty small{font-size:11px;line-height:1.6}
+.xfMain{min-height:0;overflow:auto;padding:2px 22px 16px;display:flex;flex-direction:column;gap:12px}
+.xfBindBanner{display:flex;gap:10px;align-items:flex-start;background:#fff7e8;border:1px solid #f0d9a8;border-radius:16px;padding:10px 12px;color:#7a5210}
+.xfBindBanner[hidden]{display:none}
+.xfBindBanner .ic{width:18px;height:18px;flex:none;margin-top:1px}
+.xfBindBanner b{display:block;font-size:12.5px;font-weight:600}
+.xfBindBanner small{display:block;font-size:11px;line-height:1.55;margin-top:2px}
+.xfForm{display:flex;flex-direction:column;gap:12px}
+.xfForm .field textarea{width:100%;border-radius:12px;border:1px solid var(--line);background:var(--soft);padding:8px 11px;font-size:12.5px;line-height:1.55;color:var(--ink);font-family:inherit;resize:vertical;outline:0}
+.xfForm .field textarea:focus{background:#fff;border-color:#b9c0c6;box-shadow:0 0 0 3px rgba(16,20,24,.06)}
+.xfForm .field.has-err textarea,.xfForm .field.has-err input{border-color:#e0a3a3;background:#fdf7f7}
+.xfRel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.xfRel button{height:36px;border-radius:12px;border:1px solid var(--line);background:var(--soft);font-size:12px;font-weight:600;color:var(--muted);font-family:inherit;cursor:pointer}
+.xfRel button.is-on{background:var(--ink);border-color:var(--ink);color:#fff}
+.xfVoice .voiceIdle .btn-ghost:disabled{opacity:.5;cursor:not-allowed}
+.xfFoot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:4px}
+.xfFootHint{font-size:11px;color:var(--muted)}
+.xfDel{color:#b4534a}
+html[data-theme="frost"] .av-unknown{background:#5d7c98;color:#eaf5ff}
+html[data-theme="frost"] .subMeta .subTag.is-unknown{color:#ffd591;box-shadow:inset 0 0 0 1px rgba(255,196,107,.5)}
+html[data-theme="frost"] .subMeta .subTag.is-unknown:hover{background:rgba(255,196,107,.14)}
+html[data-theme="frost"] .shareCol.is-unknown .sharePct{color:#ffd591}
+html[data-theme="frost"] .shareUnknown{background:rgba(255,196,107,.16);color:#ffd591}
+html[data-theme="frost"] .shareEmpty b{color:#dcecfb}
+html[data-theme="frost"] .shareEmpty small{color:#8faec7}
+html[data-theme="frost"] .stAxisWho.is-unknown .stWhoTx b span{color:#ffd591}
+html[data-theme="frost"] .xfEmptyInline{background:rgba(5,18,33,.48);color:#8faec7}
+html[data-theme="frost"] .xfSide{border-color:rgba(170,215,250,.14)}
+html[data-theme="frost"] .xfRow:hover{background:rgba(9,28,50,.6)}
+html[data-theme="frost"] .xfRow.is-sel{background:rgba(64,146,192,.22);border-color:rgba(150,210,250,.35)}
+html[data-theme="frost"] .xfRowTx small{color:#8faec7}
+html[data-theme="frost"] .xfRowTx em{color:#ffd591}
+html[data-theme="frost"] .xfRowTx em.is-on{color:#a9e6d6}
+html[data-theme="frost"] .xfBindBtn{background:#bfe3ff;color:#052033}
+html[data-theme="frost"] .xfBindBtn:hover{background:#d9f0ff}
+html[data-theme="frost"] .xfEmpty b{color:#dcecfb}
+html[data-theme="frost"] .xfEmpty small{color:#8faec7}
+html[data-theme="frost"] .xfBindBanner{background:rgba(255,196,107,.12);border-color:rgba(255,196,107,.36);color:#ffe0b0}
+html[data-theme="frost"] .xfForm .field textarea{background:rgba(5,18,33,.58);border-color:rgba(170,215,250,.16);color:#eaf5ff}
+html[data-theme="frost"] .xfForm .field textarea:focus{background:rgba(9,28,50,.85);border-color:rgba(160,215,255,.45);box-shadow:0 0 0 3px rgba(110,185,245,.13)}
+html[data-theme="frost"] .xfRel button{background:rgba(5,18,33,.58);border-color:rgba(170,215,250,.16);color:#a9c5dc}
+html[data-theme="frost"] .xfRel button.is-on{background:linear-gradient(180deg,#d0ebff,#9bd0f3);border-color:transparent;color:#052033}
+html[data-theme="frost"] .xfDel{color:#f0a8a8}
+@media (max-width:760px){
+  .xfPanel{width:100%}
+  .xfBody{grid-template-columns:1fr}
+  .xfSide{max-height:208px;border-right:0;border-bottom:1px solid var(--line)}
+  .xfRel{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .xfMain{padding:2px 16px 16px}
+}
 </style>
 </head>
 <body>
@@ -1553,6 +1636,7 @@ html[data-theme="frost"] .panelEmptyIco{background:rgba(125,190,240,.16);color:#
       <button class="rail-btn" data-go="map" type="button" aria-label="共识脑图" title="共识脑图"><svg class="ic"><use href="#i-nodes"/></svg></button>
       <button class="rail-btn" data-go="stance" type="button" aria-label="观点立场" title="观点立场"><svg class="ic"><use href="#i-table"/></svg></button>
       <button class="rail-btn" data-go="history" type="button" aria-label="历史会议" title="历史会议"><svg class="ic"><use href="#i-history"/></svg></button>
+      <button class="rail-btn" id="railXfile" type="button" aria-label="人物 X 档案" title="人物 X 档案"><svg class="ic"><use href="#i-users"/></svg></button>
       <button class="rail-btn" id="railSettings" type="button" aria-label="设置" title="设置"><svg class="ic"><use href="#i-sliders"/></svg></button>
       <div class="rail-foot">
         <button class="rail-mic" id="railMic" type="button" aria-label="麦克风开关" title="麦克风"><svg class="ic"><use href="#i-mic"/></svg></button>
@@ -1635,17 +1719,13 @@ html[data-theme="frost"] .panelEmptyIco{background:rgba(125,190,240,.16);color:#
               <div class="liveFilters" id="liveFilters" role="group" aria-label="按发言人筛选">
                 <span class="filterLab">发言人</span>
                 <button class="who-chip is-on" data-who="" type="button">全部</button>
-                <button class="who-chip" data-who="us" type="button"><i style="background:#15171a"></i>我方</button>
-                <button class="who-chip" data-who="zhang" type="button"><i style="background:#c3c9cf"></i>张明远</button>
-                <button class="who-chip" data-who="li" type="button"><i style="background:#8dbdb0"></i>李敏</button>
-                <button class="who-chip" data-who="b" type="button"><i style="background:#c4b1e9"></i>发言人B</button>
               </div>
 
               <div class="subWrap" id="subWrap">
                 <div class="subList" id="subList" role="log" aria-live="polite" aria-label="实时字幕流"></div>
                 <div class="subNow" id="subNow">
-                  <span class="av av-zhang" id="subNowAv">张</span>
-                  <div class="subNowTx"><b id="subNowName">张明远</b><small id="subNowState">正在说话 · 实时转写中…</small></div>
+                  <span class="av av-unknown" id="subNowAv">?</span>
+                  <div class="subNowTx"><b id="subNowName">等待发言</b><small id="subNowState">待机 · 尚无实时转写</small></div>
                   <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
                 </div>
               </div>
@@ -1671,28 +1751,12 @@ html[data-theme="frost"] .panelEmptyIco{background:rgba(125,190,240,.16);color:#
               <article class="side-card shareCard" aria-labelledby="shareTitle">
                 <div class="cardHead"><h3 id="shareTitle">发言分布</h3><small>按发言时长 · 点击高亮</small></div>
                 <div class="shareBody" id="shareBody">
-                  <button class="shareCol" data-who="us" type="button" aria-label="我方，发言占比 38%">
-                    <span class="sharePct">38%</span>
-                    <span class="shareTrack"><span class="shareFill" style="height:38%;background:#15171a"></span></span>
-                    <span class="shareWho"><span class="av av-us">林</span>我方</span>
-                  </button>
-                  <button class="shareCol" data-who="zhang" type="button" aria-label="张明远，发言占比 31%">
-                    <span class="sharePct">31%</span>
-                    <span class="shareTrack"><span class="shareFill" style="height:31%;background:#c3c9cf"></span></span>
-                    <span class="shareWho"><span class="av av-zhang">张</span>张明远</span>
-                  </button>
-                  <button class="shareCol" data-who="li" type="button" aria-label="李敏，发言占比 19%">
-                    <span class="sharePct">19%</span>
-                    <span class="shareTrack"><span class="shareFill" style="height:19%;background:#8dbdb0"></span></span>
-                    <span class="shareWho"><span class="av av-li">李</span>李敏</span>
-                  </button>
-                  <button class="shareCol" data-who="b" type="button" aria-label="发言人B，发言占比 12%">
-                    <span class="sharePct">12%</span>
-                    <span class="shareTrack"><span class="shareFill" style="height:12%;background:#c4b1e9"></span></span>
-                    <span class="shareWho"><span class="av av-b">B</span>发言人B</span>
-                  </button>
+                  <div class="shareEmpty" id="shareEmpty" role="status">
+                    <b>尚未识别到发言人</b>
+                    <small>会议开始后按 X 档案声纹自动识别说话人；未匹配的显示为「未知发言人」，可在实时字幕里点击建档。</small>
+                  </div>
                 </div>
-                <p class="shareNote">按有效发言时长统计 · 随转写实时更新</p>
+                <p class="shareNote">按有效发言时长统计 · 随转写实时更新 · 发言人由 X 档案声纹自动识别</p>
               </article>
 
               <article class="side-card todoCard" aria-labelledby="todoTitle">
@@ -2778,22 +2842,15 @@ html[data-theme="frost"] .panelEmptyIco{background:rgba(125,190,240,.16);color:#
           <p class="setNote"><b>说明</b>仅保护本应用主窗口不被会议软件或截屏工具捕获，不影响会议内容本身；关闭后窗口可被共享。</p>
         </section>
 
-        <section class="setSection">
-          <div class="setTitle"><h3>参会人与声纹</h3><span>说话人归属</span></div>
-          <div class="voiceRoster" id="voiceRoster" aria-label="已绑定参会人">
-            <span class="voiceChip"><span class="av av-us">林</span><span class="voiceChipTx"><b>我方 · 林知远</b><small>声纹置信度 99%</small></span></span>
-            <span class="voiceChip"><span class="av av-zhang">张</span><span class="voiceChipTx"><b>张明远</b><small>声纹置信度 94%</small></span></span>
-            <span class="voiceChip"><span class="av av-li">李</span><span class="voiceChipTx"><b>李敏</b><small>声纹置信度 97%</small></span></span>
-            <span class="voiceChip" id="voiceChipB"><span class="av av-b">B</span><span class="voiceChipTx"><b>发言人B</b><small>待绑定</small></span></span>
+        <section class="setSection" id="xfileSection">
+          <div class="setTitle"><h3>人物 X 档案</h3><span>声纹自动识别 · 不预设发言人</span></div>
+          <div id="xfileRosterHost">
+            <div class="voiceRoster" id="voiceRoster" aria-label="人物 X 档案"></div>
           </div>
           <div class="voiceBox" id="voiceBox">
             <div class="voiceIdle">
-              <div class="voiceMeta"><b id="voiceTitle">新增参会人</b><small id="voiceSub">新发言人出现时，在此采样即可绑定声纹</small></div>
-              <button class="btn-ghost" id="voiceSampleBtn" type="button"><svg class="ic"><use href="#i-mic"/></svg><span>开始采样</span></button>
-            </div>
-            <div class="voiceSampling" aria-hidden="true">
-              <div class="bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-              <div class="voiceMeta"><b>声纹采样中…</b><small>请让 TA 持续说话 3 秒</small></div>
+              <div class="voiceMeta"><b id="voiceTitle">X 档案声纹库</b><small id="voiceSub">新建档案、填写身份背景 / 性格 / 观点主张并录入声纹</small></div>
+              <button class="btn-ghost" id="openXfiles" type="button"><svg class="ic"><use href="#i-users"/></svg><span>管理 X 档案</span></button>
             </div>
           </div>
         </section>
@@ -2803,6 +2860,95 @@ html[data-theme="frost"] .panelEmptyIco{background:rgba(125,190,240,.16);color:#
         <button class="btn-primary" id="asrSave" type="submit">保存设置 <svg class="ic"><use href="#i-check"/></svg></button>
       </footer>
     </form>
+  </aside>
+</div>
+
+<div class="settings xfOverlay" id="xfileDrawer" role="presentation" hidden>
+  <div class="settingsScrim" data-xfclose></div>
+  <aside class="settingsPanel xfPanel" id="xfilePanel" role="dialog" aria-modal="true" aria-labelledby="xfTitle">
+    <header class="settingsHead">
+      <div class="settingsHeadMain">
+        <span class="settingsIco"><svg class="ic"><use href="#i-users"/></svg></span>
+        <div>
+          <small>人物 X 档案 · X-FILE</small>
+          <h2 id="xfTitle">人物档案与声纹库</h2>
+        </div>
+      </div>
+      <button class="icon-btn" id="closeXfiles" type="button" aria-label="关闭 X 档案"><svg class="ic"><use href="#i-x"/></svg></button>
+    </header>
+    <div class="xfBody">
+      <aside class="xfSide" aria-label="档案列表">
+        <div class="xfSideHead">
+          <span id="xfCount">0 份档案</span>
+          <button class="btn-ghost xfNewBtn" id="xfNewBtn" type="button"><svg class="ic"><use href="#i-plus"/></svg><span>新建档案</span></button>
+        </div>
+        <div class="xfList" id="xfList" role="list"></div>
+      </aside>
+      <div class="xfMain" id="xfEditor">
+        <div class="xfBindBanner" id="xfBindBanner" role="status" hidden>
+          <svg class="ic"><use href="#i-mic"/></svg>
+          <div>
+            <b id="xfBindTitle"></b>
+            <small>选择左侧已有档案点「绑定」，或新建档案后点「保存并绑定」：绑定会为档案录入本场声纹，并立即在所有面板显示实名。</small>
+          </div>
+        </div>
+        <div class="xfForm" id="xfForm">
+          <div class="setTitle"><h3 id="xfFormTitle">新建人物档案</h3><span id="xfFormSub">NEW PROFILE</span></div>
+          <div class="fieldGrid">
+            <div class="field" data-field="name">
+              <span>姓名 <em>必填 · 2–20 字</em></span>
+              <input id="xfName" type="text" maxlength="20" placeholder="如：王蕾" autocomplete="off">
+              <em class="err"></em>
+            </div>
+            <div class="field" data-field="relation">
+              <span>人物关系 <em>决定头像配色与阵营</em></span>
+              <div class="xfRel" id="xfRelation" role="radiogroup" aria-label="人物关系">
+                <button type="button" role="radio" aria-checked="false" data-relation="我方">我方</button>
+                <button type="button" role="radio" aria-checked="false" data-relation="客户方">客户方</button>
+                <button type="button" role="radio" aria-checked="false" data-relation="竞品">竞品</button>
+                <button type="button" role="radio" aria-checked="false" data-relation="其他">其他</button>
+              </div>
+              <em class="err"></em>
+            </div>
+            <div class="field" data-field="role">
+              <span>职务 / 角色 <em>选填</em></span>
+              <input id="xfRole" type="text" maxlength="30" placeholder="如：客户方 · 决策人" autocomplete="off">
+            </div>
+            <div class="field" data-field="org">
+              <span>单位 / 部门 <em>选填</em></span>
+              <input id="xfOrg" type="text" maxlength="30" placeholder="如：华辰制造" autocomplete="off">
+            </div>
+            <div class="field wide" data-field="background">
+              <span>身份背景 <em>TA 是谁、负责什么、最在意什么</em></span>
+              <textarea id="xfBackground" rows="3" maxlength="300" placeholder="如：华辰制造信息化分管副总，本轮采购的最终决策人，对上线时间极其敏感。"></textarea>
+            </div>
+            <div class="field wide" data-field="personality">
+              <span>性格 <em>用顿号或逗号分隔标签</em></span>
+              <input id="xfPersonality" type="text" placeholder="如：结果导向、时间敏感、强势压价" autocomplete="off">
+            </div>
+            <div class="field wide" data-field="viewpoints">
+              <span>观点主张 <em>每行一条</em></span>
+              <textarea id="xfViewpoints" rows="3" placeholder="如：&#10;9 月底核心报表必须上线&#10;按总价比价，竞品 140 万全包"></textarea>
+            </div>
+          </div>
+          <div class="voiceBox xfVoice" id="xfVoiceBox">
+            <div class="voiceIdle">
+              <div class="voiceMeta"><b id="xfVoiceStatus">未录入声纹</b><small id="xfVoiceMeta">声纹用于会议中自动识别该人物；未匹配的声音会显示为「未知发言人」，在字幕里点击建档即可绑定。</small></div>
+              <button class="btn-ghost" id="xfEnroll" type="button"><svg class="ic"><use href="#i-mic"/></svg><span>录入声纹</span></button>
+            </div>
+            <div class="voiceSampling" aria-hidden="true">
+              <div class="bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+              <div class="voiceMeta"><b>声纹采样中…</b><small>请让 TA 持续说话 3 秒</small></div>
+            </div>
+          </div>
+        </div>
+        <footer class="xfFoot">
+          <span class="xfFootHint" id="xfFootHint">填写后保存档案</span>
+          <button class="btn-text xfDel" id="xfDelete" type="button" hidden>删除档案</button>
+          <button class="btn-primary" id="xfSave" type="button"><span id="xfSaveLabel">保存档案</span> <svg class="ic"><use href="#i-check"/></svg></button>
+        </footer>
+      </div>
+    </div>
   </aside>
 </div>
 
@@ -2889,25 +3035,249 @@ html[data-theme="frost"] .panelEmptyIco{background:rgba(125,190,240,.16);color:#
     $('#clockBig').textContent = t;
   }
 
-  /* ---------- speakers registry（各面板共用的唯一数据源） ---------- */
-  var SPEAKERS = {
+  /* ---------- 人物 X 档案（v8：不预设发言人，会议按 X 档案声纹自动识别说话人） ---------- */
+  var XFILES_KEY = 'meeting-cockpit.xfiles.v1';
+  var XFILE_RELATIONS = ['我方', '客户方', '竞品', '其他'];
+  var XFILE_ENROLL_CONF = '97.2%';
+  var XFILE_TONES = [
+    { avCls:'av-us',    color:'#15171a', frost:'linear-gradient(180deg,#e6f6ff,#9bd4f6)', dot:'#15171a', frostDot:'#d5efff' },
+    { avCls:'av-zhang', color:'#c3c9cf', frost:'linear-gradient(180deg,#c3d9ec,#789dbe)', dot:'#c3c9cf', frostDot:'#7f9fbd' },
+    { avCls:'av-li',    color:'#8dbdb0', frost:'linear-gradient(180deg,#b6e4ef,#63b9ce)', dot:'#8dbdb0', frostDot:'#79c6d7' },
+    { avCls:'av-b',     color:'#c4b1e9', frost:'linear-gradient(180deg,#c9d0ff,#8693e6)', dot:'#c4b1e9', frostDot:'#a8b4f2' },
+    { avCls:'av-c',     color:'#e9a6bd', frost:'linear-gradient(180deg,#ffd3e2,#e58cae)', dot:'#e9a6bd', frostDot:'#f0a2c5' },
+    { avCls:'av-d',     color:'#9fd3b5', frost:'linear-gradient(180deg,#c8f0dd,#7fc7a8)', dot:'#9fd3b5', frostDot:'#8fd0b6' }
+  ];
+  var UNKNOWN_IDENTITY = { av:'?', avCls:'av-unknown', color:'#b8c0c8', frost:'linear-gradient(180deg,#dfe3e7,#a7b0b8)', dot:'#b8c0c8', frostDot:'#9aa4ad' };
+  var DEMO_XFILES = [
+    { id:'demo-lin', name:'林知远', relation:'我方', role:'我方 · 主讲', org:'我方团队',
+      background:'我方商务与技术总负责人，本次 Q3 ERP 重构项目的主讲人，对报价底线与交付范围有最终决定权。',
+      personality:['稳健', '数据驱动', '守价坚定'],
+      viewpoints:['首年预算不低于 180 万，不降价换范围', '范围与价格分开谈，先对清单再谈总价', '三期迁移不进首期，可用分期交付换让价空间'],
+      voice:{ enrolled:true, samples:3, conf:'99%', template:'us', updatedAt:0 }, tone:0, createdAt:0, updatedAt:0 },
+    { id:'demo-zhang', name:'张明远', relation:'客户方', role:'客户方 · 决策人', org:'华辰制造',
+      background:'华辰制造信息化分管副总，本轮采购的最终决策人；对上线时间极其敏感，习惯用竞品报价压价。',
+      personality:['结果导向', '时间敏感', '强势压价'],
+      viewpoints:['9 月底核心报表必须上线，时间不能再让', '按总价比价：竞品 140 万全包', '先定范围，价格下周再谈一轮'],
+      voice:{ enrolled:true, samples:2, conf:'94%', template:'zhang', updatedAt:0 }, tone:1, createdAt:0, updatedAt:0 },
+    { id:'demo-li', name:'李敏', relation:'客户方', role:'客户方 · 架构师', org:'华辰制造',
+      background:'华辰制造信息架构师，负责老 ERP 数据迁移与技术评审，最清楚历史脏数据的量级和迁移风险。',
+      personality:['谨慎', '重实施细节', '风险意识强'],
+      viewpoints:['分阶段灰度更稳妥，一期先上核心报表', '老 ERP 脏数据量级尚未评估，需要一天时间', '历史遗留字段迁移清单要在上线前确认'],
+      voice:{ enrolled:true, samples:2, conf:'97%', template:'li', updatedAt:0 }, tone:2, createdAt:0, updatedAt:0 },
+    { id:'demo-wang', name:'王蕾', relation:'竞品', role:'竞品 · 市场总监', org:'竞品厂商',
+      background:'竞品厂商对接人，主推 140 万全包方案（含三期迁移）；档案已建立但尚未录入声纹，会议中会以「未知发言人」出现。',
+      personality:['进攻性强', '善用价格锚点'],
+      viewpoints:['140 万包含三期迁移，签约两周即可启动', '用低价全包锚定客户预算上限'],
+      voice:null, tone:3, createdAt:0, updatedAt:0 }
+  ];
+  function cloneDemoXFiles(){
+    return DEMO_XFILES.map(function(p){
+      return Object.assign({}, p, {
+        personality: p.personality.slice(),
+        viewpoints: p.viewpoints.slice(),
+        voice: p.voice ? Object.assign({}, p.voice) : null
+      });
+    });
+  }
+  function xfText(v){ return typeof v === 'string' ? v.trim() : ''; }
+  function parseXfTags(raw, max, maxLen){
+    max = max || 12; maxLen = maxLen || 16;
+    var parts = Array.isArray(raw) ? raw : String(raw == null ? '' : raw).split(/[、，,;；\/\n]+/);
+    var out = [];
+    for(var i = 0; i < parts.length; i++){
+      var t = xfText(parts[i]).slice(0, maxLen);
+      if(t && out.indexOf(t) === -1) out.push(t);
+      if(out.length >= max) break;
+    }
+    return out;
+  }
+  function parseXfViewpoints(raw, max, maxLen){
+    max = max || 12; maxLen = maxLen || 60;
+    var parts = Array.isArray(raw) ? raw : String(raw == null ? '' : raw).split(/[\n;；]+/);
+    var out = [];
+    for(var i = 0; i < parts.length; i++){
+      var t = xfText(parts[i]).slice(0, maxLen);
+      if(t && out.indexOf(t) === -1) out.push(t);
+      if(out.length >= max) break;
+    }
+    return out;
+  }
+  function normalizeXfInput(raw){
+    var r = raw || {};
+    return {
+      name: xfText(r.name).slice(0, 20),
+      relation: XFILE_RELATIONS.indexOf(r.relation) !== -1 ? r.relation : '客户方',
+      role: xfText(r.role).slice(0, 30),
+      org: xfText(r.org).slice(0, 30),
+      background: xfText(r.background).slice(0, 300),
+      personality: parseXfTags(r.personality),
+      viewpoints: parseXfViewpoints(r.viewpoints)
+    };
+  }
+  function validateXfInput(raw){
+    var r = raw || {};
+    var errors = {};
+    var nameLen = Array.from(String(r.name == null ? '' : r.name)).length;
+    if(nameLen === 0) errors.name = '请输入姓名';
+    else if(nameLen < 2) errors.name = '姓名至少 2 个字';
+    else if(nameLen > 20) errors.name = '姓名不能超过 20 个字';
+    if(XFILE_RELATIONS.indexOf(r.relation) === -1) errors.relation = '请选择人物关系';
+    return errors;
+  }
+  function xfNextTone(relation, existing){
+    var same = (existing || []).filter(function(p){ return p && p.relation === relation; }).length;
+    if(relation === '我方') return 0;
+    if(relation === '竞品') return 3;
+    if(relation === '客户方') return same % 2 === 0 ? 1 : 2;
+    return same % 2 === 0 ? 4 : 5;
+  }
+  function xfAvatarChar(name){
+    var chars = Array.from(xfText(name));
+    if(!chars.length) return '?';
+    return chars[0].toUpperCase();
+  }
+  function xfVoiceLabel(rec){
+    var v = rec && rec.voice;
+    if(!v || !v.enrolled) return '未录入声纹';
+    return '已录入声纹 · ' + v.samples + ' 段样本 · ' + v.conf;
+  }
+  function enrollXfVoice(rec, opts){
+    if(!rec) return rec;
+    opts = opts || {};
+    var prev = rec.voice;
+    var now = opts.now || Date.now();
+    var template = opts.template !== undefined ? opts.template : (prev && prev.template ? prev.template : null);
+    return Object.assign({}, rec, {
+      voice: {
+        enrolled: true,
+        samples: (prev && prev.samples ? prev.samples : 0) + 1,
+        conf: opts.conf || (prev && prev.conf) || XFILE_ENROLL_CONF,
+        template: template,
+        updatedAt: now
+      },
+      updatedAt: now
+    });
+  }
+  function loadXFiles(){
+    try {
+      var raw = JSON.parse(localStorage.getItem(XFILES_KEY) || '[]');
+      if(!Array.isArray(raw)) return [];
+      return raw.filter(function(x){ return x && typeof x.id === 'string' && typeof x.name === 'string'; }).map(function(x){
+        var v = x.voice;
+        return {
+          id: x.id,
+          name: String(x.name),
+          relation: XFILE_RELATIONS.indexOf(x.relation) !== -1 ? x.relation : '客户方',
+          role: String(x.role || ''),
+          org: String(x.org || ''),
+          background: String(x.background || ''),
+          personality: Array.isArray(x.personality) ? x.personality.slice(0, 12) : [],
+          viewpoints: Array.isArray(x.viewpoints) ? x.viewpoints.slice(0, 12) : [],
+          voice: v && v.enrolled ? { enrolled:true, samples: Number(v.samples) || 1, template: String(v.template || ''), conf: String(v.conf || '95%'), updatedAt: Number(v.updatedAt) || 0 } : null,
+          tone: Number(x.tone) || 0,
+          createdAt: Number(x.createdAt) || 0,
+          updatedAt: Number(x.updatedAt) || 0
+        };
+      });
+    } catch(e){ return []; }
+  }
+  function saveXFiles(list){
+    try { localStorage.setItem(XFILES_KEY, JSON.stringify(list)); return true; } catch(e){ return false; }
+  }
+  var xfiles = loadXFiles();
+  var demoXfiles = [];
+  function activeXFiles(){ return demoOn ? demoXfiles : xfiles; }
+  function commitXFiles(list){
+    if(demoOn){ demoXfiles = list; return true; }
+    xfiles = list;
+    return saveXFiles(list);
+  }
+  function xfUpsert(list, rec){
+    var found = false;
+    var out = list.map(function(x){ if(x.id === rec.id){ found = true; return rec; } return x; });
+    if(!found) out.push(rec);
+    return out;
+  }
+  function xfDelete(list, id){ return list.filter(function(x){ return x.id !== id; }); }
+
+  /* ---------- 发言人注册表：由「本场声纹簇 × X 档案声纹库」派生，不再预设 ---------- */
+  var SPEAKERS = {};
+  var SPEAKER_ORDER = [];
+  /* 旧版预设发言人仅作历史会议归档展示的兜底映射，不参与新会话 */
+  var ARCHIVE_SPEAKERS = {
     us:    { id:'us',    name:'我方',    title:'我方 · 林知远', av:'林', avCls:'av-us',    color:'#15171a', frost:'linear-gradient(180deg,#e6f6ff,#9bd4f6)', dot:'#15171a', frostDot:'#d5efff', conf:'99%', role:'我方 · 主讲',   bound:true },
     zhang: { id:'zhang', name:'张明远',  title:'张明远',        av:'张', avCls:'av-zhang', color:'#c3c9cf', frost:'linear-gradient(180deg,#c3d9ec,#789dbe)', dot:'#c3c9cf', frostDot:'#7f9fbd', conf:'94%', role:'客户方 · 决策人', bound:true },
     li:    { id:'li',    name:'李敏',    title:'李敏',          av:'李', avCls:'av-li',    color:'#8dbdb0', frost:'linear-gradient(180deg,#b6e4ef,#63b9ce)', dot:'#8dbdb0', frostDot:'#79c6d7', conf:'97%', role:'客户方 · 架构师', bound:true },
-    b:     { id:'b',     name:'发言人B', title:'发言人B',       av:'B', avCls:'av-b',     color:'#c4b1e9', frost:'linear-gradient(180deg,#c9d0ff,#8693e6)', dot:'#c4b1e9', frostDot:'#a8b4f2', conf:'97%', role:'竞品关联',       bound:false }
+    b:     { id:'b',     name:'发言人B', title:'发言人B',       av:'B', avCls:'av-b',     color:'#c4b1e9', frost:'linear-gradient(180deg,#c9d0ff,#8693e6)', dot:'#c4b1e9', frostDot:'#a8b4f2', conf:'97%', role:'竞品关联',       bound:false },
+    c:     { id:'c',     name:'发言人C', title:'发言人C',       av:'C', avCls:'av-c',     color:'#e9a6bd', frost:'linear-gradient(180deg,#ffd3e2,#e58cae)', dot:'#e9a6bd', frostDot:'#f0a2c5', conf:'96.4%', role:'新参会人', bound:true },
+    d:     { id:'d',     name:'发言人D', title:'发言人D',       av:'D', avCls:'av-d',     color:'#9fd3b5', frost:'linear-gradient(180deg,#c8f0dd,#7fc7a8)', dot:'#9fd3b5', frostDot:'#8fd0b6', conf:'95.8%', role:'新参会人', bound:true }
   };
-  var SPEAKER_ORDER = ['us', 'zhang', 'li', 'b'];
-  var NEW_SPEAKERS = [
-    { id:'c', name:'发言人C', title:'发言人C', av:'C', avCls:'av-c', color:'#e9a6bd', frost:'linear-gradient(180deg,#ffd3e2,#e58cae)', dot:'#e9a6bd', frostDot:'#f0a2c5', conf:'96.4%', role:'新参会人', bound:true, line:'我这边补充一点：历史遗留字段的迁移清单，需要在上线前一起确认。' },
-    { id:'d', name:'发言人D', title:'发言人D', av:'D', avCls:'av-d', color:'#9fd3b5', frost:'linear-gradient(180deg,#c8f0dd,#7fc7a8)', dot:'#9fd3b5', frostDot:'#8fd0b6', conf:'95.8%', role:'新参会人', bound:true, line:'接口联调由我这边跟进，测试环境今天下班前可以开通。' }
-  ];
-  function speakerById(id){ return SPEAKERS[id] || SPEAKERS.us; }
+  function unknownSpeaker(id, index){
+    var name = '未知发言人 ' + index;
+    return { id:id, profileId:null, name:name, title:name, av:UNKNOWN_IDENTITY.av, avCls:UNKNOWN_IDENTITY.avCls, color:UNKNOWN_IDENTITY.color, frost:UNKNOWN_IDENTITY.frost, dot:UNKNOWN_IDENTITY.dot, frostDot:UNKNOWN_IDENTITY.frostDot, conf:'—', role:'待建档 · 声纹未匹配', relation:'', bound:false, unknown:true };
+  }
+  function speakerById(id){
+    if(id && SPEAKERS[id]) return SPEAKERS[id];
+    if(id && ARCHIVE_SPEAKERS[id]) return ARCHIVE_SPEAKERS[id];
+    if(SPEAKER_ORDER.length && SPEAKERS[SPEAKER_ORDER[0]]) return SPEAKERS[SPEAKER_ORDER[0]];
+    return unknownSpeaker(id || 'unknown', '');
+  }
   function speakerByName(name){
     for(var i = 0; i < SPEAKER_ORDER.length; i++){
       var sp = SPEAKERS[SPEAKER_ORDER[i]];
-      if(sp.name === name || sp.title === name) return sp;
+      if(sp && (sp.name === name || sp.title === name)) return sp;
     }
-    return SPEAKERS.us;
+    for(var k in ARCHIVE_SPEAKERS){
+      if(ARCHIVE_SPEAKERS[k].name === name || ARCHIVE_SPEAKERS[k].title === name) return ARCHIVE_SPEAKERS[k];
+    }
+    return unknownSpeaker('', String(name || '未知发言人'));
+  }
+  function speakerOfCol(c){
+    if(!c) return unknownSpeaker('', '未知发言人');
+    var id = c.segs && c.segs.length && c.segs[0] && c.segs[0][0];
+    if(id) return speakerById(id);
+    return speakerByName(c.w);
+  }
+  function clusterOrderOfCols(list){
+    var out = [];
+    (list || []).forEach(function(c){
+      ((c && c.segs) || []).forEach(function(seg){
+        var id = seg && seg[0];
+        if(id && out.indexOf(id) === -1) out.push(id);
+      });
+    });
+    return out;
+  }
+  function buildSessionSpeakers(profiles, ids){
+    var registry = {}, order = [], seq = 0;
+    (ids || []).forEach(function(id){
+      if(!id || registry[id]) return;
+      var hit = null;
+      (profiles || []).forEach(function(p){
+        if(!hit && p && p.voice && p.voice.enrolled && p.voice.template === id) hit = p;
+      });
+      if(hit){
+        var tone = XFILE_TONES[(Number(hit.tone) || 0) % 6];
+        registry[id] = {
+          id:id, profileId:hit.id, name:hit.name,
+          title: hit.relation === '我方' ? ('我方 · ' + hit.name) : hit.name,
+          av: xfAvatarChar(hit.name), avCls:tone.avCls, color:tone.color, frost:tone.frost, dot:tone.dot, frostDot:tone.frostDot,
+          conf: (hit.voice && hit.voice.conf) || '95%', role: hit.role || hit.relation, relation: hit.relation,
+          bound:true, unknown:false
+        };
+      } else {
+        seq += 1;
+        registry[id] = unknownSpeaker(id, seq);
+      }
+      order.push(id);
+    });
+    return { registry: registry, order: order };
+  }
+  function rebuildSessionSpeakers(){
+    var built = buildSessionSpeakers(activeXFiles(), clusterOrderOfCols(cols));
+    SPEAKERS = built.registry;
+    SPEAKER_ORDER = built.order;
+    if(curFilter && SPEAKER_ORDER.indexOf(curFilter) === -1) curFilter = '';
   }
 
   /* ---------- chart data ---------- */
@@ -2989,14 +3359,25 @@ html[data-theme="frost"] .panelEmptyIco{background:rgba(125,190,240,.16);color:#
   }
   function renderShare(){
     if(!shareBody) return;
-    var shares = computeShares();
     shareBody.innerHTML = '';
+    if(!SPEAKER_ORDER.length){
+      var empty = document.createElement('div');
+      empty.className = 'shareEmpty'; empty.id = 'shareEmpty'; empty.setAttribute('role', 'status');
+      var eb = document.createElement('b'); eb.textContent = '尚未识别到发言人';
+      var es = document.createElement('small'); es.textContent = '会议开始后按 X 档案声纹自动识别说话人；未匹配的显示为「未知发言人」，可在实时字幕里点击建档。';
+      empty.appendChild(eb); empty.appendChild(es);
+      shareBody.appendChild(empty);
+      shareBody.classList.remove('is-dense');
+      return;
+    }
+    var shares = computeShares();
     SPEAKER_ORDER.forEach(function(id){
       var sp = SPEAKERS[id], pct = shares[id] || 0;
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'shareCol' + (curFilter === id ? ' is-on' : '');
+      b.className = 'shareCol' + (curFilter === id ? ' is-on' : '') + (sp.unknown ? ' is-unknown' : '');
       b.dataset.who = id;
+      if(sp.unknown) b.dataset.unknown = '1';
       b.setAttribute('aria-label', sp.name + '，发言占比 ' + pct + '%');
       var p = document.createElement('span'); p.className = 'sharePct'; p.textContent = pct + '%';
       var track = document.createElement('span'); track.className = 'shareTrack';
@@ -3009,10 +3390,15 @@ html[data-theme="frost"] .panelEmptyIco{background:rgba(125,190,240,.16);color:#
       var av = document.createElement('span'); av.className = 'av ' + sp.avCls; av.textContent = sp.av;
       who.appendChild(av); who.appendChild(document.createTextNode(sp.name));
       b.appendChild(p); b.appendChild(track); b.appendChild(who);
+      if(sp.unknown){
+        var em = document.createElement('em'); em.className = 'shareUnknown'; em.textContent = '待建档';
+        b.appendChild(em);
+      }
       shareBody.appendChild(b);
     });
     shareBody.classList.toggle('is-dense', SPEAKER_ORDER.length > 4);
   }
+
   function renderWhoChips(){
     var wrap = $('#liveFilters');
     if(!wrap) return;
@@ -3043,11 +3429,12 @@ html[data-theme="frost"] .panelEmptyIco{background:rgba(125,190,240,.16);color:#
     b.type = 'button';
     b.className = 'col';
     b.dataset.time = c.t;
-    b.dataset.who = speakerByName(c.w).id;
-    b.dataset.name = c.w;
+    var sp = speakerOfCol(c);
+    b.dataset.who = sp.id;
+    b.dataset.name = sp.name;
     b.dataset.quote = c.q;
-    b.setAttribute('aria-label', c.t + ' ' + c.w + '：' + c.q);
-    if(curFilter && speakerByName(c.w).id !== curFilter) b.classList.add('is-dim');
+    b.setAttribute('aria-label', c.t + ' ' + sp.name + '：' + c.q);
+    if(curFilter && sp.id !== curFilter) b.classList.add('is-dim');
     c.segs.forEach(function(seg){
       var s = document.createElement('span');
       s.className = 'blk ' + seg[0];
@@ -3071,7 +3458,8 @@ html[data-theme="frost"] .panelEmptyIco{background:rgba(125,190,240,.16);color:#
   }
 
   function updateQuote(c, prefix){
-    $('#quoteMeta').textContent = (prefix || '最新原话') + ' · ' + c.t + ' ' + c.w;
+    var sp = speakerOfCol(c);
+    $('#quoteMeta').textContent = (prefix || '最新原话') + ' · ' + c.t + ' ' + sp.name;
     $('#quoteText').textContent = '“' + c.q + '”';
   }
 
@@ -3082,11 +3470,19 @@ html[data-theme="frost"] .panelEmptyIco{background:rgba(125,190,240,.16);color:#
     moreIdx++;
     cols.push(c);
     if(cols.length > MAXCOLS) cols.shift();
+    var prevOrder = SPEAKER_ORDER.join(',');
+    rebuildSessionSpeakers();
+    var orderChanged = prevOrder !== SPEAKER_ORDER.join(',');
     paintChart(true);
     appendSub(c);
     paintSubNow();
     updateQuote(c);
     renderShare();
+    if(orderChanged){
+      renderWhoChips();
+      syncStanceMeta();
+      syncStanceSpeakers();
+    }
     applyFilterDim();
     /* 进行中会议：历史会议列表与详情随实时字幕同步（含发言条数、时长与发言流） */
     if(currentMeeting && histCur === currentMeeting.id && historyList && historyDetail){
@@ -3163,14 +3559,10 @@ html[data-theme="frost"] .panelEmptyIco{background:rgba(125,190,240,.16);color:#
     }
     var at = $('#anchorText'); if(at) at.textContent = demoOn ? '首年不低于 180 万 · 不降价换范围' : '等待会议开始后生成';
   }
-  function resetRegistryToSeed(){
-    SPEAKER_ORDER.length = 0;
-    ['us','zhang','li','b'].forEach(function(id){ SPEAKER_ORDER.push(id); });
-    Object.keys(SPEAKERS).forEach(function(k){ if(['us','zhang','li','b'].indexOf(k) === -1) delete SPEAKERS[k]; });
-    SPEAKERS.b.bound = false; SPEAKERS.b.conf = '97%';
-    $$('.stAxisWho[data-col="c"], .stAxisWho[data-col="d"]').forEach(function(el){ el.remove(); });
-    $$('.stRow .stP[data-col="c"], .stRow .stP[data-col="d"]').forEach(function(el){ el.remove(); });
-    syncStanceMeta();
+  function clearSessionRegistry(){
+    /* v8：不再预设发言人 —— 清空本场注册表，等声纹匹配结果重建 */
+    SPEAKERS = {};
+    SPEAKER_ORDER = [];
   }
   function toggleDemo(){
     if(demoOn){
@@ -3178,6 +3570,7 @@ html[data-theme="frost"] .panelEmptyIco{background:rgba(125,190,240,.16);color:#
       var base = demoBaseMeeting;
       demoBaseMeeting = null;
       setDemoUI(false);
+      demoXfiles = [];
       currentMeeting = base;
       var eb = $('#meetingEyebrow'); if(eb) eb.textContent = meetingEyebrow(currentMeeting);
       resetLiveForMeeting();
@@ -3194,19 +3587,21 @@ html[data-theme="frost"] .panelEmptyIco{background:rgba(125,190,240,.16);color:#
       var eb2 = $('#meetingEyebrow'); if(eb2) eb2.textContent = meetingEyebrow(currentMeeting);
     }
     setDemoUI(true);
+    demoXfiles = cloneDemoXFiles();
     cols.length = 0;
     COLS.forEach(function(c){ cols.push(c); });
     moreIdx = 0;
     secs = 42 * 60 + 31;
     curFilter = '';
-    resetRegistryToSeed();
-    newSpkIdx = 0;
+    rebuildSessionSpeakers();
     if(todoList){ todoList.innerHTML = TODOS_HTML; refreshTodo(); }
     paintClock();
     paintChart();
     renderWhoChips();
     renderShare();
     renderRoster();
+    syncStanceMeta();
+    syncStanceSpeakers();
     applyFilterDim();
     if(cols.length) updateQuote(cols[cols.length - 1]);
     setLiveMode('subtitle');
@@ -3214,7 +3609,7 @@ html[data-theme="frost"] .panelEmptyIco{background:rgba(125,190,240,.16);color:#
     setPlaying(true);
     renderHistoryList();
     renderHistoryDetail();
-    toast(demoBaseMeeting ? '已加载演示数据 · 当前会议演示中' : '已加载演示数据：示例会议 · 演示中');
+    toast((demoBaseMeeting ? '已加载演示数据 · 当前会议演示中' : '已加载演示数据：示例会议 · 演示中') + '（已自动识别 3 位 · 1 位待建档）');
   }
   var demoBtnEl = $('#demoBtn');
   if(demoBtnEl) demoBtnEl.addEventListener('click', toggleDemo);
@@ -3229,7 +3624,7 @@ html[data-theme="frost"] .panelEmptyIco{background:rgba(125,190,240,.16);color:#
   }
   function setFilter(who){
     who = who || '';
-    if(who && !SPEAKERS[who]) who = '';
+    if(who && SPEAKER_ORDER.indexOf(who) === -1) who = '';
     curFilter = (who === '') ? '' : ((curFilter === who) ? '' : who);
     chart.dataset.filter = curFilter;
     subList.dataset.filter = curFilter;
@@ -3237,6 +3632,8 @@ html[data-theme="frost"] .panelEmptyIco{background:rgba(125,190,240,.16);color:#
     toast(curFilter ? ('已高亮 ' + speakerById(curFilter).name + ' 的发言') : '已显示全部发言人');
   }
   document.addEventListener('click', function(e){
+    var bindBtn = e.target.closest('.subTag[data-bind-who]');
+    if(bindBtn){ openXfDrawer({ bindCluster: bindBtn.dataset.bindWho }); return; }
     var w = e.target.closest('.who-chip[data-who], .shareCol[data-who], .av[data-who]');
     if(w) setFilter(w.dataset.who);
   });
@@ -3259,18 +3656,30 @@ html[data-theme="frost"] .panelEmptyIco{background:rgba(125,190,240,.16);color:#
   var subRendered = false;
 
   function makeSubItem(c, isNew){
-    var m = speakerByName(c.w);
+    var m = speakerOfCol(c);
     var item = document.createElement('div');
     item.className = 'subItem' + (isNew ? ' is-new' : '') + ((curFilter && m.id !== curFilter) ? ' is-dim' : '');
     item.dataset.who = m.id;
+    if(m.unknown) item.dataset.unknown = '1';
     var av = document.createElement('span');
     av.className = 'av ' + m.avCls; av.textContent = m.av;
     var body = document.createElement('div'); body.className = 'subBody';
     var meta = document.createElement('div'); meta.className = 'subMeta';
-    var b = document.createElement('b'); b.textContent = c.w;
+    var b = document.createElement('b'); b.textContent = m.name;
     var small = document.createElement('small'); small.textContent = c.t;
-    var tag = document.createElement('span'); tag.className = 'subTag'; tag.textContent = '声纹 ' + m.conf;
-    meta.appendChild(b); meta.appendChild(small); meta.appendChild(tag);
+    meta.appendChild(b); meta.appendChild(small);
+    if(m.unknown){
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'subTag is-unknown';
+      btn.dataset.bindWho = m.id;
+      btn.title = '该声音尚未匹配到 X 档案声纹，点击选择档案或新建档案并录入声纹';
+      btn.textContent = '未识别 · 点击建档';
+      meta.appendChild(btn);
+    } else {
+      var tag = document.createElement('span'); tag.className = 'subTag'; tag.textContent = '声纹 ' + m.conf;
+      meta.appendChild(tag);
+    }
     var p = document.createElement('p'); p.className = 'subText'; p.textContent = c.q;
     body.appendChild(meta); body.appendChild(p);
     item.appendChild(av); item.appendChild(body);
@@ -3308,13 +3717,15 @@ html[data-theme="frost"] .panelEmptyIco{background:rgba(125,190,240,.16);color:#
   }
   function paintSubNow(){
     var last = cols[cols.length - 1];
-    var m = last ? speakerByName(last.w) : speakerById('us');
+    var m = last ? speakerOfCol(last) : null;
     var av = $('#subNowAv');
-    av.className = 'av ' + m.avCls; av.textContent = m.av;
-    $('#subNowName').textContent = m.id === 'us' ? '我方 · 林知远' : m.name;
+    av.className = 'av ' + (m ? m.avCls : 'av-unknown');
+    av.textContent = m ? m.av : '?';
+    $('#subNowName').textContent = m ? m.name : '等待发言';
     $('#subNowState').textContent = playing ? '正在说话 · 实时转写中…' : (demoOn ? '已暂停 · 继续记录后恢复实时字幕' : '待机 · 尚无实时转写');
     $('#subNow').classList.toggle('is-paused', !playing);
   }
+
   function setLiveMode(mode){
     liveMode = (mode === 'subtitle') ? 'subtitle' : 'chart';
     $$('#liveModeSeg button').forEach(function(b){
@@ -3572,25 +3983,32 @@ html[data-theme="frost"] .panelEmptyIco{background:rgba(125,190,240,.16);color:#
     });
   });
 
-  /* ---------- voiceprint sampling：绑定未识别发言人 / 新增参会人 → 全站联动 ---------- */
-  var voiceBox = $('#voiceBox'), voiceBtn = $('#voiceSampleBtn'), voiceTimer = null;
-  var voiceRoster = $('#voiceRoster'), newSpkIdx = 0;
+  /* ---------- 人物 X 档案：设置面板只读声纹库 + 档案抽屉（增删改 / 声纹录入 / 绑定未知发言人） ---------- */
+  var voiceRosterHost = $('#xfileRosterHost');
+  var voiceBox = $('#voiceBox');
   function renderRoster(){
-    if(!voiceRoster) return;
-    voiceRoster.innerHTML = '';
-    SPEAKER_ORDER.forEach(function(id){
-      var sp = SPEAKERS[id], bound = sp.bound !== false;
-      var chip = document.createElement('span');
-      chip.className = 'voiceChip' + (bound ? ' is-bound' : '');
-      if(id === 'b') chip.id = 'voiceChipB';
-      var av = document.createElement('span'); av.className = 'av ' + sp.avCls; av.textContent = sp.av;
-      var tx = document.createElement('span'); tx.className = 'voiceChipTx';
-      var b = document.createElement('b'); b.textContent = sp.title;
-      var sm = document.createElement('small'); sm.textContent = bound ? ('声纹置信度 ' + sp.conf) : '待绑定';
-      tx.appendChild(b); tx.appendChild(sm);
-      chip.appendChild(av); chip.appendChild(tx);
-      voiceRoster.appendChild(chip);
-    });
+    if(!voiceRosterHost) return;
+    var list = activeXFiles();
+    if(!list.length){
+      voiceRosterHost.innerHTML = '<p class="xfEmptyInline" id="xfileEmptyHint">尚未建立人物档案。会议不会预设发言人：在这里建立档案并录入声纹后，会议中会按声纹自动识别说话人；未匹配的声音显示为「未知发言人」。</p>';
+    } else {
+      var chips = list.map(function(p){
+        var tone = XFILE_TONES[(Number(p.tone) || 0) % 6];
+        var enrolled = !!(p.voice && p.voice.enrolled);
+        return '<span class="voiceChip' + (enrolled ? ' is-bound' : '') + '" data-xf="' + escHtml(p.id) + '">'
+          + '<span class="av ' + tone.avCls + '">' + escHtml(xfAvatarChar(p.name)) + '</span>'
+          + '<span class="voiceChipTx"><b>' + escHtml(p.name) + '</b><small>'
+          + (enrolled ? ('声纹 ' + escHtml(p.voice.conf) + ' · ' + p.voice.samples + ' 段') : '未录入声纹')
+          + '</small></span></span>';
+      }).join('');
+      voiceRosterHost.innerHTML = '<div class="voiceRoster" id="voiceRoster" aria-label="人物 X 档案">' + chips + '</div>';
+    }
+    var vt = $('#voiceTitle'); if(vt) vt.textContent = 'X 档案声纹库';
+    var vs = $('#voiceSub');
+    if(vs){
+      var enrolledCount = list.filter(function(x){ return x.voice && x.voice.enrolled; }).length;
+      vs.textContent = list.length ? (list.length + ' 份档案 · ' + enrolledCount + ' 份已录入声纹') : '新建档案、填写身份背景 / 性格 / 观点主张并录入声纹';
+    }
   }
   function syncStanceMeta(){
     if(stanceMatrix) stanceMatrix.style.setProperty('--st-cols', String(SPEAKER_ORDER.length));
@@ -3605,11 +4023,11 @@ html[data-theme="frost"] .panelEmptyIco{background:rgba(125,190,240,.16);color:#
     var axis = $('.stAxis', stanceMatrix);
     var focus = stanceMatrix.dataset.focus || '';
     var head = document.createElement('button');
-    head.className = 'stAxisWho' + (focus && focus !== sp.id ? ' is-dim' : '');
+    head.className = 'stAxisWho' + (sp.unknown ? ' is-unknown' : '') + (focus && focus !== sp.id ? ' is-dim' : '');
     head.type = 'button'; head.dataset.col = sp.id;
     head.setAttribute('aria-label', '聚焦' + sp.name);
-    head.innerHTML = '<span class="av ' + sp.avCls + '">' + sp.av + '</span>'
-      + '<span class="stWhoTx"><b><span>' + sp.name + '</span><em class="stNew">新</em></b><small>' + (sp.role || '新参会人') + ' · 刚绑定</small></span>';
+    head.innerHTML = '<span class="av ' + sp.avCls + '">' + escHtml(sp.av) + '</span>'
+      + '<span class="stWhoTx"><b><span>' + escHtml(sp.name) + '</span><em class="stNew">新</em></b><small>' + escHtml(sp.role || '新参会人') + ' · 刚绑定</small></span>';
     axis.appendChild(head);
     $$('.stRow', stanceMatrix).forEach(function(row){
       var no = $('.stNo', row), tg = $('.tag', row);
@@ -3619,7 +4037,7 @@ html[data-theme="frost"] .panelEmptyIco{background:rgba(125,190,240,.16);color:#
       cell.type = 'button'; cell.dataset.col = sp.id;
       cell.dataset.meta = tagTx + ' × ' + sp.name + ' · 尚未表态';
       cell.dataset.note = sp.name + ' 刚加入会议，尚未在该讨论点表态；等 TA 发言后先确认立场，再决定是否拉入阵营。';
-      cell.innerHTML = '<span class="stPSpeaker"><span class="av ' + sp.avCls + '">' + sp.av + '</span>' + sp.name + '</span>'
+      cell.innerHTML = '<span class="stPSpeaker"><span class="av ' + sp.avCls + '">' + escHtml(sp.av) + '</span>' + escHtml(sp.name) + '</span>'
         + '<span class="stPStance"><i></i>待表态</span>'
         + '<b>尚未表明立场</b>'
         + '<small>新参会人 · 等待发言后归入阵营</small>';
@@ -3627,61 +4045,336 @@ html[data-theme="frost"] .panelEmptyIco{background:rgba(125,190,240,.16);color:#
     });
     syncStanceMeta();
   }
-  function onSpeakerBorn(sp){
-    SPEAKER_ORDER.push(sp.id);
-    SPEAKERS[sp.id] = sp;
-    // 新发言人现场发言一句：字幕 / 时间轴 / 发言分布 / 最新原话 同时更新
-    var last = cols[cols.length - 1];
-    var c = { t: addMin(last.t, 2), w: sp.name, segs: [[sp.id, 2]], q: sp.line };
-    cols.push(c);
-    if(cols.length > MAXCOLS) cols.shift();
-    paintChart(true);
-    appendSub(c);
-    paintSubNow();
-    updateQuote(c);
-    renderShare();
-    applyFilterDim();
-    // 其余面板同步：筛选 chips / 声纹名单 / 观点立场矩阵
-    renderWhoChips();
-    renderRoster();
-    addStanceColumn(sp);
-    applySearch();
-  }
-  if(voiceBox && voiceBtn){
-    voiceBtn.addEventListener('click', function(){
-      if(voiceBox.classList.contains('is-sampling') || voiceBtn.disabled) return;
-      var target = null, isNew = false;
-      if(!SPEAKERS.b.bound){ target = SPEAKERS.b; }
-      else if(newSpkIdx < NEW_SPEAKERS.length){ target = NEW_SPEAKERS[newSpkIdx]; isNew = true; }
-      else { toast('当前演示已新增 2 位参会人'); return; }
-      voiceBox.classList.remove('is-bound');
-      voiceBox.classList.add('is-sampling');
-      voiceBtn.disabled = true;
-      clearTimeout(voiceTimer);
-      voiceTimer = setTimeout(function(){
-        voiceBox.classList.remove('is-sampling');
-        voiceBox.classList.add('is-bound');
-        voiceBtn.disabled = false;
-        if(isNew){
-          newSpkIdx++;
-          onSpeakerBorn(target);
-          $('#voiceTitle').textContent = target.name + ' 已绑定';
-          $('#voiceSub').textContent = '声纹置信度 ' + target.conf + ' · 已同步到发言分布、实时字幕与观点立场';
-          if(newSpkIdx < NEW_SPEAKERS.length) voiceBtn.querySelector('span').textContent = '继续采样新参会人';
-          else { voiceBtn.querySelector('span').textContent = '已完成采样'; voiceBtn.disabled = true; }
-          toast('新增参会人：' + target.name + ' · 已同步到各面板');
-        } else {
-          target.bound = true;
-          target.conf = '97.2%';
-          $('#voiceTitle').textContent = target.name + ' 已绑定';
-          $('#voiceSub').textContent = '声纹置信度 97.2% · 说话人归属已生效';
-          voiceBtn.querySelector('span').textContent = '采样新发言人';
-          renderRoster();
-          toast('声纹已绑定：' + target.name + ' · 97.2%');
-        }
-      }, 2400);
+  /* 立场矩阵列头 / 格内发言人以本场识别结果（X 档案）为准；列顺序随发言顺序重排 */
+  function syncStanceSpeakers(){
+    if(!stanceMatrix) return;
+    var axis = $('.stAxis', stanceMatrix);
+    if(!axis) return;
+    var baseCols = { us:1, zhang:1, li:1, b:1 };
+    var keep = {};
+    SPEAKER_ORDER.forEach(function(id){ keep[id] = 1; });
+    $$('[data-col]', stanceMatrix).forEach(function(el){
+      var c = el.dataset.col;
+      if(!keep[c] && !baseCols[c]) el.remove();
+    });
+    var ids = SPEAKER_ORDER.length ? SPEAKER_ORDER : ['us', 'zhang', 'li', 'b'];
+    ids.forEach(function(id){
+      var sp = SPEAKERS[id] || ARCHIVE_SPEAKERS[id];
+      if(!sp) return;
+      if(!$('.stAxisWho[data-col="' + id + '"]', stanceMatrix)) addStanceColumn(sp);
+    });
+    ids.forEach(function(id){
+      var head = $('.stAxisWho[data-col="' + id + '"]', axis);
+      if(head) axis.appendChild(head);
+      $$('.stRow', stanceMatrix).forEach(function(row){
+        var cell = $('.stP[data-col="' + id + '"]', row);
+        if(cell) row.appendChild(cell);
+      });
+    });
+    ids.forEach(function(id){
+      var live = SPEAKER_ORDER.indexOf(id) !== -1;
+      var sp = live ? SPEAKERS[id] : ARCHIVE_SPEAKERS[id];
+      var head = $('.stAxisWho[data-col="' + id + '"]', axis);
+      if(!head || !sp) return;
+      var isNewCol = !baseCols[id] && live;
+      head.classList.toggle('is-unknown', !!sp.unknown);
+      head.setAttribute('aria-label', '聚焦' + sp.name);
+      var avEl = head.querySelector('.av');
+      if(avEl){ avEl.className = 'av ' + sp.avCls; avEl.textContent = sp.av; }
+      var nm = head.querySelector('.stWhoTx b span'); if(nm) nm.textContent = sp.name;
+      var sm = head.querySelector('.stWhoTx small');
+      if(sm) sm.textContent = isNewCol ? ((sp.role || '新参会人') + ' · 刚绑定') : (sp.role || sp.relation || '');
+      $$('.stP[data-col="' + id + '"]', stanceMatrix).forEach(function(cell){
+        var whoEl = cell.querySelector('.stPSpeaker');
+        if(!whoEl) return;
+        whoEl.innerHTML = '<span class="av ' + sp.avCls + '">' + escHtml(sp.av) + '</span>' + escHtml(sp.name);
+      });
     });
   }
+  function refreshSpeakerUi(){
+    paintChart();
+    subRendered = false;
+    if(liveMode === 'subtitle') paintSubs();
+    paintSubNow();
+    renderWhoChips();
+    renderShare();
+    renderRoster();
+    syncStanceMeta();
+    syncStanceSpeakers();
+    applyFilterDim();
+    if(cols.length) updateQuote(cols[cols.length - 1]);
+  }
+
+  /* ---------- X 档案抽屉 ---------- */
+  var xfDrawer = $('#xfileDrawer');
+  var xfBind = null, xfSel = 'new', xfSampling = false, xfTimer = null, xfDirty = false;
+  var XF_ENROLL_MS = 2400;
+  function xfEmptyDraft(){ return { name:'', relation:'客户方', role:'', org:'', background:'', personality:'', viewpoints:'' }; }
+  function xfDraftFrom(p){
+    if(!p) return xfEmptyDraft();
+    return { name:p.name, relation:p.relation, role:p.role || '', org:p.org || '', background:p.background || '', personality:(p.personality || []).join('、'), viewpoints:(p.viewpoints || []).join('\n') };
+  }
+  function xfFind(id){ return activeXFiles().filter(function(p){ return p.id === id; })[0] || null; }
+  function xfClearErrors(){
+    $$('.field', $('#xfForm')).forEach(function(f){ f.classList.remove('has-err'); var e = f.querySelector('.err'); if(e) e.textContent = ''; });
+  }
+  function xfShowErrors(errs){
+    Object.keys(errs).forEach(function(k){
+      var f = $('#xfForm .field[data-field="' + k + '"]');
+      if(!f) return;
+      f.classList.add('has-err');
+      var e = f.querySelector('.err'); if(e) e.textContent = errs[k];
+    });
+  }
+  function xfSetRelation(rel){
+    $$('#xfRelation button').forEach(function(b){
+      var on = b.dataset.relation === rel;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+  }
+  function xfReadDraft(){
+    var onRel = $('#xfRelation button.is-on');
+    return {
+      name: $('#xfName').value,
+      relation: onRel ? onRel.dataset.relation : '客户方',
+      role: $('#xfRole').value,
+      org: $('#xfOrg').value,
+      background: $('#xfBackground').value,
+      personality: $('#xfPersonality').value,
+      viewpoints: $('#xfViewpoints').value
+    };
+  }
+  function xfPaintMeta(){
+    var cur = xfSel === 'new' ? null : xfFind(xfSel);
+    var isNew = xfSel === 'new';
+    var ft = $('#xfFormTitle'); if(ft) ft.textContent = isNew ? '新建人物档案' : ('编辑档案 · ' + (cur ? cur.name : ''));
+    var fs = $('#xfFormSub'); if(fs) fs.textContent = isNew ? 'NEW PROFILE' : '可编辑身份背景 / 性格 / 观点主张';
+    var del = $('#xfDelete'); if(del) del.hidden = isNew;
+    var hint = $('#xfFootHint'); if(hint){ hint.hidden = !isNew; hint.textContent = xfDirty ? '未保存' : '填写后保存档案'; }
+    var sl = $('#xfSaveLabel'); if(sl) sl.textContent = (xfBind && isNew) ? '保存并绑定' : '保存档案';
+    var bn = $('#xfBindBanner');
+    if(bn){
+      bn.hidden = !xfBind;
+      var bt = $('#xfBindTitle');
+      if(bt && xfBind) bt.textContent = '正在为「' + xfBind.name + '」绑定 X 档案';
+    }
+  }
+  function xfPaintVoice(){
+    var cur = xfSel === 'new' ? null : xfFind(xfSel);
+    var box = $('#xfVoiceBox'), btn = $('#xfEnroll');
+    if(!box || !btn) return;
+    var has = !!(cur && cur.voice && cur.voice.enrolled);
+    box.classList.toggle('is-sampling', xfSampling);
+    box.classList.toggle('is-bound', !xfSampling && has);
+    var st = $('#xfVoiceStatus'); if(st) st.textContent = xfSel === 'new' ? '未录入声纹' : xfVoiceLabel(cur);
+    btn.disabled = xfSel === 'new' || xfSampling;
+    var lab = btn.querySelector('span');
+    if(lab) lab.textContent = xfSampling ? '声纹采样中…' : (has ? '重新采样' : '录入声纹');
+  }
+  function xfStopSampling(){
+    xfSampling = false;
+    clearTimeout(xfTimer); xfTimer = null;
+  }
+  function xfFillForm(){
+    var cur = xfSel === 'new' ? null : xfFind(xfSel);
+    var draft = xfDraftFrom(cur);
+    $('#xfName').value = draft.name;
+    $('#xfRole').value = draft.role;
+    $('#xfOrg').value = draft.org;
+    $('#xfBackground').value = draft.background;
+    $('#xfPersonality').value = draft.personality;
+    $('#xfViewpoints').value = draft.viewpoints;
+    xfSetRelation(draft.relation);
+    xfClearErrors();
+    xfDirty = false;
+    xfStopSampling();
+    xfPaintMeta();
+    xfPaintVoice();
+  }
+  function renderXfSide(){
+    var list = activeXFiles();
+    var listEl = $('#xfList');
+    if(!listEl) return;
+    var cnt = $('#xfCount'); if(cnt) cnt.textContent = list.length + ' 份档案';
+    if(!list.length){
+      listEl.innerHTML = '<div class="xfEmpty" id="xfEmpty"><b>还没有人物档案</b><small>会议不会预设发言人：系统按这里的声纹自动识别说话人；未匹配的声音显示为「未知发言人」，可在实时字幕里点击建档。</small></div>';
+      return;
+    }
+    listEl.innerHTML = list.map(function(p){
+      var tone = XFILE_TONES[(Number(p.tone) || 0) % 6];
+      var enrolled = !!(p.voice && p.voice.enrolled);
+      return '<div class="xfRow' + (xfSel === p.id ? ' is-sel' : '') + '" data-xf-id="' + escHtml(p.id) + '" role="listitem">'
+        + '<button type="button" class="xfRowMain" data-pick="' + escHtml(p.id) + '" aria-pressed="' + (xfSel === p.id ? 'true' : 'false') + '">'
+        + '<span class="av ' + tone.avCls + '">' + escHtml(xfAvatarChar(p.name)) + '</span>'
+        + '<span class="xfRowTx"><b>' + escHtml(p.name) + '</b><small>' + escHtml(p.role || p.relation) + '</small>'
+        + '<em class="' + (enrolled ? 'is-on' : '') + '">' + (enrolled ? ('声纹 ' + escHtml(p.voice.conf) + ' · ' + p.voice.samples + ' 段') : '未录入声纹') + '</em></span></button>'
+        + (xfBind ? '<button type="button" class="xfBindBtn" data-bind-profile="' + escHtml(p.id) + '" title="把「' + escHtml(xfBind.name) + '」的声纹绑定到 ' + escHtml(p.name) + '">绑定</button>' : '')
+        + '</div>';
+    }).join('');
+  }
+  function openXfDrawer(opts){
+    opts = opts || {};
+    if(settingsEl && !settingsEl.hidden) settingsEl.hidden = true;
+    var list = activeXFiles();
+    var hit = opts.bindCluster ? SPEAKERS[opts.bindCluster] : null;
+    xfBind = opts.bindCluster ? { id: opts.bindCluster, name: (hit && hit.name) || '未知发言人' } : null;
+    xfSel = opts.select || (list.length ? list[0].id : 'new');
+    if(xfDrawer) xfDrawer.hidden = false;
+    renderXfSide();
+    xfFillForm();
+    var cb = $('#closeXfiles'); if(cb) cb.focus();
+  }
+  function xfClose(){
+    xfStopSampling();
+    if(xfDrawer) xfDrawer.hidden = true;
+    xfBind = null;
+    xfDirty = false;
+    var back = $('#railXfile'); if(back) back.focus();
+  }
+  function xfPick(id){
+    xfSel = id;
+    xfDirty = false;
+    renderXfSide();
+    xfFillForm();
+  }
+  function xfAfterBind(){
+    xfClose();
+    renderRoster();
+    rebuildSessionSpeakers();
+    refreshSpeakerUi();
+  }
+  function xfSaveCurrent(){
+    var raw = xfReadDraft();
+    var errs = validateXfInput(raw);
+    xfClearErrors();
+    if(Object.keys(errs).length){ xfShowErrors(errs); return; }
+    var norm = normalizeXfInput(raw);
+    var now = Date.now();
+    var list = activeXFiles();
+    if(xfSel === 'new'){
+      var rec = {
+        id: 'xf-' + now.toString(36) + '-' + Math.random().toString(36).slice(2, 6),
+        name:norm.name, relation:norm.relation, role:norm.role, org:norm.org, background:norm.background,
+        personality:norm.personality, viewpoints:norm.viewpoints, voice:null,
+        tone: xfNextTone(norm.relation, list), createdAt:now, updatedAt:now
+      };
+      if(xfBind){
+        var cluster = xfBind.id, targetName = xfBind.name;
+        rec = enrollXfVoice(rec, { template: cluster, conf: XFILE_ENROLL_CONF, now: now });
+        commitXFiles(xfUpsert(list, rec));
+        xfAfterBind();
+        toast('已绑定：' + targetName + ' → ' + rec.name + ' · 声纹 ' + XFILE_ENROLL_CONF);
+        return;
+      }
+      commitXFiles(xfUpsert(list, rec));
+      xfSel = rec.id;
+      renderXfSide();
+      xfFillForm();
+      renderRoster();
+      toast('已新建档案：' + rec.name);
+      return;
+    }
+    var cur = xfFind(xfSel);
+    if(!cur) return;
+    var updated = Object.assign({}, cur, norm, { updatedAt: now });
+    commitXFiles(xfUpsert(list, updated));
+    renderXfSide();
+    xfFillForm();
+    renderRoster();
+    rebuildSessionSpeakers();
+    refreshSpeakerUi();
+    toast('已保存档案：' + updated.name);
+  }
+  function xfDeleteCurrent(){
+    if(xfSel === 'new') return;
+    var cur = xfFind(xfSel);
+    if(!cur) return;
+    commitXFiles(xfDelete(activeXFiles(), xfSel));
+    toast('已删除档案：' + cur.name);
+    var list = activeXFiles();
+    xfSel = list.length ? list[0].id : 'new';
+    renderXfSide();
+    xfFillForm();
+    renderRoster();
+    rebuildSessionSpeakers();
+    refreshSpeakerUi();
+  }
+  function xfEnrollCurrent(){
+    if(xfSel === 'new' || xfSampling) return;
+    var targetId = xfSel;
+    xfSampling = true;
+    xfPaintVoice();
+    clearTimeout(xfTimer);
+    xfTimer = setTimeout(function(){
+      xfSampling = false;
+      xfTimer = null;
+      var cur = xfFind(targetId);
+      if(!cur){ xfPaintVoice(); return; }
+      var has = !!(cur.voice && cur.voice.enrolled);
+      var rec = enrollXfVoice(cur, {
+        template: has && cur.voice ? cur.voice.template : ('self-' + cur.id),
+        conf: has ? '98.1%' : XFILE_ENROLL_CONF
+      });
+      commitXFiles(xfUpsert(activeXFiles(), rec));
+      renderXfSide();
+      xfFillForm();
+      renderRoster();
+      rebuildSessionSpeakers();
+      refreshSpeakerUi();
+      toast('已录入声纹：' + rec.name + ' · ' + (rec.voice ? rec.voice.samples : 1) + ' 段样本');
+    }, XF_ENROLL_MS);
+  }
+  function xfBindExisting(profileId){
+    if(!xfBind) return;
+    var cur = xfFind(profileId);
+    if(!cur) return;
+    var cluster = xfBind.id, targetName = xfBind.name;
+    var rec = enrollXfVoice(cur, { template: cluster, conf: XFILE_ENROLL_CONF });
+    commitXFiles(xfUpsert(activeXFiles(), rec));
+    xfAfterBind();
+    toast('已绑定：' + targetName + ' → ' + rec.name + ' · 声纹 ' + XFILE_ENROLL_CONF);
+  }
+  if(xfDrawer){
+    xfDrawer.addEventListener('click', function(e){
+      if(e.target.closest('[data-xfclose]')){ xfClose(); return; }
+      var pick = e.target.closest('[data-pick]');
+      if(pick){ xfPick(pick.dataset.pick); return; }
+      var bbind = e.target.closest('[data-bind-profile]');
+      if(bbind){ xfBindExisting(bbind.dataset.bindProfile); return; }
+    });
+    $('#closeXfiles').addEventListener('click', xfClose);
+    $('#xfNewBtn').addEventListener('click', function(){ xfPick('new'); });
+    $('#xfSave').addEventListener('click', xfSaveCurrent);
+    $('#xfDelete').addEventListener('click', xfDeleteCurrent);
+    $('#xfEnroll').addEventListener('click', xfEnrollCurrent);
+    $('#xfRelation').addEventListener('click', function(e){
+      var b = e.target.closest('button[data-relation]');
+      if(!b) return;
+      xfSetRelation(b.dataset.relation);
+      xfDirty = true;
+      var f = $('#xfForm .field[data-field="relation"]');
+      if(f){ f.classList.remove('has-err'); var em = f.querySelector('.err'); if(em) em.textContent = ''; }
+      var hint = $('#xfFootHint'); if(hint && xfSel === 'new') hint.textContent = '未保存';
+    });
+    ['xfName','xfRole','xfOrg','xfBackground','xfPersonality','xfViewpoints'].forEach(function(id){
+      var el = $('#' + id);
+      if(!el) return;
+      el.addEventListener('input', function(){
+        xfDirty = true;
+        var f = el.closest('.field');
+        if(f){ f.classList.remove('has-err'); var em = f.querySelector('.err'); if(em) em.textContent = ''; }
+        var hint = $('#xfFootHint'); if(hint && xfSel === 'new') hint.textContent = '未保存';
+      });
+    });
+  }
+  var railXfileBtn = $('#railXfile');
+  if(railXfileBtn) railXfileBtn.addEventListener('click', function(){ openXfDrawer(); });
+  var openXfilesBtn = $('#openXfiles');
+  if(openXfilesBtn) openXfilesBtn.addEventListener('click', function(){ openXfDrawer(); });
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape' && xfDrawer && !xfDrawer.hidden){ e.stopPropagation(); xfClose(); }
+  });
 
   /* ---------- 历史会议：列表 + 当时发言记录 ---------- */
   var HISTORY = [
@@ -4457,20 +5150,18 @@ html[data-theme="frost"] .panelEmptyIco{background:rgba(125,190,240,.16);color:#
     moreIdx = 0;
     secs = 0;
     curFilter = '';
-    resetRegistryToSeed();
-    newSpkIdx = 0;
-    var vt = $('#voiceTitle'); if(vt) vt.textContent = '新增参会人';
-    var vs = $('#voiceSub'); if(vs) vs.textContent = '新发言人出现时，在此采样即可绑定声纹';
-    if(voiceBtn){ voiceBtn.querySelector('span').textContent = '开始采样'; voiceBtn.disabled = false; }
-    if(voiceBox) voiceBox.classList.remove('is-sampling', 'is-bound');
+    clearSessionRegistry();
     if(todoList){ todoList.innerHTML = ''; refreshTodo(); }
     paintClock();
     paintChart();
     subList.innerHTML = '';
     subRendered = false;
+    rebuildSessionSpeakers();
     renderWhoChips();
     renderShare();
     renderRoster();
+    syncStanceMeta();
+    syncStanceSpeakers();
     applyFilterDim();
     setPlaying(false);
     paintSubNow();
@@ -4662,7 +5353,8 @@ html[data-theme="frost"] .panelEmptyIco{background:rgba(125,190,240,.16);color:#
       try { localStorage.setItem(ASR_KEY, JSON.stringify(asrCfg)); } catch(e){}
       fillAsrForm(asrCfg);
       paintAsrPill();
-      if(demoOn){ setDemoUI(false); demoBaseMeeting = null; }
+      if(demoOn){ setDemoUI(false); demoBaseMeeting = null; demoXfiles = []; }
+      clearSessionRegistry();
       currentMeeting = rec;
       $('#meetingEyebrow').textContent = meetingEyebrow(rec);
       histCur = rec.id;
@@ -4681,10 +5373,12 @@ html[data-theme="frost"] .panelEmptyIco{background:rgba(125,190,240,.16);color:#
   try { savedTheme = localStorage.getItem(THEME_KEY) || 'frost'; } catch(err) {}
   applyTheme(savedTheme, { silent: true });
   paintAsrPill();
+  rebuildSessionSpeakers();
   renderWhoChips();
   renderShare();
   renderRoster();
   syncStanceMeta();
+  syncStanceSpeakers();
   /* 默认空会话（不播放 mock 数据），演示模式不持久化 */
   setDemoUI(false);
   if(todoList) todoList.innerHTML = '';

@@ -24,13 +24,15 @@ import { probeUnisoundAsr } from '../core/unisoundAsr';
 import { AgentFields } from './AgentFields';
 import { Icon } from './icons';
 
-export interface VoiceUiState {
-  roster: { id: string; title: string; av: string; avCls: string; conf: string; bound: boolean }[];
-  phase: 'idle' | 'sampling' | 'bound';
-  title: string;
-  sub: string;
-  btnLabel: string;
-  btnDisabled: boolean;
+export interface XFileRosterItem {
+  id: string;
+  name: string;
+  role: string;
+  av: string;
+  avCls: string;
+  enrolled: boolean;
+  samples: number;
+  conf: string;
 }
 
 interface SettingsPanelProps {
@@ -41,8 +43,9 @@ interface SettingsPanelProps {
   onToast: (msg: string) => void;
   theme: 'frost' | 'mist';
   onTheme: (theme: 'frost' | 'mist') => void;
-  voice: VoiceUiState;
-  onVoiceSample: () => void;
+  /** 人物 X 档案（只读展示；增删改与声纹录入在 X 档案抽屉内完成） */
+  xfiles: XFileRosterItem[];
+  onOpenXfiles: () => void;
 }
 
 interface TestState {
@@ -71,8 +74,8 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   onToast,
   theme,
   onTheme,
-  voice,
-  onVoiceSample,
+  xfiles,
+  onOpenXfiles,
 }) => {
   const [draft, setDraft] = useState<AsrSettings>(() => normalizeAsrSettings(settings));
   const [agentDraft, setAgentDraft] = useState<AgentSettings>(() => normalizeAgentSettings(agent));
@@ -756,60 +759,42 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
             </p>
           </section>
 
-          <section className="setSection">
+          <section className="setSection" id="xfileSection">
             <div className="setTitle">
-              <h3>参会人与声纹</h3>
-              <span>说话人归属</span>
+              <h3>人物 X 档案</h3>
+              <span>声纹自动识别 · 不预设发言人</span>
             </div>
-            <div className="voiceRoster" id="voiceRoster" aria-label="已绑定参会人">
-              {voice.roster.map((r) => (
-                <span
-                  key={r.id}
-                  className={`voiceChip${r.bound ? ' is-bound' : ''}`}
-                  id={r.id === 'b' ? 'voiceChipB' : undefined}
-                >
-                  <span className={`av ${r.avCls}`}>{r.av}</span>
-                  <span className="voiceChipTx">
-                    <b>{r.title}</b>
-                    <small>{r.bound ? `声纹置信度 ${r.conf}` : '待绑定'}</small>
+            {xfiles.length === 0 ? (
+              <p className="xfEmptyInline" id="xfileEmptyHint">
+                尚未建立人物档案。会议不会预设发言人：在这里建立档案并录入声纹后，会议中会按声纹自动识别说话人；未匹配的声音显示为「未知发言人」。
+              </p>
+            ) : (
+              <div className="voiceRoster" id="voiceRoster" aria-label="人物 X 档案">
+                {xfiles.map((r) => (
+                  <span key={r.id} className={`voiceChip${r.enrolled ? ' is-bound' : ''}`} data-xf={r.id}>
+                    <span className={`av ${r.avCls}`}>{r.av}</span>
+                    <span className="voiceChipTx">
+                      <b>{r.name}</b>
+                      <small>{r.enrolled ? `声纹 ${r.conf} · ${r.samples} 段` : '未录入声纹'}</small>
+                    </span>
                   </span>
-                </span>
-              ))}
-            </div>
-            <div
-              className={`voiceBox${voice.phase === 'sampling' ? ' is-sampling' : ''}${voice.phase === 'bound' ? ' is-bound' : ''}`}
-              id="voiceBox"
-            >
+                ))}
+              </div>
+            )}
+            <div className="voiceBox" id="voiceBox">
               <div className="voiceIdle">
                 <div className="voiceMeta">
-                  <b id="voiceTitle">{voice.title}</b>
-                  <small id="voiceSub">{voice.sub}</small>
+                  <b id="voiceTitle">X 档案声纹库</b>
+                  <small id="voiceSub">
+                    {xfiles.length
+                      ? `${xfiles.length} 份档案 · ${xfiles.filter((x) => x.enrolled).length} 份已录入声纹`
+                      : '新建档案、填写身份背景 / 性格 / 观点主张并录入声纹'}
+                  </small>
                 </div>
-                <button
-                  className="btn-ghost"
-                  id="voiceSampleBtn"
-                  type="button"
-                  disabled={voice.btnDisabled}
-                  onClick={onVoiceSample}
-                >
-                  <Icon name="mic" />
-                  <span>{voice.btnLabel}</span>
+                <button className="btn-ghost" id="openXfiles" type="button" onClick={onOpenXfiles}>
+                  <Icon name="users" />
+                  <span>管理 X 档案</span>
                 </button>
-              </div>
-              <div className="voiceSampling" aria-hidden="true">
-                <div className="bars">
-                  <i></i>
-                  <i></i>
-                  <i></i>
-                  <i></i>
-                  <i></i>
-                  <i></i>
-                  <i></i>
-                </div>
-                <div className="voiceMeta">
-                  <b>声纹采样中…</b>
-                  <small>请让 TA 持续说话 3 秒</small>
-                </div>
               </div>
             </div>
           </section>

@@ -1480,3 +1480,85 @@ html[data-theme="frost"] .panelEmptyIco{background:rgba(125,190,240,.16);color:#
   .pill-demo,.pill-asr{width:34px;padding:0;justify-content:center}
   .pill-demo span,.pill-asr span{display:none}
 }
+
+/* ==========================================================================
+   v8 · 人物 X 档案 / 声纹自动识别 / 未知发言人建档
+   ========================================================================== */
+.av-unknown{background:#b8c0c8;color:#fff}
+.subMeta .subTag.is-unknown{border:0;background:transparent;box-shadow:inset 0 0 0 1px #e0b46a;color:#9a6413;cursor:pointer;padding:1px 8px;font-family:inherit;line-height:1.5}
+.subMeta .subTag.is-unknown:hover{background:#fff3dc}
+.shareCol.is-unknown .sharePct{color:#9a6413}
+.shareUnknown{font-style:normal;font-size:9.5px;font-weight:600;color:#9a6413;background:#fff3dc;border-radius:999px;padding:1px 6px;line-height:1.4;white-space:nowrap}
+.shareEmpty{flex:1;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:8px 6px;text-align:center}
+.shareEmpty b{font-size:12.5px;font-weight:600;color:var(--ink)}
+.shareEmpty small{font-size:11px;color:var(--muted);line-height:1.55}
+.stAxisWho.is-unknown .stWhoTx b span{color:#9a6413}
+.xfEmptyInline{margin:0;font-size:11.5px;line-height:1.6;color:var(--muted);background:var(--soft);border-radius:12px;padding:10px 12px}
+.xfPanel{width:min(880px,100%)}
+.xfBody{flex:1;min-height:0;display:grid;grid-template-columns:252px minmax(0,1fr)}
+.xfSide{min-height:0;display:flex;flex-direction:column;border-right:1px solid var(--line);padding:0 12px 14px}
+.xfSideHead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px 10px;font-size:11px;color:var(--muted);flex:none}
+.xfNewBtn{padding:0 10px;height:30px;font-size:11.5px}
+.xfList{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.xfRow{display:flex;align-items:stretch;gap:4px;border-radius:14px;border:1px solid transparent;transition:background .15s,border-color .15s}
+.xfRow:hover{background:var(--soft)}
+.xfRow.is-sel{background:#f4faf8;border-color:var(--mint-3)}
+.xfRowMain{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:8px 8px 8px 9px;border:0;background:transparent;text-align:left;border-radius:14px;font-family:inherit;cursor:pointer;color:inherit}
+.xfRowTx{min-width:0;display:flex;flex-direction:column;gap:1px}
+.xfRowTx b{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xfRowTx small{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xfRowTx em{font-style:normal;font-size:10px;color:#9a6413;font-weight:600}
+.xfRowTx em.is-on{color:var(--mint-ink)}
+.xfBindBtn{flex:none;align-self:center;margin-right:5px;height:28px;padding:0 10px;border-radius:999px;border:0;background:var(--ink);color:#fff;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit}
+.xfBindBtn:hover{background:#2a2f34}
+.xfEmpty{display:flex;flex-direction:column;gap:6px;padding:16px 8px;color:var(--muted)}
+.xfEmpty b{font-size:12.5px;color:var(--ink);font-weight:600}
+.xfEmpty small{font-size:11px;line-height:1.6}
+.xfMain{min-height:0;overflow:auto;padding:2px 22px 16px;display:flex;flex-direction:column;gap:12px}
+.xfBindBanner{display:flex;gap:10px;align-items:flex-start;background:#fff7e8;border:1px solid #f0d9a8;border-radius:16px;padding:10px 12px;color:#7a5210}
+.xfBindBanner .ic{width:18px;height:18px;flex:none;margin-top:1px}
+.xfBindBanner b{display:block;font-size:12.5px;font-weight:600}
+.xfBindBanner small{display:block;font-size:11px;line-height:1.55;margin-top:2px}
+.xfForm{display:flex;flex-direction:column;gap:12px}
+.xfForm .field textarea{width:100%;border-radius:12px;border:1px solid var(--line);background:var(--soft);padding:8px 11px;font-size:12.5px;line-height:1.55;color:var(--ink);font-family:inherit;resize:vertical;outline:0}
+.xfForm .field textarea:focus{background:#fff;border-color:#b9c0c6;box-shadow:0 0 0 3px rgba(16,20,24,.06)}
+.xfForm .field.has-err textarea,.xfForm .field.has-err input{border-color:#e0a3a3;background:#fdf7f7}
+.xfRel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.xfRel button{height:36px;border-radius:12px;border:1px solid var(--line);background:var(--soft);font-size:12px;font-weight:600;color:var(--muted);font-family:inherit;cursor:pointer}
+.xfRel button.is-on{background:var(--ink);border-color:var(--ink);color:#fff}
+.xfVoice .voiceIdle .btn-ghost:disabled{opacity:.5;cursor:not-allowed}
+.xfFoot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:4px}
+.xfFootHint{font-size:11px;color:var(--muted)}
+.xfDel{color:#b4534a}
+html[data-theme="frost"] .av-unknown{background:#5d7c98;color:#eaf5ff}
+html[data-theme="frost"] .subMeta .subTag.is-unknown{color:#ffd591;box-shadow:inset 0 0 0 1px rgba(255,196,107,.5)}
+html[data-theme="frost"] .subMeta .subTag.is-unknown:hover{background:rgba(255,196,107,.14)}
+html[data-theme="frost"] .shareCol.is-unknown .sharePct{color:#ffd591}
+html[data-theme="frost"] .shareUnknown{background:rgba(255,196,107,.16);color:#ffd591}
+html[data-theme="frost"] .shareEmpty b{color:#dcecfb}
+html[data-theme="frost"] .shareEmpty small{color:#8faec7}
+html[data-theme="frost"] .stAxisWho.is-unknown .stWhoTx b span{color:#ffd591}
+html[data-theme="frost"] .xfEmptyInline{background:rgba(5,18,33,.48);color:#8faec7}
+html[data-theme="frost"] .xfSide{border-color:rgba(170,215,250,.14)}
+html[data-theme="frost"] .xfRow:hover{background:rgba(9,28,50,.6)}
+html[data-theme="frost"] .xfRow.is-sel{background:rgba(64,146,192,.22);border-color:rgba(150,210,250,.35)}
+html[data-theme="frost"] .xfRowTx small{color:#8faec7}
+html[data-theme="frost"] .xfRowTx em{color:#ffd591}
+html[data-theme="frost"] .xfRowTx em.is-on{color:#a9e6d6}
+html[data-theme="frost"] .xfBindBtn{background:#bfe3ff;color:#052033}
+html[data-theme="frost"] .xfBindBtn:hover{background:#d9f0ff}
+html[data-theme="frost"] .xfEmpty b{color:#dcecfb}
+html[data-theme="frost"] .xfEmpty small{color:#8faec7}
+html[data-theme="frost"] .xfBindBanner{background:rgba(255,196,107,.12);border-color:rgba(255,196,107,.36);color:#ffe0b0}
+html[data-theme="frost"] .xfForm .field textarea{background:rgba(5,18,33,.58);border-color:rgba(170,215,250,.16);color:#eaf5ff}
+html[data-theme="frost"] .xfForm .field textarea:focus{background:rgba(9,28,50,.85);border-color:rgba(160,215,255,.45);box-shadow:0 0 0 3px rgba(110,185,245,.13)}
+html[data-theme="frost"] .xfRel button{background:rgba(5,18,33,.58);border-color:rgba(170,215,250,.16);color:#a9c5dc}
+html[data-theme="frost"] .xfRel button.is-on{background:linear-gradient(180deg,#d0ebff,#9bd0f3);border-color:transparent;color:#052033}
+html[data-theme="frost"] .xfDel{color:#f0a8a8}
+@media (max-width:760px){
+  .xfPanel{width:100%}
+  .xfBody{grid-template-columns:1fr}
+  .xfSide{max-height:208px;border-right:0;border-bottom:1px solid var(--line)}
+  .xfRel{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .xfMain{padding:2px 16px 16px}
+}

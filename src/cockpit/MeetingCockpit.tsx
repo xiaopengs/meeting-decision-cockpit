@@ -22,17 +22,28 @@ import {
   type MeetingRecord,
 } from '../core/meetingSetup';
 import {
-  BOUND_CONF,
   MAX_COLS,
-  NEW_SPEAKERS,
-  SPEAKERS as SEED_REGISTRY,
-  SPEAKER_ORDER as SEED_ORDER,
-  appendSpeakerCol,
-  bindSpeaker,
-  registerSpeaker,
   speakerById,
   type Speaker,
 } from '../core/speakerRegistry';
+import {
+  VOICE_ENROLL_CONF,
+  XFILE_TONES,
+  buildSessionSpeakers,
+  cloneDemoXFiles,
+  clusterOrderFromCols,
+  createXFile,
+  deleteXFile,
+  enrollXFileVoice,
+  loadXFiles,
+  normalizeXFileInput,
+  saveXFiles,
+  upsertXFile,
+  xfileAvatarChar,
+  type XFileInput,
+  type XFileProfile,
+} from '../core/xfileProfiles';
+import { XFileDrawer, type BindTarget } from './XFileDrawer';
 import { HistoryPanel } from './HistoryPanel';
 import { Icon, IconSprite } from './icons';
 import { InsightsPanel } from './InsightsPanel';
@@ -51,7 +62,6 @@ type Theme = 'frost' | 'mist';
 type Freq = '1' | '3' | '5' | 'manual';
 
 const THEME_KEY = 'mdc-theme';
-const SAMPLE_MS = 2400;
 
 const TABS: { id: TabId; label: string; dot?: boolean }[] = [
   { id: 'live', label: '实时字幕' },
@@ -78,14 +88,6 @@ const FREQS: { id: Freq; label: string }[] = [
   { id: 'manual', label: '手动' },
 ];
 
-interface VoiceState {
-  phase: 'idle' | 'sampling' | 'bound';
-  title: string;
-  sub: string;
-  btnLabel: string;
-  btnDisabled: boolean;
-}
-
 interface CurrentMeeting {
   id: string;
   title: string;
@@ -93,17 +95,6 @@ interface CurrentMeeting {
   type: string;
   status: string;
 }
-
-const cloneSeedRegistry = (): Record<string, Speaker> =>
-  Object.fromEntries(Object.entries(SEED_REGISTRY).map(([k, v]) => [k, { ...v }]));
-
-const VOICE_IDLE: VoiceState = {
-  phase: 'idle',
-  title: '新增参会人',
-  sub: '新发言人出现时，在此采样即可绑定声纹',
-  btnLabel: '开始采样',
-  btnDisabled: false,
-};
 
 function readTheme(): Theme {
   try {
@@ -154,9 +145,14 @@ export const MeetingCockpit: React.FC = () => {
     [toast]
   );
 
-  /* speaker registry（全站唯一数据源） */
-  const [registry, setRegistry] = useState<Record<string, Speaker>>(SEED_REGISTRY);
-  const [order, setOrder] = useState<string[]>(SEED_ORDER);
+  /* 演示模式：false 时不渲染/不播放任何 mock 数据，显式点顶栏「演示」才加载 */
+  const [demoOn, setDemoOn] = useState(false);
+  const demoBaseRef = useRef<CurrentMeeting | null>(null);
+
+  /* 人物 X 档案：真实档案库持久化在 localStorage；演示模式使用临时示例档案（不落库） */
+  const [xfiles, setXfiles] = useState<XFileProfile[]>(() => loadXFiles());
+  const [demoXfiles, setDemoXfiles] = useState<XFileProfile[]>(() => cloneDemoXFiles());
+  const profiles = demoOn ? demoXfiles : xfiles;
 
   /* clock + playback：默认空会话（不自动播放 mock 流），演示数据由顶栏「演示」按钮加载 */
   const [playing, setPlaying] = useState(false);
@@ -166,11 +162,23 @@ export const MeetingCockpit: React.FC = () => {
   const moreIdxRef = useRef(0);
   const [newestT, setNewestT] = useState<string | null>(null);
   const [selectedT, setSelectedT] = useState<string | null>(null);
-  const [quoteMeta, setQuoteMeta] = useState('最新原话 · 等待发言');
+  /** 最新原话卡片的「出处」：只存模式 / 时间 / 声纹簇，发言人姓名随 X 档案实时派生（改名后同步） */
+  const [quoteRef, setQuoteRef] = useState<{ mode: 'idle' | 'latest' | 'review'; t?: string; who?: string }>({ mode: 'idle' });
   const [quoteText, setQuoteText] = useState('“尚未开始会议…”');
-  /* 演示模式：false 时不渲染/不播放任何 mock 数据，显式点顶栏「演示」才加载 */
-  const [demoOn, setDemoOn] = useState(false);
-  const demoBaseRef = useRef<CurrentMeeting | null>(null);
+
+  /**
+   * 本场发言人（不再预设）：声纹簇按首次出现顺序取 order，
+   * registry 由「X 档案声纹匹配」派生 —— 命中显示实名与置信度，未命中是「未知发言人 N」。
+   */
+  const order = useMemo(() => clusterOrderFromCols(cols), [cols]);
+  const registry = useMemo(() => buildSessionSpeakers(profiles, order).registry, [profiles, order]);
+  const quoteMeta = useMemo(() => {
+    if (quoteRef.mode === 'idle') return '最新原话 · 等待发言';
+    const sp = quoteRef.who ? speakerById(registry, order, quoteRef.who) : null;
+    return `${quoteRef.mode === 'review' ? '回看' : '最新原话'} · ${quoteRef.t} ${sp ? sp.name : ''}`.trim();
+  }, [quoteRef, registry, order]);
+  const registryRef = useRef<Record<string, Speaker>>(registry);
+  registryRef.current = registry;
 
   const appendCol = useCallback(() => {
     const prev = colsRef.current;
@@ -196,7 +204,7 @@ export const MeetingCockpit: React.FC = () => {
     colsRef.current = next;
     setCols(next);
     setNewestT(c.t);
-    setQuoteMeta(`最新原话 · ${c.t} ${c.w}`);
+    setQuoteRef({ mode: 'latest', t: c.t, who: c.segs[0][0] });
     setQuoteText(`“${c.q}”`);
   }, []);
 
@@ -212,7 +220,7 @@ export const MeetingCockpit: React.FC = () => {
 
   const handleSelectCol = (col: ChartCol) => {
     setSelectedT(col.t);
-    setQuoteMeta(`回看 · ${col.t} ${col.w}`);
+    setQuoteRef({ mode: 'review', t: col.t, who: col.segs[0][0] });
     setQuoteText(`“${col.q}”`);
   };
 
@@ -242,61 +250,111 @@ export const MeetingCockpit: React.FC = () => {
     toast('已添加待办');
   };
 
-  /* voiceprint sampling：绑定发言人B → 依次新增发言人C / D，全站联动 */
-  const [voice, setVoice] = useState<VoiceState>(VOICE_IDLE);
-  const [newSpkIdx, setNewSpkIdx] = useState(0);
-  const voiceTimer = useRef<number | undefined>(undefined);
-  const startSampling = () => {
-    if (voice.phase === 'sampling' || voice.btnDisabled) return;
-    const bBound = registry.b ? registry.b.bound !== false : true;
-    if (bBound && newSpkIdx >= NEW_SPEAKERS.length) {
-      toast('当前演示已新增 2 位参会人');
-      return;
-    }
-    setVoice((v) => ({ ...v, phase: 'sampling', btnDisabled: true }));
-    window.clearTimeout(voiceTimer.current);
-    voiceTimer.current = window.setTimeout(() => {
-      if (!bBound) {
-        setRegistry((prev) => bindSpeaker(prev, 'b', BOUND_CONF));
-        setVoice({
-          phase: 'bound',
-          title: '发言人B 已绑定',
-          sub: '声纹置信度 97.2% · 说话人归属已生效',
-          btnLabel: '采样新发言人',
-          btnDisabled: false,
-        });
-        toast('声纹已绑定：发言人B · 97.2%');
+  /* 人物 X 档案：增删改 / 声纹录入 / 绑定未知发言人（演示模式只改临时副本，不写入档案库） */
+  const [xfileState, setXfileState] = useState<{ open: boolean; bind: BindTarget | null; select: string | 'new' | null }>({
+    open: false,
+    bind: null,
+    select: null,
+  });
+  const closeXfiles = useCallback(() => setXfileState({ open: false, bind: null, select: null }), []);
+
+  const commitProfiles = useCallback(
+    (updater: (prev: XFileProfile[]) => XFileProfile[]) => {
+      if (demoOn) {
+        setDemoXfiles((prev) => updater(prev));
         return;
       }
-      const sp = NEW_SPEAKERS[newSpkIdx];
-      if (!sp) {
-        setVoice(VOICE_IDLE);
-        return;
-      }
-      /* 1) 注册新发言人（注册表 + 顺序） */
-      setRegistry((prev) => registerSpeaker(prev, order, sp).registry);
-      setOrder((prev) => (prev.includes(sp.id) ? prev : [...prev, sp.id]));
-      /* 2) 新发言人现场发言一句 → 时间轴 / 字幕 / 发言分布 / 最新原话 同步刷新 */
-      const { cols: nextCols, col } = appendSpeakerCol(colsRef.current, sp, MAX_COLS);
-      colsRef.current = nextCols as ChartCol[];
-      setCols(nextCols as ChartCol[]);
-      setNewestT(col.t);
-      setQuoteMeta(`最新原话 · ${col.t} ${col.w}`);
-      setQuoteText(`“${col.q}”`);
-      /* 3) 声纹区文案推进 */
-      const nextIdx = newSpkIdx + 1;
-      setNewSpkIdx(nextIdx);
-      const finished = nextIdx >= NEW_SPEAKERS.length;
-      setVoice({
-        phase: 'bound',
-        title: `${sp.name} 已绑定`,
-        sub: `声纹置信度 ${sp.conf} · 已同步到发言分布、实时字幕与观点立场`,
-        btnLabel: finished ? '已完成采样' : '继续采样新参会人',
-        btnDisabled: finished,
+      setXfiles((prev) => {
+        const next = updater(prev);
+        saveXFiles(next);
+        return next;
       });
-      toast(`新增参会人：${sp.name} · 已同步到各面板`);
-    }, SAMPLE_MS);
-  };
+    },
+    [demoOn]
+  );
+
+  const openXfiles = useCallback(
+    (opts?: { bindCluster?: string; select?: string | 'new' }) => {
+      const hit = opts?.bindCluster ? registry[opts.bindCluster] : null;
+      const bind: BindTarget | null = opts?.bindCluster ? { id: opts.bindCluster, name: (hit && hit.name) || '未知发言人' } : null;
+      setSettingsOpen(false);
+      setXfileState({ open: true, bind, select: opts?.select ?? null });
+    },
+    [registry]
+  );
+
+  const handleSaveXFile = useCallback(
+    (input: XFileInput, id: string | null, bindCluster: string | null): XFileProfile | null => {
+      const norm = normalizeXFileInput(input);
+      const now = Date.now();
+      if (id) {
+        const prev = profiles.find((p) => p.id === id);
+        if (!prev) return null;
+        const rec: XFileProfile = { ...prev, ...norm, updatedAt: now };
+        commitProfiles((list) => upsertXFile(list, rec));
+        toast(`已保存档案：${rec.name}`);
+        return rec;
+      }
+      let rec = createXFile(norm, { existing: profiles, now });
+      if (bindCluster) {
+        const hit = registry[bindCluster];
+        const unknownName = (hit && hit.name) || '未知发言人';
+        rec = enrollXFileVoice(rec, { template: bindCluster, conf: VOICE_ENROLL_CONF, now });
+        commitProfiles((list) => upsertXFile(list, rec));
+        closeXfiles();
+        toast(`已绑定：${unknownName} → ${rec.name} · 声纹 ${VOICE_ENROLL_CONF}`);
+        return rec;
+      }
+      commitProfiles((list) => upsertXFile(list, rec));
+      toast(`已新建档案：${rec.name}`);
+      return rec;
+    },
+    [profiles, registry, commitProfiles, closeXfiles, toast]
+  );
+
+  const handleDeleteXFile = useCallback(
+    (id: string) => {
+      const cur = profiles.find((p) => p.id === id);
+      if (!cur) return;
+      commitProfiles((list) => deleteXFile(list, id));
+      toast(`已删除档案：${cur.name}`);
+    },
+    [profiles, commitProfiles, toast]
+  );
+
+  const handleEnrollXFile = useCallback(
+    (id: string) => {
+      const cur = profiles.find((p) => p.id === id);
+      if (!cur) return;
+      const hasVoice = !!(cur.voice && cur.voice.enrolled);
+      const rec = enrollXFileVoice(cur, {
+        template: hasVoice && cur.voice ? cur.voice.template : `self-${cur.id}`,
+        conf: hasVoice ? '98.1%' : VOICE_ENROLL_CONF,
+      });
+      commitProfiles((list) => upsertXFile(list, rec));
+      toast(`已录入声纹：${rec.name} · ${rec.voice ? rec.voice.samples : 1} 段样本`);
+    },
+    [profiles, commitProfiles, toast]
+  );
+
+  const handleBindXFile = useCallback(
+    (profileId: string, clusterId: string) => {
+      const cur = profiles.find((p) => p.id === profileId);
+      if (!cur) return;
+      const hit = registry[clusterId];
+      const unknownName = (hit && hit.name) || '未知发言人';
+      const rec = enrollXFileVoice(cur, { template: clusterId, conf: VOICE_ENROLL_CONF });
+      commitProfiles((list) => upsertXFile(list, rec));
+      closeXfiles();
+      toast(`已绑定：${unknownName} → ${rec.name} · 声纹 ${VOICE_ENROLL_CONF}`);
+    },
+    [profiles, registry, commitProfiles, closeXfiles, toast]
+  );
+
+  /* 本场发言人被合并 / 删除后，筛选状态回退到「全部」 */
+  useEffect(() => {
+    if (filterWho && !registry[filterWho]) setFilterWho('');
+  }, [registry, filterWho]);
 
   /* mic */
   const [micOff, setMicOff] = useState(false);
@@ -330,7 +388,7 @@ export const MeetingCockpit: React.FC = () => {
     [toast]
   );
 
-  /** 重置本场实时状态（计时 / 字幕 / 发言分布 / 待办 / 声纹 / 筛选）；无演示数据时不自动播放 */
+  /** 重置本场实时状态（计时 / 字幕 / 发言分布 / 待办 / 筛选）；发言人随字幕清空自动归零（不再预设）；无演示数据时不自动播放 */
   const resetSession = useCallback((kind: 'idle' | 'meeting' = 'meeting') => {
     colsRef.current = [];
     moreIdxRef.current = 0;
@@ -338,21 +396,18 @@ export const MeetingCockpit: React.FC = () => {
     setSecs(0);
     setNewestT(null);
     setSelectedT(null);
-    setQuoteMeta('最新原话 · 等待发言');
+    setQuoteRef({ mode: 'idle' });
     setQuoteText(kind === 'idle' ? '“尚未开始会议…”' : '“会议已创建，等待首条发言…”');
     setFilterWho('');
     setTodos([]);
-    setRegistry(cloneSeedRegistry());
-    setOrder([...SEED_ORDER]);
-    setVoice(VOICE_IDLE);
-    setNewSpkIdx(0);
     setPlaying(false);
     setActiveTab('live');
   }, []);
 
   /**
    * 「演示」按钮：把 mock 数据收进按钮，点击后加载示例会议与示例发言（42:31 / 21 条字幕 / 4 条待办），
-   * 并每 3 秒模拟新发言；再次点击退出演示，回到进入前的空会话（无会议 → 待机，新建会议 → 该会议空会话）。
+   * 并用临时示例 X 档案（林知远 / 张明远 / 李敏已录入声纹，王蕾未录入）自动识别 3 位、留下 1 位「未知发言人」；
+   * 再次点击退出演示，回到进入前的空会话（无会议 → 待机，新建会议 → 该会议空会话）。
    */
   const toggleDemo = useCallback(() => {
     if (demoOn) {
@@ -372,18 +427,16 @@ export const MeetingCockpit: React.FC = () => {
     setSecs(42 * 60 + 31);
     setNewestT(null);
     setSelectedT(null);
-    setQuoteMeta('最新原话 · 14:40 张明远');
+    setQuoteRef({ mode: 'latest', t: '14:40', who: 'zhang' });
     setQuoteText('“这样吧，今天先定范围，价格下周再谈一轮。”');
     setFilterWho('');
     setTodos(INITIAL_TODOS);
-    setRegistry(cloneSeedRegistry());
-    setOrder([...SEED_ORDER]);
-    setVoice(VOICE_IDLE);
-    setNewSpkIdx(0);
+    setDemoXfiles(cloneDemoXFiles());
     setPlaying(true);
     setActiveTab('live');
     setDemoOn(true);
-    toast(currentMeeting ? '已加载演示数据 · 当前会议演示中' : '已加载演示数据：示例会议 · 演示中');
+    const tail = '已自动识别 3 位 · 1 位待建档';
+    toast(currentMeeting ? `已加载演示数据 · 当前会议演示中（${tail}）` : `已加载演示数据：示例会议 · 演示中（${tail}）`);
   }, [demoOn, currentMeeting, resetSession, toast]);
 
   const handleCreateMeeting = useCallback(
@@ -464,23 +517,22 @@ export const MeetingCockpit: React.FC = () => {
   useEffect(
     () => () => {
       window.clearTimeout(toastTimer.current);
-      window.clearTimeout(voiceTimer.current);
     },
     []
   );
 
   const themeLabel = theme === 'frost' ? '霜夜' : '晨雾';
-  const voiceRoster = order
-    .map((id) => registry[id])
-    .filter(Boolean)
-    .map((sp) => ({
-      id: sp.id,
-      title: sp.title,
-      av: sp.av,
-      avCls: sp.avCls,
-      conf: sp.conf,
-      bound: sp.bound !== false,
-    }));
+  /* 设置面板「人物 X 档案」区：只读展示档案库 */
+  const xfileRoster = profiles.map((p) => ({
+    id: p.id,
+    name: p.name,
+    role: p.role || p.relation,
+    av: xfileAvatarChar(p.name),
+    avCls: XFILE_TONES[(Number(p.tone) || 0) % 6].avCls,
+    enrolled: !!(p.voice && p.voice.enrolled),
+    samples: (p.voice && p.voice.samples) || 0,
+    conf: (p.voice && p.voice.conf) || '',
+  }));
 
   return (
     <>
@@ -511,6 +563,16 @@ export const MeetingCockpit: React.FC = () => {
                 <Icon name={item.icon} />
               </button>
             ))}
+            <button
+              className="rail-btn"
+              id="railXfile"
+              type="button"
+              aria-label="人物 X 档案"
+              title="人物 X 档案"
+              onClick={() => openXfiles()}
+            >
+              <Icon name="users" />
+            </button>
             <button
               className="rail-btn"
               id="railSettings"
@@ -715,6 +777,7 @@ export const MeetingCockpit: React.FC = () => {
                 }}
                 onFilterClick={pickFilter}
                 onSelectCol={handleSelectCol}
+                onBindUnknown={(id) => openXfiles({ bindCluster: id })}
                 side={
                   <aside className="homeSide" aria-label="发言分布与待办事项">
                     <SharePanel
@@ -774,15 +837,21 @@ export const MeetingCockpit: React.FC = () => {
           onToast={toast}
           theme={theme}
           onTheme={applyTheme}
-          voice={{
-            roster: voiceRoster,
-            phase: voice.phase,
-            title: voice.title,
-            sub: voice.sub,
-            btnLabel: voice.btnLabel,
-            btnDisabled: voice.btnDisabled,
-          }}
-          onVoiceSample={startSampling}
+          xfiles={xfileRoster}
+          onOpenXfiles={() => openXfiles()}
+        />
+      )}
+
+      {xfileState.open && (
+        <XFileDrawer
+          profiles={profiles}
+          bindTarget={xfileState.bind}
+          initialSelect={xfileState.select}
+          onClose={closeXfiles}
+          onSave={handleSaveXFile}
+          onDelete={handleDeleteXFile}
+          onEnroll={handleEnrollXFile}
+          onBind={handleBindXFile}
         />
       )}
 

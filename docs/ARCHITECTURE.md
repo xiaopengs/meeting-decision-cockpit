@@ -6,7 +6,7 @@
 
 ## 1. 方案定位与设计原则
 
-面向 Windows PC 会议场景的实时决策辅助工作台：把会议语音流转化为「3 秒可读」的战术界面，覆盖**实时流（首页双栏：实时字幕 2/3 + 发言分布 / 待办）、立论策略、关键洞察、共识脑图、观点立场矩阵**等工作页签，以及声纹、主题切换与云端 ASR 设置。默认进入为待机空会话，示例（mock）数据收进顶栏「演示」按钮按需加载。
+面向 Windows PC 会议场景的实时决策辅助工作台：把会议语音流转化为「3 秒可读」的战术界面，覆盖**实时流（首页双栏：实时字幕 2/3 + 发言分布 / 待办）、立论策略、关键洞察、共识脑图、观点立场矩阵**等工作页签，以及**人物 X 档案（声纹自动识别，不预设发言人）**、主题切换与云端 ASR 设置。默认进入为待机空会话，示例（mock）数据收进顶栏「演示」按钮按需加载。
 
 | 原则 | 落地方式 |
 | --- | --- |
@@ -59,7 +59,8 @@
 │  LivePanel（实时字幕/时间轴） · SharePanel（发言分布） · TodoPanel（待办）    │
 │  StrategyPanel（立论策略） · InsightsPanel（关键洞察） · MapPanel（共识脑图） │
 │  StancePanel（立场矩阵·动态列） · HistoryPanel（历史会议回放 + 面板内搜索）  │
-│  PanelEmpty（待机空态占位） · SettingsPanel（主题/三引擎/隐私/声纹采样抽屉）  │
+│  XFileDrawer（人物 X 档案抽屉） · PanelEmpty（待机空态占位）                   │
+│  SettingsPanel（主题/三引擎/隐私/人物 X 档案入口抽屉）                        │
 │  cockpit.css（CSS 变量 + 晨雾/霜夜主题 + 响应式）· icons.tsx · data.ts       │
 ├────────────────────────────────────────────────────────────────────────────┤
 │ 集成层  src/hooks/useMeetingStream.ts · src/types/meeting.ts                 │
@@ -70,7 +71,8 @@
 │  asrSettings.js：三引擎默认值/归一化/校验/localStorage 持久化/云知声热词计数  │
 │  tencentAsr.js：腾讯云 v2 签名 URL / 响应解析 / 探测 / 流式会话客户端        │
 │  unisoundAsr.js：云知声 Bearer / start 帧 / 探测 / 流式会话 / 错误码映射      │
-│  speakerRegistry.js：发言人注册表 / 发言分布最大余数法 / 新增发言人追加字幕列 │
+│  speakerRegistry.js：本场发言人注册表（派生/归档兜底）/ 发言分布最大余数法     │
+│  xfileProfiles.js：人物 X 档案模型/校验/持久化/声纹匹配 → 本场发言人派生      │
 │  cockpitSearch.js：历史会议内搜索（会议卡片 / 发言记录）                     │
 ├────────────────────────────────────────────────────────────────────────────┤
 │ 原生层  src-tauri/src/（Rust，Tauri 2.0 命令与事件）                         │
@@ -79,7 +81,8 @@
 │  privacy.rs（WDA 防录屏）· voiceprint.rs（余弦匹配三级判决 + Rust 单测）      │
 ├────────────────────────────────────────────────────────────────────────────┤
 │ 存储与外部服务                                                               │
-│  localStorage[meeting-cockpit.asr.v1]（当前）→ 规划：SQLite + sqlite-vec     │
+│  localStorage[asr.v1 / agent.v1 / meetings.v1 / current-meeting.v1 /         │
+│   xfiles.v1]（当前）→ 规划：SQLite + sqlite-vec                               │
 │  腾讯云 ASR wss://asr.cloud.tencent.com/asr/v2/{appId}                       │
 │  云知声 MaaS wss://maas-api.unisound.com/v2/audio/asr/realtime?model=u2-asr  │
 └────────────────────────────────────────────────────────────────────────────┘
@@ -88,7 +91,7 @@
 ### 3.2 展现层（`src/cockpit/`）
 
 - **状态集中**：`MeetingCockpit.tsx` 用 React 内置 `useState / useRef / useCallback` 持有全部界面状态（当前页签、频率分段、演示开关 `demoOn`、筛选、播放、设置抽屉、Toast 等），各面板通过 props 接收数据与回调，没有引入全局 store（`zustand` 仅在 `package.json` 依赖中预留，尚未启用）。历史会议搜索词由 `HistoryPanel` 内部持有，不再跨面板共享。
-- **演示数据与单一数据源**：`src/core/speakerRegistry.js` 提供 `SPEAKERS` / `SPEAKER_ORDER` / `NEW_SPEAKERS` 及 `computeShares()`、`registerSpeaker()`、`bindSpeaker()`、`appendSpeakerCol()`；`data.ts` 提供 `ChartCol`、`STANCE_ROWS`、`ARGUE`、`INSIGHTS`、`HISTORY`、`INITIAL_TODOS`、`MORE_COLS` 等类型化数据（与原型同步），**仅在点击顶栏「演示」按钮后渲染**。默认 `demoOn=false`：`currentMeeting=null`、`cols=[]`、`secs=0`、`todos=[]`，标题行「尚未开始会议」、各分析面板显示 `PanelEmpty`；点击「演示」后载入 `SEED_MEETING` + `INITIAL_COLS`（21 条）+ `INITIAL_TODOS` 并开始播放，计时与每 3 秒追加一列（超出 `MAX_COLS = 21` 后头部轮转）只在 `playing && demoOn` 时运行；再次点击「退出演示」恢复 `demoBaseRef` 记录的进入前会话（无会议 → 待机；新建会议 → 该会议空会话），演示数据不写入会议档案、不持久化。发言分布、筛选 chips、时间轴、字幕、立场矩阵列均从同一注册表派生。`src/core/cockpitSearch.js` 提供 `meetingCardText` / `meetingMatches` / `lineMatches` / `visibleMeetings` / `visibleLines` 等纯函数，供 `HistoryPanel` 面板内搜索复用并单测（已移除跨面板的全局搜索与各面板的 `matchesText` 过滤）。`src/core/agentSettings.js` 与 `src/core/meetingSetup.js` 提供会议 Agent 配置与新建会议档案的纯逻辑，由 `SettingsPanel`（`AgentFields`）、`MeetingWizard`、`HistoryPanel`、`MeetingCockpit` 共用。
+- **演示数据与单一数据源**：`src/core/xfileProfiles.js` 提供人物 X 档案（`XFILE_STORAGE_KEY='meeting-cockpit.xfiles.v1'`、`normalizeXFileInput`、`validateXFileInput`、`createXFile`、`loadXFiles / saveXFiles / upsertXFile / deleteXFile`、`enrollXFileVoice`、`speakerFromXFile`、`unknownSpeaker`、`clusterOrderFromCols`、`buildSessionSpeakers`、`DEMO_XFILES / cloneDemoXFiles`），`src/core/speakerRegistry.js` 提供 `SPEAKERS` / `SPEAKER_ORDER`（归档回放兜底）、`ARCHIVE_SPEAKERS`、`speakerById`、`speakerOfCol`、`speakerByName`、`computeShares()` 等；本场 `order = clusterOrderFromCols(cols)`、`registry = buildSessionSpeakers(profiles, order).registry`：声纹簇命中档案声纹模板（`voice.enrolled && voice.template === 簇 id`）→ 实名 + 置信度 + 档案配色，否则 `unknownSpeaker` 生成「未知发言人 N」；没有字幕就没有发言人（待机 / 新建会议后 `order = []`，发言分布空态「尚未识别到发言人」）。`data.ts` 提供 `ChartCol`、`STANCE_ROWS`、`ARGUE`、`INSIGHTS`、`HISTORY`、`INITIAL_TODOS`、`MORE_COLS` 等类型化数据（与原型同步），**仅在点击顶栏「演示」按钮后渲染**。默认 `demoOn=false`：`currentMeeting=null`、`cols=[]`、`secs=0`、`todos=[]`，标题行「尚未开始会议」、各分析面板显示 `PanelEmpty`；点击「演示」后载入 `SEED_MEETING` + `INITIAL_COLS`（21 条）+ `INITIAL_TODOS` 并开始播放，计时与每 3 秒追加一列（超出 `MAX_COLS = 21` 后头部轮转）只在 `playing && demoOn` 时运行；再次点击「退出演示」恢复 `demoBaseRef` 记录的进入前会话（无会议 → 待机；新建会议 → 该会议空会话），演示数据不写入会议档案、不持久化。发言分布、筛选 chips、时间轴、字幕、立场矩阵列均从同一派生注册表渲染；演示模式用 `demoXfiles` 临时副本，改名 / 改关系 / 绑定 / 录入声纹后全站实时联动（最新原话只存模式 / 时间 / 簇 id，姓名随档案派生）。`src/core/cockpitSearch.js` 提供 `meetingCardText` / `meetingMatches` / `lineMatches` / `visibleMeetings` / `visibleLines` 等纯函数，供 `HistoryPanel` 面板内搜索复用并单测（已移除跨面板的全局搜索与各面板的 `matchesText` 过滤）。`src/core/agentSettings.js` 与 `src/core/meetingSetup.js` 提供会议 Agent 配置与新建会议档案的纯逻辑，由 `SettingsPanel`（`AgentFields`）、`MeetingWizard`、`HistoryPanel`、`MeetingCockpit` 共用。
 - **新建会议向导**：`MeetingWizard.tsx` 是三步（会议信息 → 识别模型 → 大模型 + 创建确认）受控组件，持有三组草稿与字段错误；`AgentFields.tsx` 是设置抽屉与向导共用的会议 Agent 字段组（`prefix` 区分 DOM id：设置 `agent*` / 向导 `wizAgent*`）。创建成功后 `MeetingCockpit.handleCreateMeeting` 保存全局默认配置、落会议档案、重置本场会话；`HistoryPanel` 合并「新建的进行中会议 + 4 场归档会议」，当前会议自动置顶选中并随实时字幕同步。设计细节见 [NEW_MEETING_FLOW.md](./NEW_MEETING_FLOW.md)。
 - **设计系统**：`cockpit.css`（与原型内联样式同源）以 `:root` CSS 变量定义颜色与字体（`--ink #111315`、`--mint #d9ebe5`、`--mint-ink #27584e`、`--lilac`、`--pink`、`--soft`、`--line` 等）与 DM Sans / 系统中文字体栈；组件样式通过语义类名组织（`.panel`、`.liveCard`、`.stanceRow`、`.settingsPanel` 等）。共 148 处 `var(--…)` 引用。Tailwind / PostCSS 配置已就绪，但当前视觉体系由手写 CSS 变量实现（`cockpit.css` 未引入 `@tailwind` 指令）。
 - **图标与剪贴板**：`icons.tsx` 内联 SVG 精灵；`clipboard.ts` 封装 `navigator.clipboard` 并带 `execCommand` 降级。
@@ -103,6 +106,8 @@
 | `meetingSetup.js` | 新建会议：会议信息归一化与校验、日期派生（`MM-DD` / 星期 / 中文日期）、ASR 与大模型快照（不含凭证）、`createMeeting` 生成会议档案、已创建会议与当前会议 id 持久化、历史会议视图适配（进行中/已归档标签、发言列表、发布/配置标签） | `MEETING_STORAGE_KEY`、`CURRENT_MEETING_KEY`、`MEETING_TYPES`、`SEED_MEETING`、`parseParticipants`、`validateMeetingInput`、`normalizeMeetingInput`、`createMeeting`、`normalizeMeetingRecord`、`loadCreatedMeetings`、`saveCreatedMeetings`、`appendCreatedMeeting`、`loadCurrentMeetingId`、`saveCurrentMeetingId`、`asrSnapshot`、`agentSnapshot`、`meetingToHistoryItem`、`meetingEyebrow`、`colsToHistoryLines` |
 | `tencentAsr.js` | 腾讯云实时语音识别 v2：参数按字典序拼接、HMAC-SHA1 + Base64 + URL 编码签名、`slice_type` 结果解析、连通性探测、流式会话（PCM 帧 + end 控制帧） | `buildTencentRealtimeUrl`、`parseTencentAsrResponse`、`probeTencentAsr`、`createTencentAsrClient`；并透传 `asrSettings.js` 导出保持兼容 |
 | `unisoundAsr.js` | 云知声 MaaS 实时转写：URL 构造、Bearer 握手头、`start` 帧（布尔字段传字符串）、ResultVO 解析与错误码提示、探测（无原生 transport 时为协议预检）、流式会话（`sendPcm` / `heartbeat` / `end` / `close`） | `buildUnisoundRealtimeUrl`、`buildUnisoundAuthHeaders`、`buildUnisoundStartFrame`、`parseUnisoundAsrResponse`、`probeUnisoundAsr`、`createUnisoundAsrClient` |
+| `xfileProfiles.js` | 人物 X 档案：字段归一化与校验（姓名 2–20 字、关系四类）、头像配色（我方 0 / 竞品 3 / 客户方 1·2 / 其他 4·5 交替）、档案库 `localStorage` 读写、声纹录入 / 重采样、未匹配簇生成「未知发言人 N」、本场发言人派生 | `XFILE_STORAGE_KEY`、`XFILE_RELATIONS`、`XFILE_TONES`、`VOICE_ENROLL_CONF`、`normalizeXFileInput`、`validateXFileInput`、`createXFile`、`loadXFiles`、`saveXFiles`、`upsertXFile`、`deleteXFile`、`enrollXFileVoice`、`xfileVoiceLabel`、`speakerFromXFile`、`unknownSpeaker`、`clusterOrderFromCols`、`buildSessionSpeakers`、`DEMO_XFILES`、`cloneDemoXFiles` |
+| `speakerRegistry.js`（归档兜底） | `speakerById` 先查本场派生注册表 → 归档发言人 → 首位 → 占位；`speakerOfCol` 按 `col.segs[0][0]` 归属；`computeShares` 按发言段权重最大余数法派发百分比 | `SPEAKERS`、`SPEAKER_ORDER`、`ARCHIVE_SPEAKERS`、`NEW_SPEAKERS`、`speakerById`、`speakerOfCol`、`speakerByName`、`computeShares`、`registerSpeaker`、`bindSpeaker`、`appendSpeakerCol`、`addMin`、`MAX_COLS` |
 | `*.d.ts` | 为上述纯 JS 模块提供 TypeScript 类型声明，供 `tsc` 严格模式检查 | 同名类型与函数声明 |
 
 ### 3.4 集成层（`src/hooks/`、`src/types/`）
@@ -144,11 +149,11 @@ meeting-decision-cockpit/
 │   ├── types/meeting.ts        # 领域类型
 │   ├── hooks/useMeetingStream.ts
 │   ├── core/                   # 纯逻辑模块 + d.ts（见 3.3）
-│   └── cockpit/                # 展现层组件（含 MeetingWizard / AgentFields）、data、icons、clipboard、cockpit.css
+│   └── cockpit/                # 展现层组件（含 MeetingWizard / AgentFields / XFileDrawer）、data、icons、clipboard、cockpit.css
 ├── src-tauri/                  # Cargo.toml / tauri.conf.json / capabilities / src/*.rs
 │   └── audio-core/             # meeting-audio-core：framer / rms / pump / convert / wasapi_driver + tests/
 ├── scripts/                    # 工具脚本（verify-windows.ps1/.cmd：Windows 本机一键编译验证）
-├── tests/                      # node:test 用例（decisionEngine / tencentAsr / unisoundAsr / speakerRegistry / cockpitSearch / agentSettings / meetingSetup）+ e2e/cockpit.e2e.mjs（Chromium CDP 功能测试）
+├── tests/                      # node:test 用例（decisionEngine / tencentAsr / unisoundAsr / speakerRegistry / xfileProfiles / cockpitSearch / agentSettings / meetingSetup）+ e2e/cockpit.e2e.mjs（Chromium CDP 功能测试）
 ├── docs/                       # 本文档、新建会议流程、构建指南、选型、PRD、数据库脚本、截图
 ├── README.md / TEST_REPORT.md
 ```
@@ -217,7 +222,7 @@ sequenceDiagram
 2. 第 1 步「会议信息」：`validateMeetingInput` 校验标题（2–40 字）、项目（≤30 字）、类型（6 类）、日期（真实 `YYYY-MM-DD`）、时间（`HH:mm`）、参会人（≤12 位、单个 ≤20 字，支持 `,，、;；\n` 分隔）。
 3. 第 2 步「识别模型（ASR）」：三引擎卡片与对应凭证字段；云端引擎「测试连接」调用 `probeTencentAsr`（真实 WebSocket 握手）或 `probeUnisoundAsr`（协议预检 / 注入 `connect` 时真实握手）；进入下一步前执行 `validateAsrSettings`。
 4. 第 3 步「大模型（会议 Agent）」：`AgentFields`（服务商预设自动填 Base URL、Key 显示/隐藏、思考档位）与「测试连接」→ `probeAgentModel` 真实请求 `GET {baseUrl}/models`（Anthropic `/v1/models`），返回延迟与 `modelAvailable`；下方 6 行创建确认摘要随表单实时汇总。
-5. 「创建会议」：三项联合校验（失败跳回第一个出错步骤）→ 保存全局默认 → `createMeeting` 生成 `mtg-YYYYMMDD-xxxx`（`live`，仅快照标签，无凭证）→ 持久化会议列表与当前会议 id → `resetSession()` 重置计时/字幕/发言分布/待办/声纹/筛选/立场列，并进入待机空会话（`playing=false`、`demoOn=false`，不自动开始计时与播放，需要预览可点「演示」） → 关闭向导 → 更新标题行 → 历史会议置顶选中 → Toast。
+5. 「创建会议」：三项联合校验（失败跳回第一个出错步骤）→ 保存全局默认 → `createMeeting` 生成 `mtg-YYYYMMDD-xxxx`（`live`，仅快照标签，无凭证）→ 持久化会议列表与当前会议 id → `resetSession()` 重置计时/字幕/发言分布（空态）/待办/本场发言人与声纹匹配（X 档案库保留）/筛选/立场列，并进入待机空会话（`playing=false`、`demoOn=false`，不自动开始计时与播放，需要预览可点「演示」） → 关闭向导 → 更新标题行 → 历史会议置顶选中 → Toast。
 6. 历史会议：`HistoryPanel` 以 `meetingToHistoryItem` 把当前进行中会议与实时 `cols` / `secs` 合并为视图项，排在归档会议之前；当前会议无发言时展示空态，发言随实时字幕同步；`meetingCardText` 纳入项目/类型/ASR/模型标签及全部发言文本，供 `HistoryPanel` 面板内搜索框 `#searchInput` 匹配（只过滤会议卡片与发言记录，不影响其它面板）。
 7. 刷新恢复：挂载时读取 `meeting-cockpit.current-meeting.v1`，命中已创建会议则设为当前会议并重置会话（计时归零、字幕空态）。
 
@@ -227,11 +232,12 @@ sequenceDiagram
 | --- | --- | --- |
 | `activeTab: 'live' \| 'strategy' \| 'insights' \| 'map' \| 'stance' \| 'history'` | `MeetingCockpit` | 六个工作页签，左侧导航（rail）与顶部 tabs 同步 |
 | `theme: 'frost' \| 'mist'` | `MeetingCockpit` | 写入 `<html data-theme>` 与 `localStorage[mdc-theme]`，首屏预置脚本避免闪烁 |
-| `registry` / `order` | `MeetingCockpit` | 发言人注册表与顺序（唯一数据源）；采样绑定/新增后全站面板同步派生 |
+| `order` / `registry`（派生） | `MeetingCockpit`（`useMemo`） | `order = clusterOrderFromCols(cols)`（声纹簇按首次出现顺序）；`registry = buildSessionSpeakers(profiles, order).registry` 由 X 档案声纹匹配派生（命中实名 / 未命中「未知发言人 N」）；无预设发言人，无字幕即无发言人 |
+| `xfiles` / `demoXfiles` / `xfileState` | `MeetingCockpit` | `xfiles` 为持久化档案库（`meeting-cockpit.xfiles.v1`，`loadXFiles` 初始化）；`demoXfiles` 为演示用临时副本（进入演示 `cloneDemoXFiles()`，退出清空）；`profiles = demoOn ? demoXfiles : xfiles`。`commitProfiles` 在演示态只改副本、非演示态写 `saveXFiles`。`xfileState = { open, bind, select }` 控制 `XFileDrawer`（`bind` 非空为绑定模式） |
+| `quoteRef` | `MeetingCockpit` | 最新原话 / 回看的出处：`{ mode: 'idle' \| 'latest' \| 'review', t, who }`；`quoteMeta` 的发言人姓名由 `speakerById(registry, order, who)` 实时派生（改档案名即联动） |
 | `cols: ChartCol[]` | `MeetingCockpit` | 实时流演示列，定时器每 3 秒追加，超过 21 列轮转；发言分布由 `computeShares(cols, order)` 实时计算 |
 | `playing` / `filterWho` / `selectedT` | `MeetingCockpit` | 暂停播放（非演示模式下点击仅提示「当前没有实时流」）、跨面板共享的发言人筛选、点击回看 |
 | `demoOn` / `demoBaseRef` | `MeetingCockpit` | 演示模式开关（默认 `false`）与进入演示前的会话基线；演示计时与每 3 秒 `appendCol` 仅在 `playing && demoOn` 时运行；`demoOn=false` 时立论策略 / 洞察 / 立场 / 脑图渲染 `PanelEmpty` |
-| `voice: { phase, title, sub, btnLabel, btnDisabled }` | `MeetingCockpit` | 声纹采样状态机：idle → sampling(2.4s) → bound；先绑定发言人B，再依次新增 C / D |
 | `mode: 'subtitle' \| 'chart'` | `LivePanel` 内部 | 实时流形态切换，默认「实时字幕」 |
 | 选中格 `{ row, col }` / 聚焦列 `focus` | `StancePanel` 内部 | 观点立场矩阵选格看建议、点列头聚焦/取消；列数为 `order.length`（CSS 变量 `--st-cols`） |
 | 当前历史会议 `cur` / 搜索词 `q` | `HistoryPanel` 内部 | 归档会议 / 进行中会议切换与回放；新建的进行中会议自动选中；面板内搜索框 `#searchInput` 只过滤本面板的会议卡片与发言记录，空词恢复全部，无命中显示 `#histNoHit` |
@@ -240,9 +246,11 @@ sequenceDiagram
 | `wizardOpen: boolean` | `MeetingCockpit` | 新建会议向导开关；关闭或取消不写入任何存储 |
 | 向导草稿（meeting / asr / agent / 错误 / 测试状态 / step） | `MeetingWizard` 内部 | 三步向导的受控表单状态与字段级错误，创建成功回调 `onCreated({ input, asr, agent })` |
 | 设置表单与测试状态 | `SettingsPanel` 内部 | 引擎、ASR 字段、会议 Agent 字段、字段错误、测试中/成功/失败、防录屏开关 |
+| 档案抽屉 | `XFileDrawer` 内部 | `sel`（档案 id 或 `'new'`）、`draft`、`errors`、`sampling`（2.4s → `onEnroll`）、`dirty`；`bindTarget` 非空时显示绑定横幅、列表「绑定」按钮，新建时保存按钮为「保存并绑定」 |
 
-- **键盘**：`Ctrl/Cmd + K` 切到「历史会议」页签并聚焦面板内搜索框 `#searchInput`（随后全选）；`Esc` 关闭设置抽屉 / 新建会议向导。
+- **键盘**：`Ctrl/Cmd + K` 切到「历史会议」页签并聚焦面板内搜索框 `#searchInput`（随后全选）；`Esc` 关闭设置抽屉 / X 档案抽屉 / 新建会议向导。
 - **已移除的顶部元素**：标题行不再有搜索框、不再有「决策准备度」指标与对应的决策推演弹窗（`InsightModal`，原 `#openModal` / `#modal`），也不再有「声纹识别准确率」指标；`.metrics` 只保留「会议已进行」计时，顶栏新增「演示 / 退出演示」按钮 `#demoBtn`。
+- **已移除的预设发言人**：不再有 `SEED_REGISTRY` / `SEED_ORDER` 与 `NEW_SPEAKERS` 驱动的新增 C / D 流程，设置面板也没有「参会人与声纹 · 开始采样」；`SPEAKERS` / `SPEAKER_ORDER` 仅作为归档会议回放兜底。
 - **可访问性**：页签使用 `role="tab"` / `aria-selected`，字幕列表 `role="log" aria-live="polite"`，形态切换与开关使用 `aria-pressed` / `role="switch"` + `aria-checked`，行选择使用 `aria-pressed`。
 
 ## 7. 响应式与视觉规范
@@ -273,7 +281,7 @@ sequenceDiagram
 | 模型 | 位置 | 用途 |
 | --- | --- | --- |
 | `TranscriptEvent` | `types/meeting.ts`、`lib.rs`（camelCase 序列化） | 转写事件：`utteranceId`、`track`、`speakerId/Name`、`confidence`、`text`、`isFinal`、`timestampMs` |
-| `XFileProfile` / `CubeCoordinate` | `types/meeting.ts`、`DATABASE_SCHEMA.sql` | 人物档案（角色、关系、192 维声纹、观点、项目、立场三维坐标） |
+| `XFileProfile` / `CubeCoordinate` | `core/xfileProfiles.js`、`types/meeting.ts`、`DATABASE_SCHEMA.sql` | 人物 X 档案：`id / name / relation(我方\|客户方\|竞品\|其他) / role / org / background / personality[] / viewpoints[] / voice{enrolled,samples,conf,template,updatedAt} / tone / createdAt / updatedAt`（JSON 存 `localStorage[meeting-cockpit.xfiles.v1]`）；另含 192 维声纹、项目、立场三维坐标（规划） |
 | `MindmapNode` / `MindmapBranch` | `types/meeting.ts`、`DATABASE_SCHEMA.sql` | 共识脑图节点（`locked` 人工锁）与分支 |
 | `TacticItem` / `LoopholeAlert` | `types/meeting.ts` | 立论策略（问题讨论点 × 切入点 / 逻辑 / 漏洞）与漏洞预警条目 |
 | `AsrSettings` | `core/asrSettings.js` | 三引擎配置；持久化键 `meeting-cockpit.asr.v1` |
@@ -295,9 +303,9 @@ SQLite 侧已给出 6 张表的建表脚本（`docs/DATABASE_SCHEMA.sql`）：`m
 
 | 层级 | 工具 | 覆盖 |
 | --- | --- | --- |
-| 领域逻辑 | `node --test`（`npm test`，60 项） | `decisionEngine`：断句、声纹三级判决、质心更新、导图锁保护、3D 投影、漏洞启发式、工程完整性；`tencentAsr`：设置归一/校验/持久化、签名 URL、结果解析、探测、流式会话、设置面板要素；`unisoundAsr`：设置归一、热词解析计数、校验规则、URL/Bearer/start 帧、ResultVO 解析、探测、流式会话、工程完整性；`speakerRegistry`：注册表/发言分布最大余数法/新增发言人追列；`cockpitSearch`：会议与发言搜索；`agentSettings`：服务商预设/校验/持久化/探测状态码映射；`meetingSetup`：会议输入校验/会议档案/凭证隔离/历史视图适配 |
+| 领域逻辑 | `node --test`（`npm test`，76 项） | `decisionEngine`：断句、声纹三级判决、质心更新、导图锁保护、3D 投影、漏洞启发式、工程完整性；`tencentAsr`：设置归一/校验/持久化、签名 URL、结果解析、探测、流式会话、设置面板要素；`unisoundAsr`：设置归一、热词解析计数、校验规则、URL/Bearer/start 帧、ResultVO 解析、探测、流式会话、工程完整性；`speakerRegistry`：注册表/发言分布最大余数法/本场派生与归档兜底；`xfileProfiles`：档案归一化/校验/头像配色/持久化/声纹录入与重采样/未知发言人编号/`buildSessionSpeakers` 声纹匹配；`cockpitSearch`：会议与发言搜索；`agentSettings`：服务商预设/校验/持久化/探测状态码映射；`meetingSetup`：会议输入校验/会议档案/凭证隔离/历史视图适配 |
 | 类型与构建 | `tsc`（strict、noEmit）+ `vite build` | 全量 `src/` 类型检查与产物打包 |
-| 真实浏览器 E2E（React） | `npm run test:ui`（`tests/e2e/cockpit.e2e.mjs`，158 项断言） | 自托管 `dist` + Chromium headless（CDP）真实点击与输入：主题、初始待机空会话与「演示 / 退出演示」开关、采样绑定与新增发言人联动、筛选、历史会议与面板内搜索（含 `⌘K`）、立论策略、洞察/待办/脑图的空态与演示态、移动端无溢出、新建会议三步向导（含本地模拟 LLM 端点的真实 HTTP 探测）、创建后不自动播放示例数据、持久化与会话重置、演示退出恢复基线、刷新恢复、已移除的决策准备度/声纹识别准确率/推演弹窗、零 JS 异常 |
+| 真实浏览器 E2E（React） | `npm run test:ui`（`tests/e2e/cockpit.e2e.mjs`，178 项断言） | 自托管 `dist` + Chromium headless（CDP）真实点击与输入：主题、初始待机空会话与「演示 / 退出演示」开关、人物 X 档案抽屉（查看 / 校验 / 新建 / 录入声纹 / 改名全站联动）、未知发言人点击建档绑定、真实档案库持久化与删除、筛选、历史会议与面板内搜索（含 `⌘K`）、立论策略、洞察/待办/脑图的空态与演示态、移动端无溢出、新建会议三步向导（含本地模拟 LLM 端点的真实 HTTP 探测）、创建后不自动播放示例数据、持久化与会话重置、演示退出恢复基线、刷新恢复、已移除的决策准备度/声纹识别准确率/推演弹窗、零 JS 异常 |
 | 原型静态与交互 | 浏览器 / CDP 脚本（手动走查，见 `TEST_REPORT.md`） | 各页签渲染、形态切换、设置校验与持久化、新建会议向导全流程、响应式无溢出、控制台零报错 |
 | Rust | `cargo test`（`voiceprint.rs` 内嵌测试） | 余弦相似度与三级阈值判决 |
 | Rust 音频核心 | `cd src-tauri/audio-core && cargo test`（lib 31 项 + 边界集成 21 项） | 帧切分/零拷贝直写、RMS（AVX-512/AVX2/标量一致性、`-32768` 溢出）、格式转换回退、内录状态机 21 项边界（静音补帧、长休眠、不连续、设备错误退避/重连、背压、关闭、1 小时时钟零漂移、混合包长守恒等） |

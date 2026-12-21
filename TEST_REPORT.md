@@ -341,4 +341,63 @@ node /tmp/probe_proto_v7.mjs  # 原型 CDP 探测 23 项（临时脚本，不入
 - 演示模式是纯前端会话态：不写入 `meeting-cockpit.meetings.v1`、刷新后不恢复（回到待机或上次创建的会议）；退出演示只恢复进入前的会话基线，不保留演示期间新增的发言。
 - 非演示模式下点击实时流播放按钮仅提示「当前没有实时流 · 点击顶部『演示』加载示例数据」，不会凭空产生字幕。
 - 4 场归档会议（`HISTORY`）仍作为静态历史档案保留在历史会议面板中，不属于演示开关控制范围。
-- 原「决策推演」弹窗与顶部「决策准备度 / 声纹识别准确率」指标已整体删除（React 与原型同步），设置抽屉内的声纹采样 / 绑定功能保留。
+- 原「决策推演」弹窗与顶部「决策准备度 / 声纹识别准确率」指标已整体删除（React 与原型同步）；设置抽屉内的声纹采样 / 绑定功能在 v7 保留，v8 起由「人物 X 档案」抽屉（见第 11 节）取代。
+
+## 11. 人物 X 档案与声纹自动识别（移除预设发言人）（2026-12-21）
+
+### 11.1 变更范围
+
+- **新增领域模块 `src/core/xfileProfiles.js`（+ `.d.ts`）**：人物 X 档案模型（姓名 / 人物关系 / 职务角色 / 单位 / 身份背景 / 性格标签 / 观点主张 / 声纹 `{enrolled, samples, conf, template}` / 配色 `tone`）；`normalizeXFileInput`、`validateXFileInput`（姓名 2–20 字、关系四选一）、`createXFile` / `nextTone`、`loadXFiles / saveXFiles / upsertXFile / deleteXFile`（`localStorage['meeting-cockpit.xfiles.v1']`）、`enrollXFileVoice`、`xfileVoiceLabel`、`speakerFromXFile`、`unknownSpeaker`、`clusterOrderFromCols`、`buildSessionSpeakers`（声纹模板精确匹配 → 实名；未命中按出现顺序编号「未知发言人 N」）、`DEMO_XFILES / cloneDemoXFiles`。
+- **发言人注册表改为派生**：`src/core/speakerRegistry.js` 新增 `speakerOfCol(col, registry, order)`（按 `col.segs[0][0]` 归属），`speakerById` 先查本场派生 → 归档 → 首位 → 占位；`SPEAKERS` / `SPEAKER_ORDER` 仅作归档回放兜底（`ARCHIVE_SPEAKERS`）。移除 `SEED_REGISTRY` / `SEED_ORDER` 驱动的预设发言人与「开始采样 → 绑定发言人B → 新增 C / D」流程。
+- **React 端**：新增 `src/cockpit/XFileDrawer.tsx`（左侧档案列表 + 右侧编辑表单：姓名 / 关系 / 职务 / 单位 / 身份背景 / 性格 / 观点主张 / 声纹录入 2.4s / 保存 / 删除；绑定模式横幅 + 列表「绑定」按钮 + 「保存并绑定」）；`MeetingCockpit.tsx` 持有 `xfiles / demoXfiles / xfileState / quoteRef`，`order = clusterOrderFromCols(cols)`、`registry = buildSessionSpeakers(profiles, order).registry` 实时派生，`#railXfile` 侧栏入口；`LivePanel` 未知发言人标签改为可点击按钮「未识别 · 点击建档」（`data-bind-who`）、无字幕时当前发言条显示「等待发言」；`SharePanel` 空态 `#shareEmpty`「尚未识别到发言人」、未知发言人列加 `is-unknown` 与「待建档」；`StancePanel` 列头 / 格内发言人取派生注册表、未知列加 `is-unknown`；`SettingsPanel` 原「参会人与声纹」区替换为「人物 X 档案」区（`#xfileSection`，chip 列表 / 空态引导 / `#openXfiles`「管理 X 档案」）；`cockpit.css` 追加 v8 段。
+- **单文件原型 `prototype/meeting_decision_cockpit.html`**：同步全部结构与逻辑（同样 DOM id 与类名）：`#railXfile`、`#xfileSection`、`#xfileDrawer` / `#xfList` / `#xfEditor` / `#xfBindBanner` / `#xfForm` / `#voiceBox` / `#xfSave` / `#xfDelete`、`buildSessionSpeakers` / `rebuildSessionSpeakers` / `speakerOfCol` / `renderShare` 空态 / `syncStanceSpeakers` / `refreshSpeakerUi`；`toggleDemo` 进入时 `cloneDemoXFiles()` 并在 toast 追加「（已自动识别 3 位 · 1 位待建档）」，退出清空；`resetLiveForMeeting` / `#wizCreate` 清空本场发言人（保留真实档案库）。
+- **测试**：新增 `tests/xfileProfiles.test.mjs`（16 项）；`tests/decisionEngine.test.mjs` 第 26 项改为新模型断言（并断言旧 `voiceSampleBtn` / `参会人与声纹` / `NEW_SPEAKERS` / `onSpeakerBorn` / `resetRegistryToSeed` 已移除、双端文件与关键 id 同步）；`tests/e2e/cockpit.e2e.mjs` 重写 T1 待机 / 演示断言、T2 分布与未知发言人断言、T4–T9（X 档案抽屉 / 绑定 / 改名联动 / 筛选 / 新字幕 / 立场矩阵），新增 T14b（真实档案库全流程）。
+
+### 11.2 执行命令与结果
+
+```bash
+npm run build             # tsc 严格类型检查 + vite build：通过（dist css 110.83 KB / js 296.18 KB / cedar 564.40 KB + thumb 37.52 KB）
+npm test                  # 76 项：全部通过（原 60 项 + xfileProfiles 16 项）
+npm run test:ui           # npm run build + node tests/e2e/cockpit.e2e.mjs：178/178 通过
+npm run test:agent:unit   # 37 项：全部通过（无回归）
+E2E_SHOTS=/tmp/e2e_shots_v8 node tests/e2e/cockpit.e2e.mjs   # 带截图复跑：178/178 通过，零 JS 异常 / 零 console.error
+node probe_proto_v8.mjs   # 原型 CDP 探测 63 项（临时脚本，不入库）：63/63 通过，零 JS 异常
+```
+
+| 套件 | 用例/断言数 | 通过 | 失败 | 说明 |
+| --- | --- | --- | --- | --- |
+| `npm test`（含新增 `xfileProfiles.test.mjs`） | 76 | 76 | 0 | 新增 16 项：归一化 / 校验 / 头像配色与关系 / 持久化与损坏回退 / 声纹录入与重采样 / 未知发言人编号 / `buildSessionSpeakers` 匹配 / 演示档案克隆 |
+| `tests/e2e/cockpit.e2e.mjs` | 178 | 178 | 0 | 原 158 项按 v8 调整并新增 20 项（T4–T9 重建 + T14b） |
+| 原型 CDP 探测（临时脚本，不入库） | 63 | 63 | 0 | 待机空态、演示自动识别（3 + 1 未知）、抽屉查看 / 校验 / 新建 / 录入、改名联动、未知发言人点击建档绑定王蕾、退出演示复原、真实库持久化 / 刷新 / 删除、设置入口、晨雾主题、零 JS 异常 |
+| `npm run test:agent:unit` | 37 | 37 | 0 | 无回归 |
+
+### 11.3 端到端覆盖调整（`tests/e2e/cockpit.e2e.mjs`）
+
+| 用例 | v8 断言要点 |
+| --- | --- |
+| T1 初始渲染 | 待机：`#shareEmpty`「尚未识别到发言人」、`#shareBody .shareCol` 0 个、chips 仅「全部」、当前发言条「等待发言」、`#railXfile` 存在且抽屉未挂载；演示：`shareOrder === 'zhang,us,li,b'`、`shareUnknown === 'b'`、toast 含「已自动识别 3 位 · 1 位待建档」 |
+| T2 初始数据 | 演示分布 `zhang,us,li,b` = `32,42,14,12`；chips `全部*,张明远,林知远,李敏,未知发言人 1`；未知列标「待建档」、字幕 `.subTag.is-unknown` 3 个且 `data-bind-who === 'b'` |
+| T4 X 档案抽屉（演示副本） | 设置「人物 X 档案」区 4 个 chip（林知远 99% · 3 段 … 王蕾未录入）、`#voiceSub`「4 份档案 · 3 份已录入声纹」、无 `#voiceSampleBtn` / 「参会人与声纹」；`#openXfiles` → 设置关、抽屉开、默认选中林知远且背景 / 性格 / 观点主张回填；新建：空姓名「请输入姓名」、1 字「姓名至少 2 个字」、默认关系客户方、声纹禁用、无删除键；保存赵敏（竞品 → `av-b`）→ 5 份档案、toast、localStorage 仍为 `null`；录入声纹 2.4s → 1 段 97.2%、按钮「重新采样」、toast |
+| T5 未知发言人绑定 | 新档案未绑定 → b 列仍「未知发言人 1 · 待建档」、占比 12%；点 `[data-bind-who="b"]` → 绑定横幅 + 5 个 `xfBindBtn`；绑定模式下新建按钮「保存并绑定」；选王蕾 → 状态「未录入声纹」；点王蕾「绑定」→ 抽屉关闭、toast「已绑定：未知发言人 1 → 王蕾 · 声纹 97.2%」、字幕实名 + 声纹 97.2%、发言分布去「待建档」、chips 同步、立场 b 列头「王蕾 / 竞品 · 市场总监」、演示不落库 |
+| T6 改名联动 | 侧栏 `#railXfile` 重开：王蕾已录入 97.2% · 1 段、非绑定模式；改张明远 → 「张总」保存 → 字幕 / 发言分布 / chips / 最新原话 / 列表行 / 立场列头与格内同步；改回原名恢复 |
+| T7 筛选联动 | 点发言分布李敏列 → chips / share 仅李敏、时间轴变暗 18 / 字幕变暗 18（李敏条目 3）、toast「已高亮 李敏 的发言」；切时间轴形态保留变暗与 tooltip；取消恢复 |
+| T8 新字幕 | 推进 14:42、最新原话「14:42 林知远」、上限 21 列、分布重算合计 100%、状态「已暂停」 |
+| T9 立场矩阵 | 4 列 × 4 行 = 16 格无空态；列顺序与 chips 一致（推进后 21 列轮转首个 zhang 列被移除 → `us,zhang,li,b`，姓名 林知远 / 张明远 / 李敏 / 王蕾）；王蕾列头与格内实名、去未知态；选格看建议、聚焦王蕾 dim 15 / 保留 5、再点取消 |
+| T14b 真实档案库 | 移除 `xfiles.v1` 后刷新：待机空会话 + `#shareEmpty`；设置显示 `#xfileEmptyHint` 无 chip；`#railXfile` 打开：`#xfEmpty`、`0 份档案`、自动新建态、无删除键、声纹禁用；新建「陈一鸣」（客户方 → tone 1 / `av-zhang`）写入 `localStorage`（字段完整、`voice: null`）；录入声纹 → `voice.template === 'self-' + id`、samples 1、97.2%；关闭 → 刷新：待机仍空会话但 chip 保留（1 份 · 1 份已录入）；删除 → toast、`localStorage === []`、回空态新建表单；Esc 关闭抽屉 |
+
+### 11.4 本轮已修复问题
+
+| 问题 | 原因 | 修复 |
+| --- | --- | --- |
+| 抽屉表单标题缺少 `#xfFormTitle` / `#xfFormSub` | React 版重建时漏了 id（原型有） | `XFileDrawer.tsx` 标题 `h3` / `span` 补 id，保持双端 DOM 一致 |
+| 改档案姓名后「最新原话」仍显示旧名 | `quoteMeta` 是拼接好的字符串快照（如「最新原话 · 14:40 张明远」），不随档案库刷新 | 改为 `quoteRef { mode, t, who }` + `useMemo` 用 `speakerById(registry, order, who)` 派生姓名；回看同理由 `col.segs[0][0]` 派生；顺带移除未使用的 `speakerOfCol` 导入 |
+| E2E 页面求值报 `SyntaxError: Invalid or unexpected token` | 测试用模板字符串内嵌 `\n` 多行观点，求值时变成真实换行截断单引号字符串 | 模板内改 `\\n` 转义 |
+| T7 字幕变暗断言失败（`cSubs` 实际 3 而非 4） | 旧断言按「发言段数」写死，v8 按 `segs[0][0]` 归属列 | 断言改为 3（与 `cCols === 3` 一致，`dimSubs = subs - cSubs` 成立） |
+| T9 立场列顺序断言 `zhang,us,li,b` 失败 | T8 播放推进使 21 列上限轮转，最早含 zhang 的 14:00 列被移除，首现顺序变为 `us,zhang,li,b` | 断言改为「与本场 chips 顺序一致 + 四个实名」，不再写死顺序 |
+
+### 11.5 边界说明
+
+- 演示模式的人物档案是 `cloneDemoXFiles()` 临时副本：新建 / 编辑 / 绑定 / 录入声纹都只改副本，不写 `meeting-cockpit.xfiles.v1`，退出演示即丢弃；真实模式才落库。
+- 声纹识别当前为**模板精确匹配**（`voice.enrolled && voice.template === 声纹簇 id`），用于打通「档案声纹 → 本场发言人」的交互与数据链路；真实的声纹向量提取与相似度判决由 `src/core/decisionEngine.js` / `src-tauri/src/voiceprint.rs` 规划接入。
+- 「未知发言人 N」按本场首次出现顺序编号；某声纹簇在本场被绑定到某份档案后，该档案 `voice.template` 指向该簇，重新采样已有声纹的档案保留原模板（置信度 98.1%），首次录入为 `self-{id}`（97.2%）。
+- 4 场归档会议（`HISTORY`）仍以 `ARCHIVE_SPEAKERS` 兜底显示当时发言人姓名，不受本场档案改名影响。

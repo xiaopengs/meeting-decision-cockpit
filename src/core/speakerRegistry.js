@@ -1,11 +1,15 @@
 /* 发言人注册表与发言分布计算（纯逻辑，无 DOM 依赖，可被 Node 直接单测）
  *
- * 设计要点：SPEAKERS 是全站唯一数据源。实时字幕、时间轴色块、发言分布、
- * 筛选 chips、观点立场矩阵列、声纹名单都从这份注册表 + SPEAKER_ORDER 派生；
- * 新增参会人时只需要注册（不可变返回新对象），各面板随之更新。
+ * 设计要点：
+ * - v8 起会议不再预设发言人：本场 registry / order 由 xfileProfiles.buildSessionSpeakers()
+ *   按「X 档案声纹匹配结果 + 未匹配的未知发言人」派生，本文件只负责派生后的纯计算。
+ * - 下方 SPEAKERS / SPEAKER_ORDER / NEW_SPEAKERS 仅作为「归档历史会议 & 示例数据」的展示映射
+ *   （历史会议里的 zhang / li / us / b 等 id 需要头像与名称），不再用于新会话初始化。
  */
 
-/** 初始 4 位已识别参会人（发言人B 待绑定） */
+import { UNKNOWN_IDENTITY } from './xfileProfiles.js';
+
+/** 归档历史与示例数据使用的展示映射（不作为本场发言人初始化来源） */
 export const SPEAKERS = {
   us: {
     id: 'us', name: '我方', title: '我方 · 林知远', av: '林', avCls: 'av-us',
@@ -29,10 +33,13 @@ export const SPEAKERS = {
   },
 };
 
-/** 面板展示顺序（新增参会人追加在末尾） */
+/** 面板展示顺序（归档/示例数据） */
 export const SPEAKER_ORDER = ['us', 'zhang', 'li', 'b'];
 
-/** 采样新增的参会人：每次采样绑定一位，并带一句现场发言用于联动演示 */
+/** 归档历史会议 & 归档例子的发言人映射（只读） */
+export const ARCHIVE_SPEAKERS = SPEAKERS;
+
+/** 采样新增的参会人（历史遗留常量，仅旧单测引用，运行时不再使用） */
 export const NEW_SPEAKERS = [
   {
     id: 'c', name: '发言人C', title: '发言人C', av: 'C', avCls: 'av-c',
@@ -54,8 +61,37 @@ export const BOUND_CONF = '97.2%';
 /** 时间轴最多保留的列数 */
 export const MAX_COLS = 21;
 
+/**
+ * 按 id 取发言人：先查本场注册表，再回退到归档映射（历史会议 / 待办里的 us、zhang 等），
+ * 都没有时返回占位「未知发言人」，绝不返回 undefined。
+ */
 export function speakerById(registry, order, id) {
-  return registry[id] || registry[order[0]] || registry.us;
+  if (id && registry && registry[id]) return registry[id];
+  if (id && ARCHIVE_SPEAKERS[id]) return ARCHIVE_SPEAKERS[id];
+  if (order && order.length && registry && registry[order[0]]) return registry[order[0]];
+  return {
+    id: id || 'unknown',
+    name: '未知发言人',
+    title: '未知发言人',
+    av: UNKNOWN_IDENTITY.av,
+    avCls: UNKNOWN_IDENTITY.avCls,
+    color: UNKNOWN_IDENTITY.color,
+    frost: UNKNOWN_IDENTITY.frost,
+    dot: UNKNOWN_IDENTITY.dot,
+    frostDot: UNKNOWN_IDENTITY.frostDot,
+    conf: '—',
+    role: '待建档 · 声纹未匹配',
+    bound: false,
+    unknown: true,
+    profileId: null,
+  };
+}
+
+/** 取一列字幕（时间轴 / 实时字幕）的发言发言人：以 segs[0][0] 的声纹簇 id 为准 */
+export function speakerOfCol(col, registry, order) {
+  const id = col && col.segs && col.segs[0] && col.segs[0][0];
+  if (id) return speakerById(registry, order, id);
+  return speakerByName(registry, order, (col && col.w) || '');
 }
 
 export function speakerByName(registry, order, name) {
@@ -63,7 +99,12 @@ export function speakerByName(registry, order, name) {
     const sp = registry[order[i]];
     if (sp && (sp.name === name || sp.title === name)) return sp;
   }
-  return registry[order[0]] || registry.us;
+  for (let i = 0; i < SPEAKER_ORDER.length; i += 1) {
+    const sp = SPEAKERS[SPEAKER_ORDER[i]];
+    if (sp && (sp.name === name || sp.title === name)) return sp;
+  }
+  if (order && order.length && registry && registry[order[0]]) return registry[order[0]];
+  return speakerById(registry, order, '');
 }
 
 /**
