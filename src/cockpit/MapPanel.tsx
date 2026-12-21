@@ -1,9 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { MAP_BRANCHES, MAP_LEAVES, MAP_ROOT, type MapLeaf } from './data';
 import { Icon } from './icons';
+import { PanelEmpty } from './PanelEmpty';
 
 interface MapPanelProps {
   active: boolean;
+  /** 未加载演示数据时显示空态占位 */
+  empty?: boolean;
   onToast: (msg: string) => void;
 }
 
@@ -23,7 +26,7 @@ const initialLocked = (): Record<string, boolean> =>
     return acc;
   }, {});
 
-export const MapPanel: React.FC<MapPanelProps> = ({ active, onToast }) => {
+export const MapPanel: React.FC<MapPanelProps> = ({ active, empty, onToast }) => {
   const canvasRef = useRef<HTMLDivElement>(null);
   const [sel, setSel] = useState<Selection>({ kind: 'root' });
   const [locked, setLocked] = useState<Record<string, boolean>>(initialLocked);
@@ -105,6 +108,14 @@ export const MapPanel: React.FC<MapPanelProps> = ({ active, onToast }) => {
     setLocked((prev) => ({ ...prev, [selLeaf.id]: next }));
     onToast(next ? '已锁定为共识，自动写入会议纪要' : '已取消锁定');
   };
+
+  if (empty) {
+    return (
+      <div className={`panel${active ? ' is-active' : ''}`} data-panel="map" role="tabpanel">
+        <PanelEmpty icon="nodes" />
+      </div>
+    );
+  }
 
   return (
     <div className={`panel${active ? ' is-active' : ''}`} data-panel="map" role="tabpanel">

@@ -233,14 +233,28 @@ test('Project Integrity: 校验原型 HTML、设计文档与 Tauri Rust 核心�
   ]) {
     assert.ok(protoHtml.includes(needle), `原型缺少面板联动/历史会议要素: ${needle}`);
   }
-  // 搜索框须位于标题行内、与「会议决策系统」标题同行右侧
+  // 搜索框已收进历史会议面板（标题行与顶栏不再有搜索框）
   const headStart = protoHtml.indexOf('<section class="headrow">');
   const headEnd = protoHtml.indexOf('</section>', headStart);
   const searchAt = protoHtml.indexOf('id="searchInput"');
-  assert.ok(headStart > 0 && searchAt > headStart && searchAt < headEnd, '搜索框应位于标题行内（与会议决策系统标题平行）');
-  const headHtml = protoHtml.slice(headStart, headEnd);
-  assert.ok(headHtml.indexOf('<h1>会议决策系统</h1>') < headHtml.indexOf('id="searchInput"'), '搜索框应位于会议决策系统标题右侧');
-  const topbarStart = protoHtml.indexOf('<header class="topbar">');
-  const topbarEnd = protoHtml.indexOf('</header>', topbarStart);
-  assert.ok(protoHtml.indexOf('id="searchInput"') > topbarEnd, '顶栏中不应再保留搜索框');
+  assert.ok(headStart > 0 && headEnd > headStart, '缺少标题行结构');
+  assert.ok(!protoHtml.slice(headStart, headEnd).includes('search'), '标题行中不应再有搜索框');
+  const histStart = protoHtml.indexOf('data-panel="history"');
+  const wizardAt = protoHtml.indexOf('<!-- ===== new meeting wizard ===== -->');
+  assert.ok(histStart > 0 && searchAt > histStart && searchAt < wizardAt, '搜索框应位于历史会议面板内');
+  assert.ok(protoHtml.includes('class="search histSearch"'), '历史会议面板应包含搜索框容器');
+
+  // mock 演示收进顶栏按钮；决策准备度与声纹识别准确率及推演弹窗入口已移除
+  assert.ok(protoHtml.includes('id="demoBtn"'), '顶栏应包含「演示」按钮');
+  for (const gone of ['决策准备度', '声纹识别准确率', 'id="openModal"', 'id="modal"']) {
+    assert.ok(!protoHtml.includes(gone), `原型应已移除: ${gone}`);
+  }
+
+  // React 工程同步：演示按钮、历史会议内搜索、移除准备度/准确率与弹窗
+  const cockpitTsx = fs.readFileSync(path.join(projectRoot, 'src/cockpit/MeetingCockpit.tsx'), 'utf-8');
+  const historyTsx = fs.readFileSync(path.join(projectRoot, 'src/cockpit/HistoryPanel.tsx'), 'utf-8');
+  assert.ok(cockpitTsx.includes('id="demoBtn"'), 'React 版应包含「演示」按钮');
+  assert.ok(!/决策准备度|声纹识别准确率|openModal|InsightModal/.test(cockpitTsx), 'React 版应已移除准备度/准确率/推演弹窗');
+  assert.ok(historyTsx.includes('id="searchInput"') && historyTsx.includes('histSearch'), 'React 版搜索框应位于历史会议面板内');
+  assert.ok(!fs.existsSync(path.join(projectRoot, 'src/cockpit/InsightModal.tsx')), 'InsightModal 组件应已删除');
 });

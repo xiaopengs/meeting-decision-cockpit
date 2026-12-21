@@ -240,15 +240,25 @@ const check = (name, cond, detail = '') => {
 };
 const section = (title) => console.log(`\n${title}`);
 
-/** 打开首页并立即暂停回放，保证发言分布的初始状态确定 */
-const openPaused = async () => {
-  await send('Page.navigate', { url: baseUrl });
-  await waitFor(`document.querySelector('#btnPlay')`);
-  await sleep(250);
+/** 未处于演示时点击「演示」加载示例会议，并暂停回放，保证发言分布状态确定 */
+const ensureDemoPaused = async () => {
+  await sleep(200);
+  if ((await ev(`document.querySelector('#demoBtn')?.getAttribute('aria-pressed')`)) !== 'true') {
+    await ev(`document.querySelector('#demoBtn').click()`);
+    await sleep(260);
+  }
   if ((await ev(`document.querySelector('#liveState').textContent`)) !== '已暂停') {
     await ev(`document.querySelector('#btnPlay').click()`);
     await sleep(120);
   }
+};
+
+/** 打开首页 → 加载演示数据并暂停回放（演示默认关闭，需先点「演示」按钮） */
+const openPaused = async () => {
+  await send('Page.navigate', { url: baseUrl });
+  await waitFor(`document.querySelector('#btnPlay')`);
+  await sleep(250);
+  await ensureDemoPaused();
   await ev(`window.scrollTo(0,0)`);
 };
 
@@ -266,7 +276,41 @@ try {
   section('T1 初始渲染与首页结构');
   await setViewport(1440, 900);
   await ev(`try { localStorage.removeItem('mdc-theme'); } catch(e) {}`);
-  await openPaused();
+  await send('Page.navigate', { url: baseUrl });
+  await waitFor(`document.querySelector('#btnPlay')`);
+  await sleep(300);
+
+  /* 默认（未点演示）为空会话：不渲染 mock 演示数据 */
+  const idle = await j(`JSON.stringify({
+    eyebrow: document.querySelector('#meetingEyebrow').textContent,
+    clock: document.querySelector('#clock').textContent,
+    liveState: document.querySelector('#liveState').textContent,
+    subItems: document.querySelectorAll('#subList .subItem').length,
+    subEmpty: document.querySelector('#subEmpty')?.textContent.replace(/\\s+/g,' ').trim() || '',
+    demoText: document.querySelector('#demoBtn')?.textContent.trim(),
+    demoOn: document.querySelector('#demoBtn')?.getAttribute('aria-pressed'),
+    todoEmpty: !!document.querySelector('#todoEmpty'),
+    todos: document.querySelectorAll('#todoList .todo').length,
+    sharePcts: [...document.querySelectorAll('#shareBody .sharePct')].map(e => e.textContent).join(','),
+    panelEmpties: document.querySelectorAll('[data-panel="strategy"] .panelEmpty, [data-panel="insights"] .panelEmpty, [data-panel="map"] .panelEmpty, [data-panel="stance"] .panelEmpty').length,
+    mockPanelsVisible: !!document.querySelector('[data-panel="strategy"] .argueBoard') || !!document.querySelector('#insights') || !!document.querySelector('#stanceMatrix') || !!document.querySelector('#mapCanvas'),
+    histCards: document.querySelectorAll('#historyList .histCard').length,
+    searchInHistory: !!document.querySelector('[data-panel="history"] #searchInput'),
+    searchInHeadrow: !!document.querySelector('.headrow .search'),
+    metricCount: document.querySelectorAll('.metrics .metric').length,
+    removedMetrics: /决策准备度|声纹识别准确率/.test(document.body.textContent),
+    openModal: !!document.querySelector('#openModal'),
+    overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth
+  })`);
+  check('初始为空会话：标题行「尚未开始会议」、计时 00:00:00、状态「待机」', idle.eyebrow === '尚未开始会议' && idle.clock === '00:00:00' && idle.liveState === '待机', JSON.stringify([idle.eyebrow, idle.clock, idle.liveState]));
+  check('默认不展示 mock 演示：实时字幕空态引导、待办空态、发言分布 0%', idle.subItems === 0 && idle.subEmpty.includes('尚未开始会议') && idle.subEmpty.includes('演示') && idle.todoEmpty && idle.todos === 0 && idle.sharePcts === '0%,0%,0%,0%', JSON.stringify([idle.subItems, idle.subEmpty, idle.todoEmpty, idle.sharePcts]));
+  check('四个静态演示面板收起为空态（无示例立论/洞察/脑图/立场数据）', idle.panelEmpties === 4 && !idle.mockPanelsVisible, JSON.stringify([idle.panelEmpties, idle.mockPanelsVisible]));
+  check('mock 演示收进顶栏按钮：默认「演示」未激活，历史会议与搜索保留', idle.demoText === '演示' && idle.demoOn === 'false' && idle.histCards === 4 && idle.searchInHistory, JSON.stringify([idle.demoText, idle.demoOn, idle.histCards, idle.searchInHistory]));
+  check('已移除「决策准备度」指标与推演弹窗入口，顶部仅保留「会议已进行」', idle.metricCount === 1 && !idle.removedMetrics && !idle.openModal, JSON.stringify([idle.metricCount, idle.removedMetrics, idle.openModal]));
+  check('标题行不再放置搜索框', !idle.searchInHeadrow, String(idle.searchInHeadrow));
+  await shot('00-idle');
+
+  await ensureDemoPaused();
 
   const t1 = await j(`JSON.stringify({
     title: document.title,
@@ -277,14 +321,14 @@ try {
     panels: [...document.querySelectorAll('.panel')].map(p => p.dataset.panel),
     activePanels: [...document.querySelectorAll('.panel.is-active')].map(p => p.dataset.panel),
     rail: [...document.querySelectorAll('.rail-btn[data-go]')].map(b => b.dataset.go),
-    searchInHeadrow: !!document.querySelector('.headrow > label.search'),
-    searchAfterH1: (() => {
-      const h = document.querySelector('.headrow h1'), s = document.querySelector('.headrow label.search');
-      if (!h || !s) return false;
-      return h.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING ? true : false;
-    })(),
+    demoBtnText: document.querySelector('#demoBtn')?.textContent.trim(),
+    demoOn: document.querySelector('#demoBtn')?.getAttribute('aria-pressed'),
+    searchInHeadrow: !!document.querySelector('.headrow .search'),
     searchNotInTopbar: !document.querySelector('.topbar .search'),
-    placeholder: document.querySelector('#searchInput').placeholder,
+    searchInHistory: !!document.querySelector('[data-panel="history"] label.search #searchInput'),
+    placeholder: document.querySelector('[data-panel="history"] #searchInput')?.placeholder || '',
+    metricCount: document.querySelectorAll('.metrics .metric').length,
+    removedMetrics: /决策准备度|声纹识别准确率/.test(document.body.textContent),
     homeGrid: (() => {
       const g = document.querySelector('[data-panel="live"] .homeGrid');
       return g ? g.className : null;
@@ -310,9 +354,10 @@ try {
   check('页签 6 个：实时字幕/立论策略/关键洞察/共识脑图/观点立场/历史会议', t1.tabs.join(',') === '实时字幕,立论策略,关键洞察,共识脑图,观点立场,历史会议', t1.tabs.join(','));
   check('侧栏导航含 history 入口', t1.rail.includes('history') && t1.rail.length === 6, t1.rail.join(','));
   check('默认激活首页「实时字幕」', t1.activeTab === 'live' && t1.activePanels.join() === 'live', t1.activePanels.join());
-  check('搜索框位于 headrow 内、标题 h1 之后', t1.searchInHeadrow && t1.searchAfterH1, JSON.stringify([t1.searchInHeadrow, t1.searchAfterH1]));
-  check('顶栏中不再有搜索框', t1.searchNotInTopbar, String(t1.searchNotInTopbar));
-  check('搜索占位符包含历史会议', t1.placeholder.includes('历史会议'), t1.placeholder);
+  check('点「演示」加载示例会议：按钮切换为「退出演示」', t1.demoOn === 'true' && t1.demoBtnText.includes('退出演示'), JSON.stringify([t1.demoOn, t1.demoBtnText]));
+  check('标题行与顶栏均无搜索框', !t1.searchInHeadrow && t1.searchNotInTopbar, JSON.stringify([t1.searchInHeadrow, t1.searchNotInTopbar]));
+  check('搜索框位于历史会议面板内，占位符为历史会议搜索', t1.searchInHistory && t1.placeholder.includes('历史会议'), JSON.stringify([t1.searchInHistory, t1.placeholder]));
+  check('顶部指标仅保留「会议已进行」（准备度与声纹识别准确率已移除）', t1.metricCount === 1 && !t1.removedMetrics, JSON.stringify([t1.metricCount, t1.removedMetrics]));
   check('首页为双栏网格：liveCard + homeSide（发言分布 + 待办）', t1.homeGrid === 'homeGrid' && t1.hasLiveCard && t1.hasHomeSide && t1.hasShare && t1.hasTodo);
   check('默认形态为实时字幕（字幕可见、时间轴隐藏）', t1.liveMode === 'subtitle' && !t1.subHidden && t1.chartHidden, JSON.stringify([t1.liveMode, t1.subHidden, t1.chartHidden]));
   check('实时字幕 21 条，最后一条为张明远 14:40 原话', t1.subItems === 21 && t1.lastSubWho === 'zhang' && t1.lastSubText.includes('14:40') && t1.lastSubText.includes('今天先定范围'), t1.lastSubText);
@@ -358,11 +403,9 @@ try {
   await send('Page.navigate', { url: baseUrl });
   await waitFor(`document.querySelector('#btnPlay')`);
   await sleep(300);
-  if ((await ev(`document.querySelector('#liveState').textContent`)) !== '已暂停') {
-    await ev(`document.querySelector('#btnPlay').click()`);
-    await sleep(120);
-  }
   check('刷新后仍保持晨雾主题（localStorage 持久化）', (await ev(`document.documentElement.dataset.theme`)) === 'mist');
+  check('刷新后演示模式不持久化：回到待机空会话', (await ev(`document.querySelector('#meetingEyebrow').textContent + '|' + document.querySelector('#liveState').textContent`)) === '尚未开始会议|待机');
+  await ensureDemoPaused();
   /* 设置内切回霜夜 */
   await ev(`document.querySelector('#railSettings').click()`);
   await waitFor(`document.querySelector('#settingsPanel')`);
@@ -618,38 +661,48 @@ try {
   await ev(`document.querySelectorAll('#historyList .histCard')[1].click()`);
   await sleep(200);
 
-  /* ============ T11 全局搜索 ============ */
-  section('T11 全局搜索：过滤历史会议卡片与发言记录');
+  /* ============ T11 历史会议内搜索 ============ */
+  section('T11 历史会议内搜索：仅过滤会议卡片与发言记录');
   await ev(`${SET_INPUT}('#searchInput', '回滚')`);
   await sleep(250);
   const q1 = await j(`JSON.stringify({
     cardsVisible: [...document.querySelectorAll('#historyList .histCard:not(.is-hidden)')].map(c => c.dataset.hist),
     itemsVisible: document.querySelectorAll('#historyDetail .histItem:not(.is-hidden)').length,
     itemsTotal: document.querySelectorAll('#historyDetail .histItem').length,
-    hiddenElsewhere: document.querySelectorAll('.searchable.is-hidden').length
+    hiddenElsewhere: document.querySelectorAll('[data-panel]:not([data-panel="history"]) .is-hidden').length,
+    searchInHistory: !!document.querySelector('[data-panel="history"] #searchInput')
   })`);
   check('搜索「回滚」：4 场会议中仅 h2（技术评审）与 h4（商务沟通）2 场命中可见', q1.cardsVisible.join() === 'h2,h4', JSON.stringify(q1.cardsVisible));
   check('搜索「回滚」：当前会议 6 条发言里 5 条命中', q1.itemsVisible === 5 && q1.itemsTotal === 6, JSON.stringify([q1.itemsVisible, q1.itemsTotal]));
+  check('搜索框位于历史会议面板内，仅过滤本面板、不波及其它面板', q1.searchInHistory && q1.hiddenElsewhere === 0, JSON.stringify([q1.searchInHistory, q1.hiddenElsewhere]));
   await shot('12-history-search');
-  /* 搜索对其它面板同样生效 */
+  /* 其它面板内容不受影响 */
   await ev(`document.querySelector('.tab[data-tab="insights"]').click()`);
   await sleep(200);
-  const qIns = await j(`JSON.stringify({ vis: document.querySelectorAll('#insights .insight:not(.is-hidden)').length, total: document.querySelectorAll('#insights .insight').length, titles: [...document.querySelectorAll('#insights .insight:not(.is-hidden) b')].map(b => b.textContent) })`);
-  check('同一搜索词同步过滤关键洞察卡片', qIns.vis < qIns.total && qIns.vis >= 1, JSON.stringify([qIns.vis, qIns.total]));
-  await ev(`document.querySelector('.tab[data-tab="strategy"]').click()`);
-  await sleep(200);
+  const qIns = await j(`JSON.stringify({ vis: document.querySelectorAll('#insights .insight:not(.is-hidden)').length, total: document.querySelectorAll('#insights .insight').length })`);
+  check('历史搜索不影响关键洞察面板（7 条全部可见）', qIns.vis === qIns.total && qIns.total === 7, JSON.stringify([qIns.vis, qIns.total]));
   await ev(`document.querySelector('.tab[data-tab="history"]').click()`);
   await sleep(200);
   await ev(`${SET_INPUT}('#searchInput', '')`);
   await sleep(250);
-  const q2 = await j(`JSON.stringify({ cards: document.querySelectorAll('#historyList .histCard:not(.is-hidden)').length, items: document.querySelectorAll('#historyDetail .histItem:not(.is-hidden)').length, anyHidden: document.querySelectorAll('.searchable.is-hidden').length, insightVis: document.querySelectorAll('#insights .insight:not(.is-hidden)').length })`);
-  check('清空搜索恢复全部 4 场 / 当前会议 6 条 / 7 条洞察', q2.cards === 4 && q2.items === 6 && q2.anyHidden === 0 && q2.insightVis === 7, JSON.stringify(q2));
-  /* 搜索框在其它视口仍能聚焦（⌘K / Ctrl+K） */
+  const q2 = await j(`JSON.stringify({ cards: document.querySelectorAll('#historyList .histCard:not(.is-hidden)').length, items: document.querySelectorAll('#historyDetail .histItem:not(.is-hidden)').length, anyHidden: document.querySelectorAll('[data-panel] .is-hidden').length })`);
+  check('清空搜索恢复全部 4 场 / 当前会议 6 条', q2.cards === 4 && q2.items === 6 && q2.anyHidden === 0, JSON.stringify(q2));
+  /* 无命中提示 */
+  await ev(`${SET_INPUT}('#searchInput', '不存在的关键词xyz')`);
+  await sleep(200);
+  const q3 = await j(`JSON.stringify({ noHit: !!document.querySelector('#histNoHit'), cards: document.querySelectorAll('#historyList .histCard:not(.is-hidden)').length })`);
+  check('搜索无命中 → 会议列表显示空提示', q3.noHit && q3.cards === 0, JSON.stringify(q3));
+  await ev(`${SET_INPUT}('#searchInput', '')`);
+  await sleep(180);
+  /* ⌘K / Ctrl+K：从其它页签切到历史会议并聚焦搜索框 */
+  await ev(`document.querySelector('.tab[data-tab="live"]').click()`);
+  await sleep(150);
   await ev(`document.body.focus && document.body.focus()`);
   await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75, modifiers: 2 });
   await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75, modifiers: 2 });
-  await sleep(150);
-  check('Ctrl+K 聚焦搜索框', (await ev(`document.activeElement && document.activeElement.id`)) === 'searchInput');
+  await sleep(300);
+  const k1 = await j(`JSON.stringify({ active: document.querySelector('.tab.is-active')?.dataset.tab, focus: document.activeElement && document.activeElement.id })`);
+  check('Ctrl+K 切到历史会议并聚焦面板内搜索框', k1.active === 'history' && k1.focus === 'searchInput', JSON.stringify(k1));
 
   /* ============ T12 立论策略 ============ */
   section('T12 立论策略：问题切换、标记已讲、选中框不裁切');
@@ -683,13 +736,13 @@ try {
   await sleep(150);
   const a3 = await j(`JSON.stringify({ done: document.querySelector('.argueDetail.is-sel .aqBox').classList.contains('is-done'), label: document.querySelector('.argueDetail.is-sel .aqBox .mini[data-act="done"] span').textContent })`);
   check('再次点击 → 恢复待讲', !a3.done && a3.label === '标记已讲', JSON.stringify(a3));
-  /* 搜索过滤问题 */
-  await ev(`${SET_INPUT}('#searchInput', '预算')`);
-  await sleep(200);
-  const a4 = await j(`JSON.stringify([...document.querySelectorAll('.argueQ')].map(b => b.dataset.q + (b.classList.contains('is-hidden') ? ':hidden' : ':shown')))`);
-  check('搜索「预算」过滤左侧问题列表', a4.join() === '1:shown,2:hidden,3:hidden', a4.join());
-  await ev(`${SET_INPUT}('#searchInput', '')`);
+  /* 历史搜索词不影响立论策略问题列表 */
+  await ev(`${SET_INPUT}('#searchInput', '不存在的关键词xyz')`);
   await sleep(150);
+  const a4 = await j(`JSON.stringify([...document.querySelectorAll('.argueQ')].map(b => b.dataset.q + (b.classList.contains('is-hidden') ? ':hidden' : ':shown')))`);
+  check('历史会议搜索不隐藏立论策略问题列表', a4.join() === '1:shown,2:shown,3:shown', a4.join());
+  await ev(`${SET_INPUT}('#searchInput', '')`);
+  await sleep(120);
   await shot('14-strategy-q2');
 
   /* ============ T13 关键洞察 + 待办 + 共识脑图 ============ */
@@ -731,16 +784,12 @@ try {
   check('点击可锁定叶节点 → 出处说明与「锁定为共识」按钮出现', m1.title.includes('9 月底核心报表上线') && m1.lockHidden === false, JSON.stringify(m1));
   await shot('16-map');
 
-  /* ============ T14 模态 / 麦克风 / 频率等 ============ */
-  section('T14 其它交互：决策推演弹窗、麦克风、提醒频率');
+  /* ============ T14 其它交互 ============ */
+  section('T14 其它交互：已移除准备度/弹窗，麦克风、提醒频率可用');
   await ev(`document.querySelector('.tab[data-tab="live"]').click()`);
   await sleep(200);
-  await ev(`document.querySelector('#openModal').click()`);
-  await sleep(250);
-  check('点「决策准备度」打开推演弹窗', (await ev(`!!document.querySelector('#modal .modalCard')`)) === true);
-  await ev(`document.querySelector('#closeModal').click()`);
-  await sleep(200);
-  check('关闭推演弹窗', (await ev(`!document.querySelector('#modal')`)) === true);
+  const rm = await j(`JSON.stringify({ modal: !!document.querySelector('#openModal, #modal'), metric: document.querySelectorAll('.metrics .metric').length, metricText: document.querySelector('.metrics').textContent.replace(/\\s+/g,' ').trim(), removed: /决策准备度|声纹识别准确率/.test(document.body.textContent) })`);
+  check('决策准备度指标与推演弹窗已移除，顶部仅保留「会议已进行」', !rm.modal && rm.metric === 1 && !rm.removed && rm.metricText.includes('会议已进行'), JSON.stringify(rm));
   await ev(`document.querySelector('#railMic').click()`);
   await sleep(120);
   check('点击麦克风按钮 → 静音切换', (await ev(`document.querySelector('#railMic').classList.contains('is-off')`)) === true);
@@ -751,21 +800,16 @@ try {
   check('切换提醒频率为 5 分钟并 toast 提示', fr.on === '5' && fr.pressed === 'true' && fr.toast === '总控提醒频率：每 5 分钟', JSON.stringify(fr));
 
   /* ============ T15 移动端视口 ============ */
-  section('T15 移动端 390×844：无横向溢出、搜索换行、历史会议可达');
+  section('T15 移动端 390×844：无横向溢出、历史会议内搜索可达、历史会议可达');
   await setViewport(390, 844, true);
   await send('Page.navigate', { url: baseUrl });
   await waitFor(`document.querySelector('#btnPlay')`);
   await sleep(300);
-  if ((await ev(`document.querySelector('#liveState').textContent`)) !== '已暂停') {
-    await ev(`document.querySelector('#btnPlay').click()`);
-    await sleep(120);
-  }
   const mob = await j(`JSON.stringify({
     overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    searchTop: Math.round(document.querySelector('.headrow label.search').getBoundingClientRect().top),
-    h1Bottom: Math.round(document.querySelector('.headrow h1').getBoundingClientRect().bottom),
-    searchW: Math.round(document.querySelector('.headrow label.search').getBoundingClientRect().width),
-    rowW: Math.round(document.querySelector('.headrow').getBoundingClientRect().width),
+    searchInHeadrow: !!document.querySelector('.headrow .search'),
+    demoBtn: !!document.querySelector('#demoBtn'),
+    liveState: document.querySelector('#liveState').textContent,
     subH: Math.round(document.querySelector('#subWrap').getBoundingClientRect().height),
     shareCols: document.querySelectorAll('#shareBody .shareCol').length,
     tabsScroll: document.querySelector('.tabs').scrollWidth >= document.querySelector('.tabs').clientWidth,
@@ -773,14 +817,15 @@ try {
     railHistoryExists: !!document.querySelector('.rail-btn[data-go="history"]')
   })`);
   check('移动端无横向溢出', mob.overflow <= 0, `overflow=${mob.overflow}`);
-  check('搜索框换行到标题下方并占满整行', mob.searchTop >= mob.h1Bottom - 2 && mob.searchW >= mob.rowW - 40, JSON.stringify([mob.searchTop, mob.h1Bottom, mob.searchW, mob.rowW]));
+  check('移动端标题行无搜索框，顶栏保留「演示」按钮', !mob.searchInHeadrow && mob.demoBtn && mob.liveState === '待机', JSON.stringify([mob.searchInHeadrow, mob.demoBtn, mob.liveState]));
   check('实时字幕区在移动端有固定可滚动高度', mob.subH > 150, String(mob.subH));
   check('移动端仍可进入历史会议（页签/侧栏入口存在）', mob.tabHistoryExists && mob.railHistoryExists);
   await shot('17-mobile-live');
   await ev(`document.querySelector('.tab[data-tab="history"]').click()`);
   await sleep(300);
-  const mobH = await j(`JSON.stringify({ active: document.querySelector('.panel.is-active')?.dataset.panel, cards: document.querySelectorAll('#historyList .histCard').length, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth, boardCols: getComputedStyle(document.querySelector('.historyBoard')).gridTemplateColumns.split(' ').length })`);
+  const mobH = await j(`JSON.stringify({ active: document.querySelector('.panel.is-active')?.dataset.panel, cards: document.querySelectorAll('#historyList .histCard').length, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth, boardCols: getComputedStyle(document.querySelector('.historyBoard')).gridTemplateColumns.split(' ').length, inputExists: !!document.querySelector('[data-panel="history"] #searchInput'), histSearchW: Math.round(document.querySelector('[data-panel="history"] .histSearch').getBoundingClientRect().width), histSideW: Math.round(document.querySelector('.historySide').getBoundingClientRect().width) })`);
   check('移动端历史会议单列显示、无溢出', mobH.active === 'history' && mobH.cards === 4 && mobH.overflow <= 0 && mobH.boardCols === 1, JSON.stringify(mobH));
+  check('移动端历史会议内搜索框可见且占满侧栏宽度', mobH.inputExists && mobH.histSearchW >= mobH.histSideW - 4, JSON.stringify([mobH.inputExists, mobH.histSearchW, mobH.histSideW]));
   await shot('18-mobile-history');
   await setViewport(1440, 900, false);
 
@@ -793,10 +838,12 @@ try {
   await waitFor(`document.querySelector('#btnPlay')`);
   await sleep(250);
   await ev(`try { ['meeting-cockpit.meetings.v1','meeting-cockpit.current-meeting.v1','meeting-cockpit.agent.v1','meeting-cockpit.asr.v1'].forEach(k => localStorage.removeItem(k)); } catch(e) {}`);
-  await openPaused();
+  await send('Page.navigate', { url: baseUrl });
+  await waitFor(`document.querySelector('#btnPlay')`);
+  await sleep(300);
 
-  const nm0 = await j(`JSON.stringify({ btn: !!document.querySelector('#newMeetingBtn'), label: document.querySelector('#newMeetingBtn')?.textContent.trim(), eyebrow: document.querySelector('#meetingEyebrow').textContent })`);
-  check('顶栏存在「新建会议」入口，初始展示演示会议', nm0.btn && nm0.label === '新建会议' && nm0.eyebrow === 'Q3 ERP 重构项目 · 商务与技术终审会', JSON.stringify(nm0));
+  const nm0 = await j(`JSON.stringify({ btn: !!document.querySelector('#newMeetingBtn'), label: document.querySelector('#newMeetingBtn')?.textContent.trim(), demo: !!document.querySelector('#demoBtn'), eyebrow: document.querySelector('#meetingEyebrow').textContent })`);
+  check('顶栏存在「新建会议」与「演示」入口，未点演示时初始为空会话', nm0.btn && nm0.label === '新建会议' && nm0.demo && nm0.eyebrow === '尚未开始会议', JSON.stringify(nm0));
 
   await ev(`document.querySelector('#newMeetingBtn').click()`);
   await waitFor(`document.querySelector('#newMeetingWizard')`);
@@ -887,8 +934,17 @@ try {
   await shot('22-created-live-empty');
 
   await sleep(3600);
-  const c2 = await j(`JSON.stringify({ subItems: document.querySelectorAll('#subList .subItem').length, lastText: document.querySelector('#subList .subItem:last-child .subText')?.textContent || '', clock: document.querySelector('#clock').textContent })`);
-  check('创建后自动开始记录：3 秒后首条字幕进入本场', c2.subItems === 1 && c2.lastText.length > 4 && c2.clock !== '00:00:00', JSON.stringify([c2.subItems, c2.clock, c2.lastText]));
+  const c2 = await j(`JSON.stringify({ subItems: document.querySelectorAll('#subList .subItem').length, clock: document.querySelector('#clock').textContent, liveState: document.querySelector('#liveState').textContent, demoOn: document.querySelector('#demoBtn').getAttribute('aria-pressed') })`);
+  check('创建后不自动播放 mock 流：3.6 秒后仍为 0 条字幕、计时 00:00:00、状态「待机」', c2.subItems === 0 && c2.clock === '00:00:00' && c2.liveState === '待机' && c2.demoOn === 'false', JSON.stringify(c2));
+
+  /* 点「演示」把 mock 数据加载到当前会议（验证演示可随时点开、且不写入会议档案） */
+  await ev(`document.querySelector('#demoBtn').click()`);
+  await sleep(350);
+  const d1 = await j(`JSON.stringify({ subItems: document.querySelectorAll('#subList .subItem').length, clock: document.querySelector('#clock').textContent, liveState: document.querySelector('#liveState').textContent, eyebrow: document.querySelector('#meetingEyebrow').textContent, btnText: document.querySelector('#demoBtn').textContent.trim(), demoOn: document.querySelector('#demoBtn').getAttribute('aria-pressed'), toast: document.querySelector('#toast').textContent, activeTab: document.querySelector('.tab.is-active')?.dataset.tab })`);
+  check('会议中点「演示」：示例发言加载到当前会议（21 条字幕、计时 42:31 起、自动播放）', d1.demoOn === 'true' && d1.btnText.includes('退出演示') && d1.subItems === 21 && /^00:42:3\d$/.test(d1.clock) && d1.liveState === '实时记录中' && d1.eyebrow.includes('Q4 数据中台选型首次沟通会') && d1.activeTab === 'live' && d1.toast.includes('演示'), JSON.stringify(d1));
+  await sleep(3500);
+  const d2 = await j(`JSON.stringify({ subItems: document.querySelectorAll('#subList .subItem').length, lastText: document.querySelector('#subList .subItem:last-child .subText')?.textContent || '', lastTime: document.querySelector('#chart .col:last-child')?.dataset.time || '', clock: document.querySelector('#clock').textContent })`);
+  check('演示流每 3 秒追加新发言：末条字幕更新、时间轴推进到 14:42', d2.subItems === 21 && d2.lastText.includes('首期范围清单') && d2.lastTime === '14:42' && d2.clock !== d1.clock, JSON.stringify(d2));
 
   await ev(`document.querySelector('#btnPlay').click()`);
   await sleep(150);
@@ -907,14 +963,24 @@ try {
   })`);
   check('历史会议合并展示：5 场（含 1 场进行中），新会议置顶并自动选中，列表头部含新建入口', c3.total === '5 场 · 1 场进行中' && c3.cards.length === 5 && c3.cards[0].status === 'live' && c3.cards[0].title === 'Q4 数据中台选型首次沟通会' && c3.cards[0].tag === '进行中' && c3.cards[1].id === 'h1' && c3.sel === c3.cards[0].id && c3.newBtn, JSON.stringify(c3.cards.slice(0, 2)));
   check('进行中会议详情：配置快照（ASR / 大模型）与项目类型可见', c3.eyebrow.includes('进行中会议') && c3.title === 'Q4 数据中台选型首次沟通会' && c3.meta.some(m => m.includes('Q4 数据中台选型') && m.includes('需求澄清')) && c3.meta.includes('本地离线 ASR') && c3.meta.some(m => m.includes('本地 llama.cpp') && m.includes('qwen3-8b')), JSON.stringify(c3.meta));
-  check('历史会议回放同步显示本场刚才的发言（1 条 · 进行中）', c3.histItems.length === 1 && c3.histItems[0] === c2.lastText && c3.foot.includes('进行中') && c3.foot.endsWith('1 条'), JSON.stringify([c3.histItems, c3.foot]));
+  check('演示期间历史回放同步显示本场发言（21 条 · 末条与实时字幕一致）', c3.histItems.length === 21 && c3.histItems[20] === d2.lastText && c3.foot.includes('进行中') && c3.foot.endsWith('21 条'), JSON.stringify([c3.histItems.length, c3.histItems[20], c3.foot]));
   await shot('23-history-live-meeting');
+
+  /* 退出演示：回到当前会议的空会话，演示数据不落档 */
+  await ev(`document.querySelector('#demoBtn').click()`);
+  await sleep(350);
+  const dx = await j(`JSON.stringify({ demoOn: document.querySelector('#demoBtn').getAttribute('aria-pressed'), btnText: document.querySelector('#demoBtn').textContent.trim(), eyebrow: document.querySelector('#meetingEyebrow').textContent, clock: document.querySelector('#clock').textContent, liveState: document.querySelector('#liveState').textContent, subItems: document.querySelectorAll('#subList .subItem').length, subEmpty: document.querySelector('#subEmpty')?.textContent.replace(/\\s+/g,' ').trim() || '', activeTab: document.querySelector('.tab.is-active')?.dataset.tab, toast: document.querySelector('#toast').textContent })`);
+  check('退出演示：回到新建会议的空会话（0 条字幕、计时 00:00:00、状态「待机」）', dx.demoOn === 'false' && dx.btnText === '演示' && dx.eyebrow.includes('Q4 数据中台选型首次沟通会') && dx.clock === '00:00:00' && dx.liveState === '待机' && dx.subItems === 0 && dx.subEmpty.includes('等待首条发言') && dx.activeTab === 'live' && dx.toast.includes('已退出演示'), JSON.stringify(dx));
+  await ev(`document.querySelector('.tab[data-tab="history"]').click()`);
+  await sleep(300);
+  const dy = await j(`JSON.stringify({ items: document.querySelectorAll('#historyDetail .histItem').length, empty: document.querySelector('#histEmpty')?.textContent.replace(/\\s+/g,' ').trim() || '', foot: document.querySelector('#historyDetail .histFoot').textContent.replace(/\\s+/g,' ').trim() })`);
+  check('退出演示后，进行中会议的历史详情回到空态（演示数据不写入会议档案）', dy.items === 0 && dy.empty.includes('等待首条发言') && dy.foot.includes('进行中'), JSON.stringify(dy));
 
   await send('Page.navigate', { url: baseUrl });
   await waitFor(`document.querySelector('#btnPlay')`);
   await sleep(350);
-  const c4 = await j(`JSON.stringify({ eyebrow: document.querySelector('#meetingEyebrow').textContent, clock: document.querySelector('#clock').textContent, meetingCount: JSON.parse(localStorage.getItem('meeting-cockpit.meetings.v1')||'[]').length })`);
-  check('刷新后恢复上次创建的进行中会议（标题保留、计时重置）', c4.eyebrow.includes('Q4 数据中台选型首次沟通会') && /^00:00:0\d$/.test(c4.clock) && c4.meetingCount === 1, JSON.stringify(c4));
+  const c4 = await j(`JSON.stringify({ eyebrow: document.querySelector('#meetingEyebrow').textContent, clock: document.querySelector('#clock').textContent, meetingCount: JSON.parse(localStorage.getItem('meeting-cockpit.meetings.v1')||'[]').length, demoOn: document.querySelector('#demoBtn').getAttribute('aria-pressed') })`);
+  check('刷新后恢复上次创建的进行中会议（标题保留、计时 00:00:00、演示关闭）', c4.eyebrow.includes('Q4 数据中台选型首次沟通会') && c4.clock === '00:00:00' && c4.meetingCount === 1 && c4.demoOn === 'false', JSON.stringify(c4));
 
   await ev(`document.querySelector('#railSettings').click()`);
   await waitFor(`document.querySelector('#settingsPanel')`);

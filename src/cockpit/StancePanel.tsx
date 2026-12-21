@@ -1,15 +1,16 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { matchesText } from '../core/cockpitSearch';
 import type { Speaker } from '../core/speakerRegistry';
 import { STANCE_COLS, STANCE_ROWS, type StanceCell } from './data';
 import { copyText } from './clipboard';
 import { Icon } from './icons';
+import { PanelEmpty } from './PanelEmpty';
 
 interface StancePanelProps {
   active: boolean;
   registry: Record<string, Speaker>;
   order: string[];
-  q: string;
+  /** 未加载演示数据时显示空态占位 */
+  empty?: boolean;
   onToast: (msg: string) => void;
 }
 
@@ -68,7 +69,7 @@ function buildCell(rowIdx: number, who: string, base: StanceCell | undefined, sp
   };
 }
 
-export const StancePanel: React.FC<StancePanelProps> = ({ active, registry, order, q, onToast }) => {
+export const StancePanel: React.FC<StancePanelProps> = ({ active, registry, order, empty, onToast }) => {
   const firstSel = STANCE_ROWS[0]?.cells.find((c) => c.sel) || STANCE_ROWS[0]?.cells[0];
   const [sel, setSel] = useState<{ row: number; col: string }>({ row: 0, col: firstSel ? firstSel.who : order[0] });
   const [focus, setFocus] = useState('');
@@ -82,20 +83,20 @@ export const StancePanel: React.FC<StancePanelProps> = ({ active, registry, orde
           const base = row.cells.find((c) => c.who === who);
           return buildCell(rIdx, who, base, registry[who], row.no, row.tag);
         });
-        const haystack = [
-          row.no,
-          row.time,
-          row.tag,
-          row.title,
-          row.desc,
-          ...cells.map((c) => `${c.b} ${c.small} ${c.stance}`),
-        ].join(' ');
-        return { ...row, cells, hit: matchesText(haystack, q) };
+        return { ...row, cells };
       }),
-    [order, registry, q]
+    [order, registry]
   );
 
   const cur = rows[sel.row]?.cells.find((c) => c.who === sel.col) || rows[0]?.cells[0];
+
+  if (empty) {
+    return (
+      <div className={`panel${active ? ' is-active' : ''}`} data-panel="stance" role="tabpanel">
+        <PanelEmpty icon="table" />
+      </div>
+    );
+  }
 
   const pickCell = (row: number, col: string) => {
     setSel({ row, col });
@@ -191,7 +192,7 @@ export const StancePanel: React.FC<StancePanelProps> = ({ active, registry, orde
           </div>
 
           {rows.map((row, rIdx) => (
-            <div key={row.no} className={`stRow searchable${row.hit ? '' : ' is-hidden'}`}>
+            <div key={row.no} className="stRow">
               <div className="stIssue">
                 <div className="stIssueTop">
                   <span className="stNo">{row.no}</span>

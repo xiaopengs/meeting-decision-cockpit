@@ -1,15 +1,25 @@
 import React, { useState } from 'react';
-import { matchesText } from '../core/cockpitSearch';
 import { INSIGHTS } from './data';
 import { Icon } from './icons';
+import { PanelEmpty } from './PanelEmpty';
 
 interface InsightsPanelProps {
   active: boolean;
-  q: string;
+  /** 未加载演示数据时显示空态占位 */
+  empty?: boolean;
 }
 
-export const InsightsPanel: React.FC<InsightsPanelProps> = ({ active, q }) => {
+export const InsightsPanel: React.FC<InsightsPanelProps> = ({ active, empty }) => {
   const [openIdx, setOpenIdx] = useState<number | null>(null);
+
+  if (empty) {
+    return (
+      <div className={`panel${active ? ' is-active' : ''}`} data-panel="insights" role="tabpanel">
+        <PanelEmpty icon="bulb" />
+      </div>
+    );
+  }
+
 
   return (
     <div className={`panel${active ? ' is-active' : ''}`} data-panel="insights" role="tabpanel">
@@ -24,9 +34,8 @@ export const InsightsPanel: React.FC<InsightsPanelProps> = ({ active, q }) => {
         <ul className="insightGrid" id="insights">
           {INSIGHTS.map((item, idx) => {
             const open = openIdx === idx;
-            const hit = matchesText(`${item.title} ${item.meta} ${item.detail}`, q);
             return (
-              <li key={idx} className={`insight searchable${open ? ' is-open' : ''}${hit ? '' : ' is-hidden'}`}>
+              <li key={idx} className={`insight${open ? ' is-open' : ''}`}>
                 <button
                   className="insightBtn"
                   type="button"

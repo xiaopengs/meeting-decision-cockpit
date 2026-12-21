@@ -1,12 +1,13 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { matchesText } from '../core/cockpitSearch';
 import { ARGUE, type ArgueItem } from './data';
 import { copyText } from './clipboard';
 import { Icon } from './icons';
+import { PanelEmpty } from './PanelEmpty';
 
 interface StrategyPanelProps {
   active: boolean;
-  q: string;
+  /** 未加载演示数据时显示空态占位 */
+  empty?: boolean;
   onToast: (msg: string) => void;
 }
 
@@ -27,7 +28,7 @@ function boldNames(text: string): React.ReactNode[] {
   return out;
 }
 
-export const StrategyPanel: React.FC<StrategyPanelProps> = ({ active, q, onToast }) => {
+export const StrategyPanel: React.FC<StrategyPanelProps> = ({ active, empty, onToast }) => {
   const [selQ, setSelQ] = useState('1');
   const [done, setDone] = useState<Record<string, boolean>>({});
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -52,6 +53,14 @@ export const StrategyPanel: React.FC<StrategyPanelProps> = ({ active, q, onToast
     onToast(nextDone ? '已标记为已讲' : '已恢复为待讲');
   };
 
+  if (empty) {
+    return (
+      <div className={`panel${active ? ' is-active' : ''}`} data-panel="strategy" role="tabpanel">
+        <PanelEmpty icon="activity" />
+      </div>
+    );
+  }
+
   return (
     <div className={`panel${active ? ' is-active' : ''}`} data-panel="strategy" role="tabpanel">
       <div className="argueBoard">
@@ -62,15 +71,11 @@ export const StrategyPanel: React.FC<StrategyPanelProps> = ({ active, q, onToast
           </header>
           <div className="argueQs" role="tablist" aria-label="问题讨论点">
             {ARGUE.map((it) => {
-              const hit = matchesText(
-                `${it.side.no} ${it.side.tag} ${it.side.b} ${it.side.small}`,
-                q
-              );
               const on = selQ === it.q;
               return (
                 <button
                   key={it.q}
-                  className={`argueQ searchable${on ? ' is-sel' : ''}${hit ? '' : ' is-hidden'}`}
+                  className={`argueQ${on ? ' is-sel' : ''}`}
                   type="button"
                   role="tab"
                   aria-selected={on}

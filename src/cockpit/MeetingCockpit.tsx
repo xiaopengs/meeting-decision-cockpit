@@ -36,7 +36,6 @@ import {
 import { HistoryPanel } from './HistoryPanel';
 import { Icon, IconSprite } from './icons';
 import { InsightsPanel } from './InsightsPanel';
-import { InsightModal } from './InsightModal';
 import { LivePanel } from './LivePanel';
 import { MapPanel } from './MapPanel';
 import { MeetingWizard, type CreatedPayload } from './MeetingWizard';
@@ -125,8 +124,7 @@ export const MeetingCockpit: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabId>('live');
   const [theme, setTheme] = useState<Theme>(() => readTheme());
   const [freq, setFreq] = useState<Freq>('3');
-  const [search, setSearch] = useState('');
-  const searchRef = useRef<HTMLInputElement>(null);
+  const historySearchRef = useRef<HTMLInputElement>(null);
 
   /* toast */
   const [toastMsg, setToastMsg] = useState('');
@@ -160,16 +158,19 @@ export const MeetingCockpit: React.FC = () => {
   const [registry, setRegistry] = useState<Record<string, Speaker>>(SEED_REGISTRY);
   const [order, setOrder] = useState<string[]>(SEED_ORDER);
 
-  /* clock + playback */
-  const [playing, setPlaying] = useState(true);
-  const [secs, setSecs] = useState(42 * 60 + 31);
-  const [cols, setCols] = useState<ChartCol[]>(INITIAL_COLS);
-  const colsRef = useRef<ChartCol[]>(INITIAL_COLS);
+  /* clock + playback：默认空会话（不自动播放 mock 流），演示数据由顶栏「演示」按钮加载 */
+  const [playing, setPlaying] = useState(false);
+  const [secs, setSecs] = useState(0);
+  const [cols, setCols] = useState<ChartCol[]>([]);
+  const colsRef = useRef<ChartCol[]>([]);
   const moreIdxRef = useRef(0);
   const [newestT, setNewestT] = useState<string | null>(null);
   const [selectedT, setSelectedT] = useState<string | null>(null);
-  const [quoteMeta, setQuoteMeta] = useState('最新原话 · 14:40 张明远');
-  const [quoteText, setQuoteText] = useState('“这样吧，今天先定范围，价格下周再谈一轮。”');
+  const [quoteMeta, setQuoteMeta] = useState('最新原话 · 等待发言');
+  const [quoteText, setQuoteText] = useState('“尚未开始会议…”');
+  /* 演示模式：false 时不渲染/不播放任何 mock 数据，显式点顶栏「演示」才加载 */
+  const [demoOn, setDemoOn] = useState(false);
+  const demoBaseRef = useRef<CurrentMeeting | null>(null);
 
   const appendCol = useCallback(() => {
     const prev = colsRef.current;
@@ -200,14 +201,14 @@ export const MeetingCockpit: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || !demoOn) return;
     const clockTimer = window.setInterval(() => setSecs((s) => s + 1), 1000);
     const colTimer = window.setInterval(appendCol, 3000);
     return () => {
       window.clearInterval(clockTimer);
       window.clearInterval(colTimer);
     };
-  }, [playing, appendCol]);
+  }, [playing, demoOn, appendCol]);
 
   const handleSelectCol = (col: ChartCol) => {
     setSelectedT(col.t);
@@ -229,7 +230,7 @@ export const MeetingCockpit: React.FC = () => {
   );
 
   /* todo */
-  const [todos, setTodos] = useState<TodoItem[]>(INITIAL_TODOS);
+  const [todos, setTodos] = useState<TodoItem[]>([]);
   const toggleTodo = (id: string) => {
     setTodos((prev) => prev.map((t) => (t.id === id ? { ...t, done: !t.done } : t)));
   };
@@ -297,15 +298,14 @@ export const MeetingCockpit: React.FC = () => {
     }, SAMPLE_MS);
   };
 
-  /* modal / mic */
-  const [modalOpen, setModalOpen] = useState(false);
+  /* mic */
   const [micOff, setMicOff] = useState(false);
 
-  /* settings / cloud ASR / 会议 Agent / 会议档案 */
+  /* settings / cloud ASR / 会议 Agent / 会议档案 / 演示模式 */
   const [asr, setAsr] = useState<AsrSettings>(() => loadAsrSettings());
   const [agent, setAgent] = useState<AgentSettings>(() => loadAgentSettings());
   const [createdMeetings, setCreatedMeetings] = useState<MeetingRecord[]>(() => loadCreatedMeetings());
-  const [currentMeeting, setCurrentMeeting] = useState<CurrentMeeting>(() => SEED_MEETING);
+  const [currentMeeting, setCurrentMeeting] = useState<CurrentMeeting | null>(null);
   const [wizardOpen, setWizardOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const asrCloud = asr.engine !== 'local';
@@ -330,8 +330,8 @@ export const MeetingCockpit: React.FC = () => {
     [toast]
   );
 
-  /** 新建会议后重置本场实时状态（计时 / 字幕 / 发言分布 / 待办 / 声纹 / 筛选） */
-  const resetSession = useCallback(() => {
+  /** 重置本场实时状态（计时 / 字幕 / 发言分布 / 待办 / 声纹 / 筛选）；无演示数据时不自动播放 */
+  const resetSession = useCallback((kind: 'idle' | 'meeting' = 'meeting') => {
     colsRef.current = [];
     moreIdxRef.current = 0;
     setCols([]);
@@ -339,16 +339,52 @@ export const MeetingCockpit: React.FC = () => {
     setNewestT(null);
     setSelectedT(null);
     setQuoteMeta('最新原话 · 等待发言');
-    setQuoteText('“会议已创建，等待首条发言…”');
+    setQuoteText(kind === 'idle' ? '“尚未开始会议…”' : '“会议已创建，等待首条发言…”');
     setFilterWho('');
     setTodos([]);
     setRegistry(cloneSeedRegistry());
     setOrder([...SEED_ORDER]);
     setVoice(VOICE_IDLE);
     setNewSpkIdx(0);
-    setPlaying(true);
+    setPlaying(false);
     setActiveTab('live');
   }, []);
+
+  /**
+   * 「演示」按钮：把 mock 数据收进按钮，点击后加载示例会议与示例发言（42:31 / 21 条字幕 / 4 条待办），
+   * 并每 3 秒模拟新发言；再次点击退出演示，回到进入前的空会话（无会议 → 待机，新建会议 → 该会议空会话）。
+   */
+  const toggleDemo = useCallback(() => {
+    if (demoOn) {
+      const base = demoBaseRef.current;
+      demoBaseRef.current = null;
+      setDemoOn(false);
+      setCurrentMeeting(base);
+      resetSession(base ? 'meeting' : 'idle');
+      toast(base ? `已退出演示 · 回到「${base.title}」` : '已退出演示 · 当前无进行中会议');
+      return;
+    }
+    demoBaseRef.current = currentMeeting;
+    if (!currentMeeting) setCurrentMeeting(SEED_MEETING);
+    colsRef.current = INITIAL_COLS;
+    moreIdxRef.current = 0;
+    setCols(INITIAL_COLS);
+    setSecs(42 * 60 + 31);
+    setNewestT(null);
+    setSelectedT(null);
+    setQuoteMeta('最新原话 · 14:40 张明远');
+    setQuoteText('“这样吧，今天先定范围，价格下周再谈一轮。”');
+    setFilterWho('');
+    setTodos(INITIAL_TODOS);
+    setRegistry(cloneSeedRegistry());
+    setOrder([...SEED_ORDER]);
+    setVoice(VOICE_IDLE);
+    setNewSpkIdx(0);
+    setPlaying(true);
+    setActiveTab('live');
+    setDemoOn(true);
+    toast(currentMeeting ? '已加载演示数据 · 当前会议演示中' : '已加载演示数据：示例会议 · 演示中');
+  }, [demoOn, currentMeeting, resetSession, toast]);
 
   const handleCreateMeeting = useCallback(
     (payload: CreatedPayload) => {
@@ -369,7 +405,9 @@ export const MeetingCockpit: React.FC = () => {
       });
       setCurrentMeeting(meeting);
       saveCurrentMeetingId(meeting.id);
-      resetSession();
+      demoBaseRef.current = null;
+      setDemoOn(false);
+      resetSession('meeting');
       setWizardOpen(false);
       const asrNote =
         savedAsr.engine === 'tencent' ? savedAsr.model : savedAsr.engine === 'unisound' ? savedAsr.uniModel : '本地离线 ASR';
@@ -379,46 +417,44 @@ export const MeetingCockpit: React.FC = () => {
     [resetSession, toast]
   );
 
-  /* 刷新后恢复上次创建的进行中会议（会议档案持久化） */
+  /* 刷新后恢复上次创建的进行中会议（会议档案持久化）；演示模式不持久化 */
   useEffect(() => {
     const id = loadCurrentMeetingId();
     if (!id) return;
     const found = loadCreatedMeetings().find((m) => m.id === id);
     if (!found) return;
     setCurrentMeeting(found);
-    colsRef.current = [];
-    moreIdxRef.current = 0;
-    setCols([]);
-    setSecs(0);
-    setQuoteMeta('最新原话 · 等待发言');
     setQuoteText('“会议已创建，等待首条发言…”');
-    setTodos([]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   /* 历史会议视图：新建的进行中会议在前 + 归档历史会议；本场发言取自实时时间轴 */
+  const currentMeetingId = currentMeeting ? currentMeeting.id : '';
   const historyView = useMemo<HistoryViewItem[]>(() => {
     const liveLines = colsToHistoryLines(cols);
     const created = createdMeetings
       .map((m) =>
         meetingToHistoryItem(
           m,
-          m.id === currentMeeting.id ? liveLines : undefined,
-          m.id === currentMeeting.id ? secs : undefined
+          m.id === currentMeetingId ? liveLines : undefined,
+          m.id === currentMeetingId ? secs : undefined
         )
       )
       .filter(Boolean) as HistoryViewItem[];
     return [...created, ...(HISTORY as unknown as HistoryViewItem[])];
-  }, [createdMeetings, currentMeeting.id, cols, secs]);
+  }, [createdMeetings, currentMeetingId, cols, secs]);
 
 
-  /* keyboard shortcut：⌘K / Ctrl+K 聚焦搜索 */
+  /* keyboard shortcut：⌘K / Ctrl+K 切到历史会议并聚焦面板内搜索框 */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        searchRef.current?.focus();
-        searchRef.current?.select();
+        setActiveTab('history');
+        window.setTimeout(() => {
+          historySearchRef.current?.focus();
+          historySearchRef.current?.select();
+        }, 30);
       }
     };
     document.addEventListener('keydown', onKey);
@@ -510,7 +546,7 @@ export const MeetingCockpit: React.FC = () => {
               <div className="top-actions">
                 <span className={`pill pill-rec${playing ? '' : ' is-paused'}`} id="pillRec">
                   <i className="rec-dot"></i>
-                  <span id="liveState">{playing ? '实时记录中' : '已暂停'}</span>
+                  <span id="liveState">{playing ? '实时记录中' : demoOn ? '已暂停' : '待机'}</span>
                   <span className="rec-sep"> · </span>
                   <b id="clock">{fmt(secs)}</b>
                 </span>
@@ -534,6 +570,18 @@ export const MeetingCockpit: React.FC = () => {
                 >
                   <Icon name="plus" />
                   <span>新建会议</span>
+                </button>
+                <button
+                  className={`pill pill-demo${demoOn ? ' is-on' : ''}`}
+                  id="demoBtn"
+                  type="button"
+                  aria-pressed={demoOn}
+                  aria-label={demoOn ? '退出演示' : '加载演示数据'}
+                  title={demoOn ? '退出演示，回到当前会议' : '加载示例会议与示例发言，演示各面板联动'}
+                  onClick={toggleDemo}
+                >
+                  <Icon name={demoOn ? 'x' : 'play'} />
+                  <span id="demoBtnText">{demoOn ? '退出演示' : '演示'}</span>
                 </button>
                 <button
                   className="pill pill-support"
@@ -579,25 +627,15 @@ export const MeetingCockpit: React.FC = () => {
 
             <section className="headrow">
               <div>
-                <p className="eyebrow" id="meetingEyebrow" title={meetingEyebrow(currentMeeting)}>
-                  {meetingEyebrow(currentMeeting)}
+                <p
+                  className="eyebrow"
+                  id="meetingEyebrow"
+                  title={currentMeeting ? meetingEyebrow(currentMeeting) : '尚未开始会议'}
+                >
+                  {currentMeeting ? meetingEyebrow(currentMeeting) : '尚未开始会议'}
                 </p>
                 <h1>会议决策系统</h1>
               </div>
-              <label className="search">
-                <Icon name="search" />
-                <input
-                  id="searchInput"
-                  type="text"
-                  placeholder="搜索观点、发言人、待办、历史会议…"
-                  aria-label="搜索观点、发言人、待办、历史会议"
-                  autoComplete="off"
-                  ref={searchRef}
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                />
-                <kbd>⌘K</kbd>
-              </label>
               <div className="metrics">
                 <div className="metric">
                   <span className="metric-ic">
@@ -606,33 +644,6 @@ export const MeetingCockpit: React.FC = () => {
                   <div>
                     <small>会议已进行</small>
                     <b id="clockBig">{fmt(secs)}</b>
-                  </div>
-                </div>
-                <button
-                  className="metric metric-btn"
-                  id="openModal"
-                  type="button"
-                  title="展开决策推演"
-                  aria-label="决策准备度 17/20，点击展开推演"
-                  onClick={() => setModalOpen(true)}
-                >
-                  <span className="metric-ic">
-                    <Icon name="target" />
-                  </span>
-                  <div>
-                    <small>决策准备度</small>
-                    <b>
-                      17<span className="metric-of">/20</span>
-                    </b>
-                  </div>
-                </button>
-                <div className="metric">
-                  <span className="metric-ic">
-                    <Icon name="wave" />
-                  </span>
-                  <div>
-                    <small>声纹识别准确率</small>
-                    <b>98.4%</b>
                   </div>
                 </div>
               </div>
@@ -684,6 +695,8 @@ export const MeetingCockpit: React.FC = () => {
             <section className="hero">
               <LivePanel
                 active={activeTab === 'live'}
+                idle={!currentMeeting}
+                demoOn={demoOn}
                 cols={cols}
                 newestT={newestT}
                 registry={registry}
@@ -693,7 +706,13 @@ export const MeetingCockpit: React.FC = () => {
                 playing={playing}
                 quoteMeta={quoteMeta}
                 quoteText={quoteText}
-                onTogglePlay={() => setPlaying((p) => !p)}
+                onTogglePlay={() => {
+                  if (!demoOn) {
+                    toast('当前没有实时流 · 点击顶部「演示」加载示例数据');
+                    return;
+                  }
+                  setPlaying((p) => !p);
+                }}
                 onFilterClick={pickFilter}
                 onSelectCol={handleSelectCol}
                 side={
@@ -709,37 +728,34 @@ export const MeetingCockpit: React.FC = () => {
                       todos={todos}
                       registry={registry}
                       order={order}
-                      q={search}
                       onToggle={toggleTodo}
                       onAdd={addTodo}
                     />
                   </aside>
                 }
               />
-              <StrategyPanel active={activeTab === 'strategy'} q={search} onToast={toast} />
-              <MapPanel active={activeTab === 'map'} onToast={toast} />
+              <StrategyPanel active={activeTab === 'strategy'} empty={!demoOn} onToast={toast} />
+              <MapPanel active={activeTab === 'map'} empty={!demoOn} onToast={toast} />
               <StancePanel
                 active={activeTab === 'stance'}
                 registry={registry}
                 order={order}
-                q={search}
+                empty={!demoOn}
                 onToast={toast}
               />
-              <InsightsPanel active={activeTab === 'insights'} q={search} />
+              <InsightsPanel active={activeTab === 'insights'} empty={!demoOn} />
               <HistoryPanel
                 active={activeTab === 'history'}
                 registry={registry}
                 order={order}
-                q={search}
                 meetings={historyView}
                 onNew={() => setWizardOpen(true)}
+                inputRef={historySearchRef}
               />
             </section>
           </div>
         </div>
       </div>
-
-      {modalOpen && <InsightModal onClose={() => setModalOpen(false)} />}
 
       {wizardOpen && (
         <MeetingWizard

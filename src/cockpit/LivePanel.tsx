@@ -7,6 +7,10 @@ type LiveMode = 'subtitle' | 'chart';
 
 interface LivePanelProps {
   active: boolean;
+  /** 尚未创建/恢复任何会议（无当前会议） */
+  idle?: boolean;
+  /** 是否处于「演示」模式（决定待机/暂停文案与空态引导） */
+  demoOn?: boolean;
   cols: ChartCol[];
   newestT: string | null;
   registry: Record<string, Speaker>;
@@ -43,6 +47,8 @@ interface TipState {
 
 export const LivePanel: React.FC<LivePanelProps> = ({
   active,
+  idle,
+  demoOn,
   cols,
   newestT,
   registry,
@@ -125,7 +131,7 @@ export const LivePanel: React.FC<LivePanelProps> = ({
                 <h2 id="liveTitle">{copy.title}</h2>
                 <span className={`liveBadge${playing ? '' : ' is-paused'}`} id="liveBadge" hidden={mode !== 'subtitle'}>
                   <i className="rec-dot"></i>
-                  <span id="liveBadgeText">{playing ? '实时转写中' : '已暂停转写'}</span>
+                  <span id="liveBadgeText">{playing ? '实时转写中' : demoOn ? '已暂停转写' : '待机'}</span>
                 </span>
               </div>
               <p id="liveSub">{copy.sub}</p>
@@ -210,8 +216,12 @@ export const LivePanel: React.FC<LivePanelProps> = ({
                   <span className="subEmptyIco">
                     <Icon name="mic" />
                   </span>
-                  <b>会议已创建，等待首条发言…</b>
-                  <small>开始记录后，实时字幕会按发言顺序逐条出现在这里</small>
+                  <b>{idle ? '尚未开始会议' : '会议已创建，等待首条发言…'}</b>
+                  <small>
+                    {idle
+                      ? '点击顶部「新建会议」开始记录，或点击「演示」查看示例数据'
+                      : '实时转写开始后，字幕会按发言顺序逐条出现在这里'}
+                  </small>
                 </div>
               )}
               {cols.map((c, i) => {
@@ -244,7 +254,11 @@ export const LivePanel: React.FC<LivePanelProps> = ({
               <div className="subNowTx">
                 <b id="subNowName">{lastLabel}</b>
                 <small id="subNowState">
-                  {playing ? '正在说话 · 实时转写中…' : '已暂停 · 继续记录后恢复实时字幕'}
+                  {playing
+                    ? '正在说话 · 实时转写中…'
+                    : demoOn
+                      ? '已暂停 · 继续记录后恢复实时字幕'
+                      : '待机 · 尚无实时转写'}
                 </small>
               </div>
               <span className="bars" aria-hidden="true">
@@ -299,7 +313,7 @@ export const LivePanel: React.FC<LivePanelProps> = ({
             </div>
             {cols.length === 0 && (
               <div className="chartEmpty" id="chartEmpty">
-                会议已创建，等待首条发言…
+                {idle ? '尚未开始会议' : '会议已创建，等待首条发言…'}
               </div>
             )}
             <div
@@ -316,7 +330,7 @@ export const LivePanel: React.FC<LivePanelProps> = ({
           <div className="liveFoot">
             <div className="glass-card">
               <small>我方战略锚点</small>
-              <b>首年不低于 180 万 · 不降价换范围</b>
+              <b>{demoOn ? '首年不低于 180 万 · 不降价换范围' : '等待会议开始后生成'}</b>
             </div>
             <div className="glass-card">
               <small id="quoteMeta">{quoteMeta}</small>

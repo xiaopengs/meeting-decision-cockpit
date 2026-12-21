@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { matchesText } from '../core/cockpitSearch';
 import { speakerById, type Speaker } from '../core/speakerRegistry';
 import type { TodoItem } from './data';
 import { Icon } from './icons';
@@ -8,12 +7,11 @@ interface TodoPanelProps {
   todos: TodoItem[];
   registry: Record<string, Speaker>;
   order: string[];
-  q: string;
   onToggle: (id: string) => void;
   onAdd: (text: string) => void;
 }
 
-export const TodoPanel: React.FC<TodoPanelProps> = ({ todos, registry, order, q, onToggle, onAdd }) => {
+export const TodoPanel: React.FC<TodoPanelProps> = ({ todos, registry, order, onToggle, onAdd }) => {
   const [draft, setDraft] = useState('');
   const done = todos.filter((t) => t.done).length;
 
@@ -34,13 +32,17 @@ export const TodoPanel: React.FC<TodoPanelProps> = ({ todos, registry, order, q,
         </span>
       </div>
       <ul className="todoList" id="todoList">
+        {todos.length === 0 && (
+          <li className="todoEmpty" id="todoEmpty">
+            暂无待办 · 会议开始后自动提取
+          </li>
+        )}
         {todos.map((t) => {
           const sp = speakerById(registry, order, t.who);
-          const hit = matchesText(`${t.text} ${t.owner}`, q);
           return (
             <li
               key={t.id}
-              className={`todo searchable${t.done ? ' is-done' : ''}${hit ? '' : ' is-hidden'}`}
+              className={`todo${t.done ? ' is-done' : ''}`}
               data-todo-id={t.id}
             >
               <label>

@@ -9,21 +9,23 @@ interface HistoryPanelProps {
   active: boolean;
   registry: Record<string, Speaker>;
   order: string[];
-  q: string;
   /** 合并后的会议列表（新建的进行中会议在前 + 归档历史会议） */
   meetings?: HistoryViewItem[];
   onNew?: () => void;
+  /** 供 ⌘K / Ctrl+K 聚焦本面板搜索框 */
+  inputRef?: React.RefObject<HTMLInputElement>;
 }
 
 const displayName = (sp: Speaker) => (sp.id === 'us' ? '我方 · 林知远' : sp.name);
 
 /**
  * 历史会议：左侧会议列表（含新建的进行中会议），右侧只读回放所选会议的当时发言记录。
- * 全局搜索（q）同时过滤会议卡片与逐条发言记录。
+ * 搜索收在本面板内（q 为面板局部状态），同时过滤会议卡片与逐条发言记录。
  */
-export const HistoryPanel: React.FC<HistoryPanelProps> = ({ active, registry, order, q, meetings, onNew }) => {
+export const HistoryPanel: React.FC<HistoryPanelProps> = ({ active, registry, order, meetings, onNew, inputRef }) => {
   const list: HistoryViewItem[] = meetings && meetings.length ? meetings : (HISTORY as unknown as HistoryViewItem[]);
   const [cur, setCur] = useState(list[0].id);
+  const [q, setQ] = useState('');
   const streamRef = useRef<HTMLDivElement>(null);
   const firstId = list[0]?.id;
   const firstLive = list[0]?.status === 'live';
@@ -44,6 +46,7 @@ export const HistoryPanel: React.FC<HistoryPanelProps> = ({ active, registry, or
   const liveCount = list.filter((m) => m.status === 'live').length;
   const totalText = liveCount ? `${list.length} 场 · ${liveCount} 场进行中` : `${list.length} 场 · 已归档`;
   const isLive = meeting.status === 'live';
+  const visibleCount = list.filter((m) => meetingMatches(m, q)).length;
 
   return (
     <div className={`panel${active ? ' is-active' : ''}`} data-panel="history" role="tabpanel">
@@ -61,7 +64,26 @@ export const HistoryPanel: React.FC<HistoryPanelProps> = ({ active, registry, or
               </button>
             )}
           </header>
+          <label className="search histSearch">
+            <Icon name="search" />
+            <input
+              id="searchInput"
+              type="text"
+              placeholder="搜索历史会议、发言人、发言记录…"
+              aria-label="搜索历史会议、发言人、发言记录"
+              autoComplete="off"
+              ref={inputRef}
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+            />
+            <kbd>⌘K</kbd>
+          </label>
           <div className="histList" id="historyList" role="tablist" aria-label="历史会议列表">
+            {visibleCount === 0 && (
+              <p className="histNoHit" id="histNoHit">
+                没有匹配「{q.trim()}」的会议
+              </p>
+            )}
             {list.map((m) => {
               const people = speakerIdsInMeeting(m);
               const hit = meetingMatches(m, q);
@@ -70,7 +92,7 @@ export const HistoryPanel: React.FC<HistoryPanelProps> = ({ active, registry, or
                 <button
                   key={m.id}
                   type="button"
-                  className={`histCard searchable${on ? ' is-sel' : ''}${hit ? '' : ' is-hidden'}`}
+                  className={`histCard${on ? ' is-sel' : ''}${hit ? '' : ' is-hidden'}`}
                   data-hist={m.id}
                   data-status={m.status || 'archived'}
                   role="tab"
@@ -156,7 +178,7 @@ export const HistoryPanel: React.FC<HistoryPanelProps> = ({ active, registry, or
               return (
                 <div
                   key={`${meeting.id}-${l.t}-${i}`}
-                  className={`histItem searchable${hit ? '' : ' is-hidden'}`}
+                  className={`histItem${hit ? '' : ' is-hidden'}`}
                   data-who={sp.id}
                 >
                   <span className={`av ${sp.avCls}`}>{sp.av}</span>

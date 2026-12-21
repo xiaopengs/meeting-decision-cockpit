@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | 入口断点 | 配好模型之后，从哪开一场新会议？ | 顶栏「新建会议」按钮 + 历史会议面板头部「新建会议」按钮，两个入口打开同一个向导 |
 | 配置断点 | 每场会议的 ASR / 大模型可能不同（今天用本地离线、明天用腾讯云；这场调高思考档位） | 向导第 2、3 步直接选模型；默认**继承全局设置**，可按场覆盖；创建后把本次选择写回全局默认 |
-| 结果断点 | 创建之后到底发生了什么？会议去哪了？刷新还在吗？ | 生成会议档案（`live` 状态）→ 重置本场实时会话 → 进入实时字幕空态 → 历史会议列表置顶并自动选中 → 刷新后恢复 |
+| 结果断点 | 创建之后到底发生了什么？会议去哪了？刷新还在吗？ | 生成会议档案（`live` 状态）→ 重置本场实时会话 → 进入**待机空会话**（`00:00:00`，不自动播放示例数据，需要预览可点顶栏「演示」）→ 历史会议列表置顶并自动选中 → 刷新后恢复 |
 
 设计目标：
 
@@ -26,7 +26,7 @@
 ```text
 首次搭建（设置抽屉）                     新建会议（三步向导）                       会中 / 会后
 ┌──────────────────────┐        ┌─────────────────────────────┐        ┌──────────────────────────┐
-│ ① 选 ASR 引擎 + 凭证  │        │ 第1步 会议信息                │        │ 实时字幕从 00:00 开始      │
+│ ① 选 ASR 引擎 + 凭证  │        │ 第1步 会议信息                │        │ 进入待机空会话（00:00:00） │
 │ ② 配会议 Agent(大模型)│ ─────▶ │ 第2步 ASR（默认继承，可覆盖）  │ ─────▶ │ 发言分布 / 待办 / 立场归零 │
 │ ③ 保存 → 全局默认配置 │        │ 第3步 大模型（继承/覆盖/测试） │        │ 历史会议置顶「进行中」     │
 └──────────────────────┘        │ 创建确认 → 创建会议            │        │ 刷新恢复上次进行中会议     │
@@ -34,7 +34,7 @@
 ```
 
 - 全局默认配置来自两处：设置抽屉「保存设置」与向导「创建会议」。两者写入同一组键（`meeting-cockpit.asr.v1`、`meeting-cockpit.agent.v1`），下次打开向导自动继承。
-- 演示会议（`seed-demo`）保留：未创建过新会议时，标题、首页数据与历史会议仍是开箱演示态；一旦创建新会议，即以新会议为准，演示会议的历史记录仍保留在「历史会议」列表中。
+- 演示会议（`seed-demo`）**不再默认展示**：启动后是待机空会话（标题行「尚未开始会议」、计时 `00:00:00`、字幕空态、各分析面板显示「暂无本场数据」占位）。顶栏「演示」按钮（`#demoBtn`）是唯一的示例数据入口——点击后加载示例会议与 21 条示例发言并开始演示播放，再点一次「退出演示」即回到进入前的会话（无会议 → 待机；新建会议 → 该会议空会话）；演示数据不写入会议档案、不持久化。历史会议里仍保留 4 场归档演示会议作为静态档案。
 
 ## 3. 入口与流程总览
 
@@ -175,7 +175,7 @@
    - 发言分布 4 人 0%、筛选 chips 回到「全部 + 我方 / 张明远 / 李敏 / 发言人B」共 5 个；
    - 待办清空；声纹注册表回到种子（移除 C / D 及绑定状态）；筛选清空；
    - 立场矩阵移除新增列（回到 4 列）；最新原话回到「等待发言」；
-   - 切回「实时字幕」形态、切到「实时」页签、自动开始计时与记录。
+   - 切回「实时字幕」形态、切到「实时」页签；**不自动开始计时与记录**，进入待机空会话（`playing = false`、`demoOn = false`），需要预览界面联动时点击顶栏「演示」按钮（`#demoBtn`）。
 6. 关闭向导，顶栏标题行 `#meetingEyebrow` 更新为 `[project, type, title]` 非空项以 ` · ` 连接。
 7. 历史会议列表重绘：新会议置顶（`进行中`，`.tag-mint`），并**自动选中**；详情显示配置快照标签（类型 / 时间 / 发言数 / 参会人数 / ASR / 大模型）与空态提示。
 8. 提示 toast：`会议已创建：{标题} · {ASR 摘要} / {模型名 | 会议 Agent 未启用}`。
@@ -225,7 +225,7 @@
 | 自动选中 | 新创建会议的 `status === 'live'` 时，历史面板自动选中它并渲染详情 |
 | 配置快照标签 | 详情元信息行追加 `data-hist-meta="kind"`（项目 · 类型）、`data-hist-meta="asr"`（ASR 标签）、`data-hist-meta="agent"`（大模型标签） |
 | 实时同步 | 当前进行中会议的发言随实时字幕同步进入历史详情（`appendCol` 后刷新，React 由 `useMemo` 依赖 `cols` 自动更新）；详情页脚「进行中 · 发言记录随实时字幕同步」；无发言时显示 `#histEmpty`「会议已创建，等待首条发言…」 |
-| 搜索 | `meetingCardText` 追加匹配 `project / type / asrLabel / agentLabel`，标题行搜索可命中配置标签 |
+| 搜索 | 搜索框 `#searchInput` 位于历史会议面板内（`historySideHead` 与会议列表之间，`.search.histSearch`），只过滤会议卡片与发言记录，不影响立论策略 / 关键洞察等其它面板；`meetingCardText` 除 `project / type / asrLabel / agentLabel` 外还拼接全部发言文本，原型卡片用 `dataset.search` 保持同口径；无命中显示 `#histNoHit`「没有匹配「…」的会议」；`⌘K / Ctrl+K` 切到历史会议页签并聚焦该搜索框 |
 | 刷新恢复 | 启动时读取 `current-meeting.v1`，在已创建会议中找到对应记录 → 设为当前会议、更新标题行、重置实时会话（计时归零）、选中该会议并渲染历史列表与详情 |
 
 ## 10. 异常处理与边界
@@ -262,7 +262,7 @@
 | 向导 | `src/cockpit/MeetingWizard.tsx` | `#newMeetingWizard` HTML + `wiz*` 脚本 |
 | 壳与状态 | `src/cockpit/MeetingCockpit.tsx`（`agent`、`createdMeetings`、`currentMeeting`、`wizardOpen`、`resetSession`、`handleCreateMeeting`、挂载恢复） | IIFE 内 `currentMeeting / CREATED / resetLiveForMeeting`、`#wizCreate` 处理、init 恢复 |
 | 历史会议 | `src/cockpit/HistoryPanel.tsx`（`meetings`、`onNew`、配置标签、空态、自动选中） | `renderHistoryList / renderHistoryDetail / selectHistory / allMeetings` |
-| 样式 | `src/cockpit/cockpit.css`（v6 段） | 内联 `<style>` 同名 v6 段 |
+| 样式 | `src/cockpit/cockpit.css`（v6 + v7 段） | 内联 `<style>` 同名 v6 + v7 段 |
 
 字段 id、类名与文案双端一致（React 版向导字段加 `wiz` 前缀的设计只体现在组件里，DOM id 与原型完全相同），便于测试脚本与截图互相参照。
 
@@ -273,9 +273,9 @@
 | 单元测试（模型配置） | `npm test`（`tests/agentSettings.test.mjs`） | 10 项：8 家服务商与 4 档思考、归一化回退、校验规则、持久化与损坏回退、探测 URL 与鉴权头、`probeAgentModel`（校验拦截不发请求 / 停用跳过 / 2xx 延迟与模型清单与 `modelAvailable` / 401 / 404 / 502 / 网络异常 / 超时）、原型含 8 家服务商与 4 档 thinking | 10/10 通过 |
 | 单元测试（新建会议） | `npm test`（`tests/meetingSetup.test.mjs`） | 6 项：输入归一化、校验、`asrSnapshot / agentSnapshot` 不含凭证、`createMeeting`（id 格式、星期、中文日期、live 状态、无密钥字段）、持久化与损坏回退、`meetingEyebrow / fmtDuration / colsToHistoryLines / meetingToHistoryItem` | 6/6 通过 |
 | 单元测试（既有） | `npm test` | 44 项（decisionEngine / tencentAsr / unisoundAsr / speakerRegistry / cockpitSearch） | 44/44 通过（合计 **60/60**） |
-| 浏览器 E2E（React） | `npm run test:ui`（`tests/e2e/cockpit.e2e.mjs` T16） | 28 条断言：入口 → 打开向导 → 空标题校验 → 进入第 2 步继承本地 ASR → 腾讯云空凭证校验 → 非法凭证测试拦截 → 第 3 步 8 服务商 / medium → 空模型测试拦截且模拟端点零命中 → 切 llama.cpp 自动填 Base URL 且隐藏 Key → 填模拟端点与 `qwen3-8b` → 测试成功且收到 `GET /v1/models` → 摘要正确 → 创建（向导关闭、标题更新、计时归零、空态、toast）→ 持久化（1 场 / agent llama.cpp+qwen3-8b / asr local / currentId 一致 / 无密钥字段）→ 3.6s 后首条字幕进入 → 历史会议 5 场含 1 场进行中并置顶自动选中（配置标签 + 本条发言）→ 刷新恢复 → 设置面板回显已保存模型 → 设置保存被不合法配置拦截且不覆盖 → 第二场向导自动继承 → 取消不新增 | 28/28 通过（合计 **144/144**） |
-| 真实浏览器探测（原型） | CDP 脚本（临时，不入库） | 24 项：与 React 同一路径（含真实 HTTP 探测本地模拟 LLM 端点 `/v1/models`、进行中会议历史详情随字幕同步、第二场继承、刷新恢复），零 JS 异常 | 24/24 通过 |
-| 既有回归 | `npm run test:ui` 旧 116 项 / `npm run test:agent:unit` 37 项 | 旧断言未改动仍全部通过（T16 运行时检查顺延为 T17） | 通过 |
+| 浏览器 E2E（React） | `npm run test:ui`（`tests/e2e/cockpit.e2e.mjs` T16，v7 重写） | 入口 → 打开向导 → 空标题校验 → 进入第 2 步继承本地 ASR → 腾讯云空凭证校验 → 非法凭证测试拦截 → 第 3 步 8 服务商 / medium → 空模型测试拦截且模拟端点零命中 → 切 llama.cpp 自动填 Base URL 且隐藏 Key → 填模拟端点与 `qwen3-8b` → 测试成功且收到 `GET /v1/models` → 摘要正确 → 创建（向导关闭、标题更新、计时归零、24 条待办与字幕清空、toast）→ 创建后 **3.6s 仍 0 条字幕 / `00:00:00` / `待机` / `demoOn=false`**（不自动播放示例数据）→ 持久化（1 场 / agent llama.cpp+qwen3-8b / asr local / currentId 一致 / 无密钥字段）→ 点 `#demoBtn` 加载演示：21 条字幕、`42:3x`、「实时记录中」、标题仍为新会议、3.5s 后末条追加且时间轴推进 → 暂停 → 切历史会议：5 场含 1 场进行中并置顶自动选中（配置标签 + 21 条本场发言）→ 再点 `#demoBtn` 退出演示：回到新会议空会话（`00:00:00` / `待机` / 0 条 / `demoOn=false` / toast「已退出演示」）→ 刷新后恢复新会议待机态 → 设置面板回显已保存模型 → 设置保存被不合法配置拦截且不覆盖 → 第二场向导自动继承 → 取消不新增 | 通过（合计 **158/158**） |
+| 真实浏览器探测（原型） | CDP 脚本（临时，不入库） | v7 23 项：初始待机空会话、演示开/关与演示中暂停、新建会议不自动播 mock、会议中加载/退出演示恢复基线、历史会议内搜索（含无命中与 `⌘K`）、刷新恢复，零 JS 异常 | 23/23 通过 |
+| 既有回归 | `npm run test:ui` 其余 130 项 / `npm run test:agent:unit` 37 项 | 旧断言按 v7 新设计调整（T1 / T3 / T11 / T12 / T14 / T15 与单测第 26 项）后全部通过 | 通过 |
 
 E2E 断言要点（节选）：创建后 `#shareBody .shareCol` 为 `us:0%,zhang:0%,li:0%,b:0%`、`#liveFilters .who-chip` 5 个（全部 + 4 人）、立场矩阵 4 列；`JSON.parse(localStorage['meeting-cockpit.meetings.v1'])` 长度 1 且序列化文本不匹配 `/apiKey|secretKey|secretId/`；`current-meeting.v1` 等于该会议 id。
 
@@ -285,7 +285,7 @@ E2E 断言要点（节选）：创建后 `#shareBody .shareCol` 为 `us:0%,zhang
 | --- | --- | --- |
 | 浏览器直连第三方模型端点 | 测试连接在浏览器内直接 `fetch`，受第三方 CORS 限制；桌面端尚未把探测接到 Rust | Tauri 命令 `probe_agent_model` 由原生层发起（不受 CORS 约束），并写入 Pi 私有 `models.json` |
 | 原生桌面壳 | 新会议与配置目前只保存在 WebView `localStorage`，`src-tauri` 未持久化会议与模型配置 | 会议写入 SQLite（`DATABASE_SCHEMA.sql` 的 `meetings` 表），密钥迁移至 Windows Credential Manager |
-| 会议内实时处理 | 新建会议后会议 Agent 尚未真正接 Pi 子进程处理字幕（当前由演示流驱动界面） | 按 [PI_AGENT_INTEGRATION.md](./PI_AGENT_INTEGRATION.md) 用会话配置快照启动/重启 Pi 会话 |
+| 会议内实时处理 | 新建会议后会议 Agent 尚未真正接 Pi 子进程处理字幕（界面联动可点顶栏「演示」用示例流预览） | 按 [PI_AGENT_INTEGRATION.md](./PI_AGENT_INTEGRATION.md) 用会话配置快照启动/重启 Pi 会话 |
 | 会议归档 | `status` 目前只有 `live`；缺少「结束会议 → archived」入口 | 增加「结束会议」，归档后 `lines` 落库并从进行中移除 |
 | 模型清单校验 | 仅校验「清单是否包含该模型」，不校验工具调用能力（Pi 需要 Function Calling） | 在测试连接中加入一次最小工具调用探针 |
 

@@ -282,4 +282,63 @@ npm run test:ui      # npm run build + node tests/e2e/cockpit.e2e.mjs：144/144 
 
 - 浏览器内直连第三方模型端点可能受 CORS 限制（会显示「无法连接端点（网络不可达或浏览器 CORS 限制）」）；桌面端应由 `src-tauri` 原生层发起探测与调用（尚未接入）。
 - 会议与配置仍为 `localStorage` 演示级持久化；`src-tauri` 尚未把会议写入 SQLite，也未把会议 Agent 配置写入 Pi 的 `models.json`。
-- 会议 Agent 尚未随新建会议真正启动 Pi 会话处理字幕（当前界面由演示流驱动）；「结束会议 → 归档」流程待 v2 补充。
+- 会议 Agent 尚未随新建会议真正启动 Pi 会话处理字幕（可点击顶栏「演示」用示例流预览界面联动）；「结束会议 → 归档」流程待 v2 补充。
+
+## 10. 演示数据收进按钮 · 移除决策准备度与声纹识别准确率 · 搜索移入历史会议（2026-12-21）
+
+背景：需求「这个 mock 的数据演示，先收起来，可以放到按钮中，后面可以点击进行演示，会议决策准备度是什么，干掉吧，另外声纹识别准确率也干掉，搜索看起来也没用放到历史会议里面搜索」。本轮把默认进入从「开箱演示态」改为**待机空会话**，示例数据只在点击顶栏「演示」按钮后加载；删除顶部「决策准备度」指标、对应决策推演弹窗与「声纹识别准确率」指标；标题行搜索框移入历史会议面板，只过滤会议与发言记录。**本节结论取代第 8、9 节中关于「标题行全局搜索 / 决策推演弹窗 / 默认演示会议 / 初始数据 42-32-14-12」的旧描述**（E2E 断言数 144 → 158）。
+
+### 10.1 变更范围
+
+- **React（`src/`）**：
+  - `MeetingCockpit.tsx`：初始 `playing=false`、`secs=0`、`cols=[]`、`quoteText='“尚未开始会议…”'`、`todos=[]`、`currentMeeting=null`、`demoOn=false`；新增 `#demoBtn`「演示 / 退出演示」与 `toggleDemo()`（进入时载入 `SEED_MEETING` + 21 条 `INITIAL_COLS` + `42:31` + 4 条 `INITIAL_TODOS` 并开始播放；退出时恢复 `demoBaseRef` 记录的进入前会话）；计时与每 3 秒 `appendCol` 仅在 `playing && demoOn` 时运行；`handleCreateMeeting` 重置为待机空会话（不再自动播放示例流）；删除 `InsightModal`、`modalOpen`、标题行搜索框、决策准备度按钮、声纹识别准确率指标，`.metrics` 仅剩「会议已进行」；`Ctrl/Cmd+K` 改为切到历史会议并聚焦面板内搜索框（`historySearchRef`）。
+  - 新增 `PanelEmpty.tsx`（统一空态占位「暂无本场数据」）；`StrategyPanel` / `InsightsPanel` / `StancePanel` / `MapPanel` 去掉 `q` 与 `matchesText` 过滤、新增 `empty` prop；`TodoPanel` 去掉搜索过滤并增加 `#todoEmpty` 空态；`LivePanel` 新增 `idle` / `demoOn` prop 区分待机、会议空会话与演示态文案；`HistoryPanel` 删除 `q` prop，改为内部状态 `q`，在 `historySideHead` 与列表之间渲染 `#searchInput`（`.search.histSearch`）并显示 `#histNoHit` 无命中提示；删除 `InsightModal.tsx`；`cockpit.css` 追加 v7 段（`.pill-demo`、`.histSearch`、`.histNoHit`、`.todoEmpty`、`.panelEmpty` 及霜夜主题适配、`≤520px` 顶栏图标化压缩）。
+- **单文件原型（`prototype/meeting_decision_cockpit.html`）**：同步顶栏 `#demoBtn`、待机空会话初始态、`setDemoUI()` / `toggleDemo()`、四个分析面板的 `data-panel-empty` 空态占位、历史面板内 `#searchInput` 与 `#histNoHit`、`applySearch()` 仅作用于 `#historyList .searchable, #historyDetail .searchable`（卡片用 `dataset.search = 标题/项目/类型/标签/日期/全部发言文本` 匹配）；删除决策推演弹窗（`<!-- ===== modal ===== -->` 与 `/* ---------- modal ---------- */` 脚本）、标题行搜索框、`#openModal` 与声纹识别准确率指标；`setPlaying()` 仅在 `demoOn` 下启动计时与 `appendCol` 定时器；`resetLiveForMeeting()` 清空待办并重置注册表、停止播放。
+- **测试**：`tests/e2e/cockpit.e2e.mjs` 从 144 项扩到 158 项（新增待机态、演示开关、历史面板内搜索、已移除顶部元素的断言，重写 T16 创建后不自动播 mock / 演示加载 / 退出恢复基线）；`tests/decisionEngine.test.mjs` 工程完整性第 26 项改为「搜索框位于历史面板内、`#demoBtn` 存在、原型与 React 均不含 决策准备度 / 声纹识别准确率 / `openModal` / `modal` / `InsightModal`」；`docs/NEW_MEETING_FLOW.md` 中「演示会议保留」「创建后自动开始计时」改为待机空会话 + 演示按钮；`cockpitSearch.test.mjs` 的 9 项纯函数用例保持不变（`meetingMatches` / `lineMatches` 仍是面板内搜索的判定逻辑）。
+
+### 10.2 执行命令与结果
+
+```bash
+npm run build             # tsc 严格类型检查 + vite build：通过（dist css 104.56 KB / js 278.99 KB / cedar 564.40 KB + thumb 37.52 KB）
+npm test                  # 60 项：全部通过
+npm run test:ui           # npm run build + node tests/e2e/cockpit.e2e.mjs：158/158 通过
+npm run test:agent:unit   # 37 项：全部通过（无回归）
+node /tmp/probe_proto_v7.mjs  # 原型 CDP 探测 23 项（临时脚本，不入库）：23/23 通过，零 JS 异常
+```
+
+| 套件 | 用例/断言数 | 通过 | 失败 | 说明 |
+| --- | --- | --- | --- | --- |
+| `npm test`（decisionEngine / tencentAsr / unisoundAsr / speakerRegistry / cockpitSearch / agentSettings / meetingSetup） | 60 | 60 | 0 | 仅第 26 项工程完整性断言按 v7 新设计重写；其余无改动 |
+| `tests/e2e/cockpit.e2e.mjs` | 158 | 158 | 0 | 原 144 项 + 新增 14 项；T1 / T3 / T11 / T12 / T14 / T15 / T16 调整；带 `E2E_SHOTS` 复跑同样 158/158、零 JS 异常 / 零 console.error |
+| 原型 CDP 探测（临时脚本，不入库） | 23 | 23 | 0 | 初始待机空会话、演示开/关、演示中暂停、历史内搜索与无命中、`⌘K`、新建会议不自动播 mock、会议中加载/退出演示恢复基线、刷新恢复、零 JS 异常 |
+
+### 10.3 端到端覆盖调整（`tests/e2e/cockpit.e2e.mjs`）
+
+| 用例 | v7 断言要点 |
+| --- | --- |
+| T1 初始渲染 | 导航后默认待机：标题行「尚未开始会议」、计时 `00:00:00`、`#liveState`「待机」；字幕空态引导点击「新建会议」或「演示」；`#todoEmpty`「暂无待办 · 会议开始后自动提取」；发言分布 `0%,0%,0%,0%`；立论策略 / 关键洞察 / 观点立场 / 共识脑图 4 个 `.panelEmpty` 可见且无 mock 面板；`#demoBtn` 文案「演示」、`aria-pressed=false`；历史会议 4 场；搜索框位于历史面板内；`.metrics .metric` 仅 1 个，页面不含「决策准备度 / 声纹识别准确率」与 `#openModal`；标题行无 `.search`。随后 `ensureDemoPaused()`（点「演示」并暂停）再跑原有演示态断言，并校验按钮变「退出演示」 |
+| T3 主题与刷新 | 刷新后演示模式不持久化：回到待机空会话（「尚未开始会议 / 待机」），再进入演示暂停态继续主题断言 |
+| T11 历史会议内搜索 | 「回滚」→ 卡片仅 h2、h4 可见，h2 发言 5/6 命中，`hiddenElsewhere === 0`（其它面板不受影响）；切到关键洞察仍 7 条全可见；清空恢复 4 场 / 6 条 / 0 命中；无命中显示 `#histNoHit`；`Ctrl+K` 从实时页签切到历史会议并聚焦 `#searchInput` |
+| T12 立论策略 | 去掉「搜索『预算』只留问题 01」断言，改为历史搜索词不隐藏立论策略问题列表 |
+| T14 其它交互 | 断言 `#openModal, #modal` 不存在、`.metrics .metric` 为 1、无「决策准备度 / 声纹识别准确率」文案；麦克风静音与提醒频率断言保留 |
+| T15 移动端 390×844 | 无横向溢出；标题行无搜索框；`#demoBtn` 存在且为「待机」；字幕固定高度；进入历史会议后 4 张卡单列无溢出，`#searchInput` 存在且 `.histSearch` 宽度 ≥ 侧栏宽度 − 4 |
+| T16 新建会议 | 清空 `localStorage` 后初始为待机（顶栏有「新建会议」与「演示」）；三步向导创建成功后 **3.6 s 仍 0 条字幕 / `00:00:00` / `待机` / `demoOn=false`**；点 `#demoBtn` → 21 条字幕、`42:3x`、`实时记录中`、标题仍为新会议、toast 含「演示」；3.5 s 后末条「首期范围清单」、时间轴 `14:42`；暂停后切历史会议：5 场 · 1 场进行中、置顶选中、配置快照可见、21 条本场发言末条一致；再点 `#demoBtn` 退出 → 按钮回「演示」、标题为新会议、`00:00:00`、`待机`、0 条、「等待首条发言」、toast「已退出演示」；历史详情回到空态；刷新后恢复新会议待机态。设置回显 / 保存拦截 / 第二场继承 / 取消断言保留 |
+
+### 10.4 本轮已修复问题
+
+| 问题 | 原因 | 修复 |
+| --- | --- | --- |
+| E2E 首轮「默认不展示 mock」失败 | `todos` 初始仍为 `INITIAL_TODOS`；分布空态百分比格式写成 `0%,0%` 而非 `0%,0%,0%,0%` | `MeetingCockpit` 初始 `todos` 改为 `[]`；断言改为 4 个 `0%` |
+| TS 错误 `'currentMeeting' is possibly 'null'` | `historyView` 的 `useMemo` 内直接取 `currentMeeting.id` | 先在外部取 `currentMeetingId = currentMeeting ? currentMeeting.id : ''` |
+| `demoOn` 声明顺序 TDZ 风险 | `resetSession` 的依赖先于 `demoOn` 声明 | 将 `demoOn` / `demoBaseRef` 声明移到播放状态区块之前 |
+| 原型历史搜索「回滚」只命中卡片、0 条发言 | 原型 `applySearch` 用 `el.textContent` 匹配卡片，不含发言文本，与 React `meetingCardText` 口径不一致 | `renderHistoryList()` 为每张卡写入 `dataset.search`（含全部发言文本），`applySearch` 优先读 `dataset.search` |
+| 原型退出演示后仍停留在历史页签 | `toggleDemo` 退出分支与 `#wizCreate` 未切回实时页签 | 两处补 `showTab('live')` |
+| 移动端顶栏右侧按钮被裁切 | 390 px 下四个胶囊按钮宽度超出 | `≤520px` 时 `.pill-demo` / `.pill-asr` 收成 34 px 图标按钮，`.pill-new` 缩窄内边距 |
+| 历史搜索框被列表卡片挤到下方 | `.histList` 的 `order` 与搜索框顺序冲突 | `.histSearch` 设 `order: 0` |
+
+### 10.5 边界说明
+
+- 演示模式是纯前端会话态：不写入 `meeting-cockpit.meetings.v1`、刷新后不恢复（回到待机或上次创建的会议）；退出演示只恢复进入前的会话基线，不保留演示期间新增的发言。
+- 非演示模式下点击实时流播放按钮仅提示「当前没有实时流 · 点击顶部『演示』加载示例数据」，不会凭空产生字幕。
+- 4 场归档会议（`HISTORY`）仍作为静态历史档案保留在历史会议面板中，不属于演示开关控制范围。
+- 原「决策推演」弹窗与顶部「决策准备度 / 声纹识别准确率」指标已整体删除（React 与原型同步），设置抽屉内的声纹采样 / 绑定功能保留。
