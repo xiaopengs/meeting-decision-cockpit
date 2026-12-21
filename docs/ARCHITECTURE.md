@@ -88,7 +88,8 @@
 ### 3.2 展现层（`src/cockpit/`）
 
 - **状态集中**：`MeetingCockpit.tsx` 用 React 内置 `useState / useRef / useCallback` 持有全部界面状态（当前页签、频率分段、搜索、筛选、播放、推演弹窗、设置抽屉、Toast 等），各面板通过 props 接收数据与回调，没有引入全局 store（`zustand` 仅在 `package.json` 依赖中预留，尚未启用）。
-- **演示数据与单一数据源**：`src/core/speakerRegistry.js` 提供 `SPEAKERS` / `SPEAKER_ORDER` / `NEW_SPEAKERS` 及 `computeShares()`、`registerSpeaker()`、`bindSpeaker()`、`appendSpeakerCol()`；`data.ts` 提供 `ChartCol`、`STANCE_ROWS`、`ARGUE`、`INSIGHTS`、`HISTORY`、`INITIAL_TODOS`、`MORE_COLS` 等类型化数据（与原型同步）。`MeetingCockpit` 每 3 秒追加一列模拟新发言，超出 `MAX_COLS = 21` 后头部轮转；发言分布、筛选 chips、时间轴、字幕、立场矩阵列均从同一注册表派生。`src/core/cockpitSearch.js` 提供 `meetingCardText` / `visibleMeetings` / `visibleLines` 等纯函数，供历史会议与全局搜索复用并单测。
+- **演示数据与单一数据源**：`src/core/speakerRegistry.js` 提供 `SPEAKERS` / `SPEAKER_ORDER` / `NEW_SPEAKERS` 及 `computeShares()`、`registerSpeaker()`、`bindSpeaker()`、`appendSpeakerCol()`；`data.ts` 提供 `ChartCol`、`STANCE_ROWS`、`ARGUE`、`INSIGHTS`、`HISTORY`、`INITIAL_TODOS`、`MORE_COLS` 等类型化数据（与原型同步）。`MeetingCockpit` 每 3 秒追加一列模拟新发言，超出 `MAX_COLS = 21` 后头部轮转；发言分布、筛选 chips、时间轴、字幕、立场矩阵列均从同一注册表派生。`src/core/cockpitSearch.js` 提供 `meetingCardText` / `visibleMeetings` / `visibleLines` 等纯函数，供历史会议与全局搜索复用并单测。`src/core/agentSettings.js` 与 `src/core/meetingSetup.js` 提供会议 Agent 配置与新建会议档案的纯逻辑，由 `SettingsPanel`（`AgentFields`）、`MeetingWizard`、`HistoryPanel`、`MeetingCockpit` 共用。
+- **新建会议向导**：`MeetingWizard.tsx` 是三步（会议信息 → 识别模型 → 大模型 + 创建确认）受控组件，持有三组草稿与字段错误；`AgentFields.tsx` 是设置抽屉与向导共用的会议 Agent 字段组（`prefix` 区分 DOM id：设置 `agent*` / 向导 `wizAgent*`）。创建成功后 `MeetingCockpit.handleCreateMeeting` 保存全局默认配置、落会议档案、重置本场会话；`HistoryPanel` 合并「新建的进行中会议 + 4 场归档会议」，当前会议自动置顶选中并随实时字幕同步。设计细节见 [NEW_MEETING_FLOW.md](./NEW_MEETING_FLOW.md)。
 - **设计系统**：`cockpit.css`（与原型内联样式同源）以 `:root` CSS 变量定义颜色与字体（`--ink #111315`、`--mint #d9ebe5`、`--mint-ink #27584e`、`--lilac`、`--pink`、`--soft`、`--line` 等）与 DM Sans / 系统中文字体栈；组件样式通过语义类名组织（`.panel`、`.liveCard`、`.stanceRow`、`.settingsPanel` 等）。共 148 处 `var(--…)` 引用。Tailwind / PostCSS 配置已就绪，但当前视觉体系由手写 CSS 变量实现（`cockpit.css` 未引入 `@tailwind` 指令）。
 - **图标与剪贴板**：`icons.tsx` 内联 SVG 精灵；`clipboard.ts` 封装 `navigator.clipboard` 并带 `execCommand` 降级。
 
@@ -98,6 +99,8 @@
 | --- | --- | --- |
 | `decisionEngine.js` | 三重定稿断句、声纹余弦匹配（≥0.78 命中 / 0.65–0.77 待确认 / <0.65 未知）、质心增量更新与 L2 归一化、共识脑图增量合并（保护 `locked`）、立场三维投影、竞品低价/工期漏洞启发式 | `SubtitleSegmenter`、`cosineSimilarity`、`matchVoiceprint`、`updateVoiceprintCentroid`、`l2Normalize`、`mergeMindmapBranches`、`projectCubePoint`、`detectLoopholeHeuristic` |
 | `asrSettings.js` | 三引擎（`local` / `tencent` / `unisound`）设置模型、常量（模型/地域/24 语种/禁分离语种/中英语种）、`normalizeAsrSettings` 容错归一、`validateAsrSettings` 校验、`localStorage` 读写、云知声热词解析与「5 个汉字或英文单词」计数 | `DEFAULT_ASR_SETTINGS`、`ASR_STORAGE_KEY`、`normalizeAsrSettings`、`validateAsrSettings`、`loadAsrSettings`、`saveAsrSettings`、`parseUnisoundHotwords`、`hotwordUnits` |
+| `agentSettings.js` | 会议 Agent（大模型）配置：8 家服务商预设（协议 / 默认 Base URL / 是否需 Key / 预设模型）、4 档思考、归一化与校验、`localStorage` 读写、模型清单地址与鉴权头、真实 HTTP 连接探测（可注入 `fetchImpl` 与超时） | `AGENT_STORAGE_KEY`、`AGENT_PROVIDERS`、`AGENT_THINKING`、`DEFAULT_AGENT_SETTINGS`、`agentProvider`、`normalizeAgentSettings`、`validateAgentSettings`、`loadAgentSettings`、`saveAgentSettings`、`agentModelsUrl`、`agentAuthHeaders`、`probeAgentModel` |
+| `meetingSetup.js` | 新建会议：会议信息归一化与校验、日期派生（`MM-DD` / 星期 / 中文日期）、ASR 与大模型快照（不含凭证）、`createMeeting` 生成会议档案、已创建会议与当前会议 id 持久化、历史会议视图适配（进行中/已归档标签、发言列表、发布/配置标签） | `MEETING_STORAGE_KEY`、`CURRENT_MEETING_KEY`、`MEETING_TYPES`、`SEED_MEETING`、`parseParticipants`、`validateMeetingInput`、`normalizeMeetingInput`、`createMeeting`、`normalizeMeetingRecord`、`loadCreatedMeetings`、`saveCreatedMeetings`、`appendCreatedMeeting`、`loadCurrentMeetingId`、`saveCurrentMeetingId`、`asrSnapshot`、`agentSnapshot`、`meetingToHistoryItem`、`meetingEyebrow`、`colsToHistoryLines` |
 | `tencentAsr.js` | 腾讯云实时语音识别 v2：参数按字典序拼接、HMAC-SHA1 + Base64 + URL 编码签名、`slice_type` 结果解析、连通性探测、流式会话（PCM 帧 + end 控制帧） | `buildTencentRealtimeUrl`、`parseTencentAsrResponse`、`probeTencentAsr`、`createTencentAsrClient`；并透传 `asrSettings.js` 导出保持兼容 |
 | `unisoundAsr.js` | 云知声 MaaS 实时转写：URL 构造、Bearer 握手头、`start` 帧（布尔字段传字符串）、ResultVO 解析与错误码提示、探测（无原生 transport 时为协议预检）、流式会话（`sendPcm` / `heartbeat` / `end` / `close`） | `buildUnisoundRealtimeUrl`、`buildUnisoundAuthHeaders`、`buildUnisoundStartFrame`、`parseUnisoundAsrResponse`、`probeUnisoundAsr`、`createUnisoundAsrClient` |
 | `*.d.ts` | 为上述纯 JS 模块提供 TypeScript 类型声明，供 `tsc` 严格模式检查 | 同名类型与函数声明 |
@@ -122,7 +125,7 @@
 
 ### 3.6 存储与外部服务
 
-- **现状**：浏览器 / WebView 的 `localStorage`，仅存 ASR 设置（键 `meeting-cockpit.asr.v1`，含 `engine`、腾讯云字段、云知声字段、转写开关、`fallbackLocal`），读取时经 `normalizeAsrSettings` 容错合并。
+- **现状**：浏览器 / WebView 的 `localStorage`，存四组配置：ASR 设置（`meeting-cockpit.asr.v1`，含 `engine`、腾讯云字段、云知声字段、转写开关、`fallbackLocal`，读取时经 `normalizeAsrSettings` 容错合并）；会议 Agent 配置（`meeting-cockpit.agent.v1`，`enabled / provider / baseUrl / model / apiKey / thinking`）；已创建会议档案（`meeting-cockpit.meetings.v1`，`MeetingRecord[]`，只含 ASR 与大模型快照，不含凭证）；当前会议 id（`meeting-cockpit.current-meeting.v1`，用于刷新恢复）。
 - **规划**：`docs/DATABASE_SCHEMA.sql` 已定义 SQLite 表结构（`meetings`、`xfile_profiles`、`voiceprint_embeddings`、`transcript_segments`、`mindmap_nodes`、`tactical_snapshots`），声纹以 192 维向量 BLOB 存储，供后续 SQLCipher 加密与 `sqlite-vec` 检索接入。
 - **外部服务**：腾讯云实时语音识别、云知声 MaaS 实时转写（详见第 8 节）；Google Fonts 仅提供 DM Sans，加载失败时自动回退系统字体，不影响功能。
 
@@ -135,18 +138,18 @@ meeting-decision-cockpit/
 ├── vite.config.ts              # React 插件、端口 1420 strictPort
 ├── tailwind.config.js / postcss.config.js
 ├── prototype/
-│   └── meeting_decision_cockpit.html   # 单文件高保真原型（≈2350 行，含图标精灵/样式/脚本）
+│   └── meeting_decision_cockpit.html   # 单文件高保真原型（含图标精灵/样式/脚本；与 React 版功能同步）
 ├── src/
 │   ├── main.tsx / App.tsx      # 挂载 React 根并引入 cockpit.css
 │   ├── types/meeting.ts        # 领域类型
 │   ├── hooks/useMeetingStream.ts
 │   ├── core/                   # 纯逻辑模块 + d.ts（见 3.3）
-│   └── cockpit/                # 展现层组件、data、icons、clipboard、cockpit.css
+│   └── cockpit/                # 展现层组件（含 MeetingWizard / AgentFields）、data、icons、clipboard、cockpit.css
 ├── src-tauri/                  # Cargo.toml / tauri.conf.json / capabilities / src/*.rs
 │   └── audio-core/             # meeting-audio-core：framer / rms / pump / convert / wasapi_driver + tests/
 ├── scripts/                    # 工具脚本（verify-windows.ps1/.cmd：Windows 本机一键编译验证）
-├── tests/                      # node:test 用例（decisionEngine / tencentAsr / unisoundAsr / speakerRegistry / cockpitSearch）+ e2e/cockpit.e2e.mjs（Chromium CDP 功能测试）
-├── docs/                       # 本文档、构建指南、选型、PRD、数据库脚本、截图
+├── tests/                      # node:test 用例（decisionEngine / tencentAsr / unisoundAsr / speakerRegistry / cockpitSearch / agentSettings / meetingSetup）+ e2e/cockpit.e2e.mjs（Chromium CDP 功能测试）
+├── docs/                       # 本文档、新建会议流程、构建指南、选型、PRD、数据库脚本、截图
 ├── README.md / TEST_REPORT.md
 ```
 
@@ -204,9 +207,19 @@ sequenceDiagram
 
 ### 5.4 设置保存与持久化
 
-1. `SettingsPanel` 打开时以 `loadAsrSettings()` 回填表单；切换引擎卡片仅渲染对应引擎区块（本地无云端字段）。
-2. 保存 / 测试前调用 `validateAsrSettings`：腾讯云校验 AppID（6–12 位数字）、SecretId（`AKID` 开头）、SecretKey 长度、热词表/自学习 ID 格式；云知声校验 API Key、语种、上下文 ≤500 字、热词条数与单词长度、说话人分离与语种冲突。
-3. 校验失败时字段级报错并聚焦；通过后 `saveAsrSettings` 写入 `meeting-cockpit.asr.v1`，顶栏胶囊与 Toast 同步提示当前引擎。
+1. `SettingsPanel` 打开时以 `loadAsrSettings()` / `loadAgentSettings()` 回填表单；切换引擎卡片仅渲染对应引擎区块（本地无云端字段）。
+2. 保存 / 测试前调用 `validateAgentSettings` 与 `validateAsrSettings`：腾讯云校验 AppID（6–12 位数字）、SecretId（`AKID` 开头）、SecretKey 长度、热词表/自学习 ID 格式；云知声校验 API Key、语种、上下文 ≤500 字、热词条数与单词长度、说话人分离与语种冲突；会议 Agent 校验 Base URL（`http(s)://`）、模型 ID（非空、无空格）、API Key（需 Key 服务商 ≥8 位且无空格）。
+3. 校验失败时字段级报错并聚焦；通过后 `saveAsrSettings` / `saveAgentSettings` 分别写入 `meeting-cockpit.asr.v1`、`meeting-cockpit.agent.v1`，顶栏胶囊与 Toast 同步提示当前引擎与模型。
+
+### 5.5 新建会议与模型配置向导
+
+1. 入口：顶栏 `#newMeetingBtn` 或历史会议头部 `#historyNewBtn` → `MeetingWizard` 打开（`wizardOpen=true`），草稿默认值来自当前 ASR / 会议 Agent 配置（继承全局设置）。
+2. 第 1 步「会议信息」：`validateMeetingInput` 校验标题（2–40 字）、项目（≤30 字）、类型（6 类）、日期（真实 `YYYY-MM-DD`）、时间（`HH:mm`）、参会人（≤12 位、单个 ≤20 字，支持 `,，、;；\n` 分隔）。
+3. 第 2 步「识别模型（ASR）」：三引擎卡片与对应凭证字段；云端引擎「测试连接」调用 `probeTencentAsr`（真实 WebSocket 握手）或 `probeUnisoundAsr`（协议预检 / 注入 `connect` 时真实握手）；进入下一步前执行 `validateAsrSettings`。
+4. 第 3 步「大模型（会议 Agent）」：`AgentFields`（服务商预设自动填 Base URL、Key 显示/隐藏、思考档位）与「测试连接」→ `probeAgentModel` 真实请求 `GET {baseUrl}/models`（Anthropic `/v1/models`），返回延迟与 `modelAvailable`；下方 6 行创建确认摘要随表单实时汇总。
+5. 「创建会议」：三项联合校验（失败跳回第一个出错步骤）→ 保存全局默认 → `createMeeting` 生成 `mtg-YYYYMMDD-xxxx`（`live`，仅快照标签，无凭证）→ 持久化会议列表与当前会议 id → `resetSession()` 重置计时/字幕/发言分布/待办/声纹/筛选/立场列 → 关闭向导 → 更新标题行 → 历史会议置顶选中 → Toast。
+6. 历史会议：`HistoryPanel` 以 `meetingToHistoryItem` 把当前进行中会议与实时 `cols` / `secs` 合并为视图项，排在归档会议之前；当前会议无发言时展示空态，发言随实时字幕同步；`meetingCardText` 纳入项目/类型/ASR/模型标签供全局搜索匹配。
+7. 刷新恢复：挂载时读取 `meeting-cockpit.current-meeting.v1`，命中已创建会议则设为当前会议并重置会话（计时归零、字幕空态）。
 
 ## 6. 前端状态与交互模型
 
@@ -220,8 +233,12 @@ sequenceDiagram
 | `voice: { phase, title, sub, btnLabel, btnDisabled }` | `MeetingCockpit` | 声纹采样状态机：idle → sampling(2.4s) → bound；先绑定发言人B，再依次新增 C / D |
 | `mode: 'subtitle' \| 'chart'` | `LivePanel` 内部 | 实时流形态切换，默认「实时字幕」 |
 | 选中格 `{ row, col }` / 聚焦列 `focus` | `StancePanel` 内部 | 观点立场矩阵选格看建议、点列头聚焦/取消；列数为 `order.length`（CSS 变量 `--st-cols`） |
-| 当前历史会议 `cur` | `HistoryPanel` 内部 | 归档会议切换与只读回放 |
-| 设置表单与测试状态 | `SettingsPanel` 内部 | 引擎、字段、字段错误、测试中/成功/失败、防录屏开关 |
+| 当前历史会议 `cur` | `HistoryPanel` 内部 | 归档会议 / 进行中会议切换与回放；新建的进行中会议自动选中 |
+| `agent: AgentSettings` | `MeetingCockpit` | 会议 Agent（大模型）全局配置，与设置面板、向导共享持久化 `meeting-cockpit.agent.v1` |
+| `createdMeetings: MeetingRecord[]` / `currentMeeting` | `MeetingCockpit` | 已创建会议档案（新会议在前，含 `live` 状态）与当前会议（演示 `seed-demo` 或新建会议）；驱动标题行、历史会议合并与刷新恢复 |
+| `wizardOpen: boolean` | `MeetingCockpit` | 新建会议向导开关；关闭或取消不写入任何存储 |
+| 向导草稿（meeting / asr / agent / 错误 / 测试状态 / step） | `MeetingWizard` 内部 | 三步向导的受控表单状态与字段级错误，创建成功回调 `onCreated({ input, asr, agent })` |
+| 设置表单与测试状态 | `SettingsPanel` 内部 | 引擎、ASR 字段、会议 Agent 字段、字段错误、测试中/成功/失败、防录屏开关 |
 
 - **键盘**：`Ctrl/Cmd + K` 聚焦全局搜索；`Esc` 关闭推演弹窗 / 设置抽屉。
 - **可访问性**：页签使用 `role="tab"` / `aria-selected`，字幕列表 `role="log" aria-live="polite"`，形态切换与开关使用 `aria-pressed` / `role="switch"` + `aria-checked`，行选择使用 `aria-pressed`。
@@ -258,6 +275,8 @@ sequenceDiagram
 | `MindmapNode` / `MindmapBranch` | `types/meeting.ts`、`DATABASE_SCHEMA.sql` | 共识脑图节点（`locked` 人工锁）与分支 |
 | `TacticItem` / `LoopholeAlert` | `types/meeting.ts` | 立论策略（问题讨论点 × 切入点 / 逻辑 / 漏洞）与漏洞预警条目 |
 | `AsrSettings` | `core/asrSettings.js` | 三引擎配置；持久化键 `meeting-cockpit.asr.v1` |
+| `AgentSettings` | `core/agentSettings.js` | 会议 Agent 配置（`enabled / provider / baseUrl / model / apiKey / thinking`）；持久化键 `meeting-cockpit.agent.v1` |
+| `MeetingRecord` | `core/meetingSetup.js` | 新建会议档案：`id / title / project / type / date / week / fullDate / time / dur / status / createdAt / participants / asr(快照) / agent(快照) / lines`；持久化键 `meeting-cockpit.meetings.v1`，凭证不入档 |
 | `ChartCol` / `StanceItem` / `SpeakerProfile` / `TodoItem` | `cockpit/data.ts` | 实时流列、观点立场矩阵（讨论点 × 发言人）、发言人档案与待办（演示数据） |
 
 SQLite 侧已给出 6 张表的建表脚本（`docs/DATABASE_SCHEMA.sql`）：`meetings`、`xfile_profiles`、`voiceprint_embeddings`、`transcript_segments`、`mindmap_nodes`、`tactical_snapshots`。当前运行时尚未接入 SQLite，界面数据为内存态演示数据。
@@ -265,7 +284,7 @@ SQLite 侧已给出 6 张表的建表脚本（`docs/DATABASE_SCHEMA.sql`）：`m
 ## 10. 安全与隐私
 
 - **防录屏**：`privacy.rs` 默认在启动时对主窗口应用 `WDA_EXCLUDEFROMCAPTURE`（Windows 10 2004+）；不支持时回退 `WDA_MONITOR`（共享屏幕显示黑块）；设置项关闭时恢复 `WDA_NONE`。仅对主窗口生效，弹窗/抽屉位于同一 WebView 窗口内。
-- **凭据存放**：ASR 凭据仅保存在本机 `localStorage`（原型阶段），不上传仓库；生产建议迁移至 Windows Credential Manager，由 Rust 侧读取并建连，渲染进程不接触明文。
+- **凭据存放**：ASR 凭据与会议 Agent 的 API Key 仅保存在本机 `localStorage`（原型阶段），不上传仓库；会议记录只写模型快照标签（`asrSnapshot` / `agentSnapshot` 不输出 SecretId、SecretKey、API Key、AppID）；生产建议迁移至 Windows Credential Manager，由 Rust 侧读取并建连，渲染进程不接触明文。模型连接探测在浏览器内为直连（可能受 CORS 限制），桌面端应由原生层发起。
 - **CSP**：`tauri.conf.json` 当前 `security.csp` 为 `null`（便于原型联调）。上线前建议配置严格 CSP，至少限制 `connect-src` 为自身资源与 `wss://asr.cloud.tencent.com`、`wss://maas-api.unisound.com`。
 - **音频流向**：本地引擎模式音频不出本机；启用云端引擎时 PCM 仅发往所选服务商端点；当前版本尚未在桌面端真实建立云端连接。
 - **依赖面**：运行时依赖仅 React、Tauri API（及未启用的 zustand / lucide-react），无远程脚本注入；字体为唯一外部样式资源。
@@ -274,9 +293,10 @@ SQLite 侧已给出 6 张表的建表脚本（`docs/DATABASE_SCHEMA.sql`）：`m
 
 | 层级 | 工具 | 覆盖 |
 | --- | --- | --- |
-| 领域逻辑 | `node --test`（`npm test`，25 项） | `decisionEngine`：断句、声纹三级判决、质心更新、导图锁保护、3D 投影、漏洞启发式、工程完整性；`tencentAsr`：设置归一/校验/持久化、签名 URL、结果解析、探测、流式会话、设置面板要素；`unisoundAsr`：设置归一、热词解析计数、校验规则、URL/Bearer/start 帧、ResultVO 解析、探测、流式会话、工程完整性 |
+| 领域逻辑 | `node --test`（`npm test`，60 项） | `decisionEngine`：断句、声纹三级判决、质心更新、导图锁保护、3D 投影、漏洞启发式、工程完整性；`tencentAsr`：设置归一/校验/持久化、签名 URL、结果解析、探测、流式会话、设置面板要素；`unisoundAsr`：设置归一、热词解析计数、校验规则、URL/Bearer/start 帧、ResultVO 解析、探测、流式会话、工程完整性；`speakerRegistry`：注册表/发言分布最大余数法/新增发言人追列；`cockpitSearch`：会议与发言搜索；`agentSettings`：服务商预设/校验/持久化/探测状态码映射；`meetingSetup`：会议输入校验/会议档案/凭证隔离/历史视图适配 |
 | 类型与构建 | `tsc`（strict、noEmit）+ `vite build` | 全量 `src/` 类型检查与产物打包 |
-| 原型静态与交互 | 浏览器 / Playwright（手动走查，见 `TEST_REPORT.md`） | 各页签渲染、形态切换、设置校验与持久化、响应式无溢出、控制台零报错 |
+| 真实浏览器 E2E（React） | `npm run test:ui`（`tests/e2e/cockpit.e2e.mjs`，144 项断言） | 自托管 `dist` + Chromium headless（CDP）真实点击与输入：主题、采样绑定与新增发言人联动、筛选、历史会议与搜索、立论策略、洞察/待办/脑图、移动端无溢出、新建会议三步向导（含本地模拟 LLM 端点的真实 HTTP 探测）、持久化与会话重置、刷新恢复、零 JS 异常 |
+| 原型静态与交互 | 浏览器 / CDP 脚本（手动走查，见 `TEST_REPORT.md`） | 各页签渲染、形态切换、设置校验与持久化、新建会议向导全流程、响应式无溢出、控制台零报错 |
 | Rust | `cargo test`（`voiceprint.rs` 内嵌测试） | 余弦相似度与三级阈值判决 |
 | Rust 音频核心 | `cd src-tauri/audio-core && cargo test`（lib 31 项 + 边界集成 21 项） | 帧切分/零拷贝直写、RMS（AVX-512/AVX2/标量一致性、`-32768` 溢出）、格式转换回退、内录状态机 21 项边界（静音补帧、长休眠、不连续、设备错误退避/重连、背压、关闭、1 小时时钟零漂移、混合包长守恒等） |
 | Rust 音频基准 | `cargo run --release --example loopback_bench` | 单帧 3200 采样：旧链路 ~17.1 µs → 新链路 ~175 ns（约 98–100×；剔除模拟设备写入后纯处理约 214×），测试见 `TEST_REPORT.md` |
@@ -290,11 +310,13 @@ SQLite 侧已给出 6 张表的建表脚本（`docs/DATABASE_SCHEMA.sql`）：`m
 | 本地 ASR | 设置项与回退开关就绪 | 集成 Sherpa-ONNX / SenseVoice 模型推理 |
 | 声纹 | JS/Rust 匹配与更新算法完成，原型为演示置信度 | 接入 CAM++ / WeSpeaker 提取 192 维向量，绑定 X 档案 |
 | 智能总结/策略 | 演示数据驱动 | 按 [AGENT_FRAMEWORK.md](./AGENT_FRAMEWORK.md) 与 [PI_AGENT_INTEGRATION.md](./PI_AGENT_INTEGRATION.md) 落地：规则信号层留 Rust，认知内核用 Pi + 会议专用 skill（RPC 子进程 + `board_read` / `board_propose`），遵守 `locked` 节点保护 |
-| 持久化 | localStorage 仅存 ASR 设置 | SQLite + SQLCipher + sqlite-vec 落地建表脚本 |
+| 新建会议与模型配置 | 三步向导（会议信息 / ASR / 会议 Agent + 创建确认）、校验、真实 HTTP 模型探测、会议档案与会话重置、刷新恢复在 React 与原型双端完成；凭证存 `localStorage`，会议记录只存快照 | 原生层探测命令（规避 CORS）、写入 Pi 私有 `models.json`、凭证迁移 Credential Manager、会议写入 SQLite、增加「结束会议 → 归档」 |
+| 持久化 | localStorage 存 ASR / 会议 Agent 配置、已创建会议与当前会议 id | SQLite + SQLCipher + sqlite-vec 落地建表脚本 |
 | 原生壳 | Tauri 窗口/命令/事件/防录屏完成 | Windows 打包（图标、MSI/NSIS）、自动更新与代码签名 |
 
 ## 13. 相关文档
 
+- [NEW_MEETING_FLOW.md](./NEW_MEETING_FLOW.md) —— 新建会议流程与模型配置设计（三步向导字段与校验、ASR / 大模型配置继承与探测协议、持久化与数据模型、异常边界、测试设计）
 - [AGENT_FRAMEWORK.md](./AGENT_FRAMEWORK.md) —— 会议 Agent 框架方案与选型（五层管线、调度、10 个处理单元、选型矩阵、成本试算）；交互版 [agent-framework.html](./agent-framework.html)
 - [PI_AGENT_INTEGRATION.md](./PI_AGENT_INTEGRATION.md) —— Pi 集成方案与会议专用 skill（RPC 子进程、设置页模型配置、工具面收敛、实测记录）
 - [BUILD_GUIDE.md](./BUILD_GUIDE.md) —— 编译环境搭建、构建打包、排错与发布流程

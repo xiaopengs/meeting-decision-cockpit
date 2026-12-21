@@ -205,6 +205,15 @@ export const LivePanel: React.FC<LivePanelProps> = ({
               data-filter={filterWho}
               ref={subListRef}
             >
+              {cols.length === 0 && (
+                <div className="subEmpty" id="subEmpty">
+                  <span className="subEmptyIco">
+                    <Icon name="mic" />
+                  </span>
+                  <b>会议已创建，等待首条发言…</b>
+                  <small>开始记录后，实时字幕会按发言顺序逐条出现在这里</small>
+                </div>
+              )}
               {cols.map((c, i) => {
                 const sp = speakerByName(registry, order, c.w);
                 const dim = !!filterWho && sp.id !== filterWho;
@@ -288,6 +297,11 @@ export const LivePanel: React.FC<LivePanelProps> = ({
                 );
               })}
             </div>
+            {cols.length === 0 && (
+              <div className="chartEmpty" id="chartEmpty">
+                会议已创建，等待首条发言…
+              </div>
+            )}
             <div
               className={`chartTip${tip ? ' is-on' : ''}`}
               id="chartTip"

@@ -17,7 +17,7 @@ export function matchesAny(parts, q) {
 
 /** 历史会议卡片可搜索文本：日期 / 标签 / 标题 / 时间 / 发言内容 */
 export function meetingCardText(m) {
-  return [m.date, m.week, m.fullDate, m.time, m.dur, m.title, m.tag]
+  return [m.date, m.week, m.fullDate, m.time, m.dur, m.title, m.tag, m.project, m.type, m.asrLabel, m.agentLabel]
     .concat((m.lines || []).map((l) => l.text))
     .join(' ');
 }

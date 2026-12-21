@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ASR_ENGINES,
   loadAsrSettings,
@@ -6,6 +6,21 @@ import {
   type AsrEngine,
   type AsrSettings,
 } from '../core/asrSettings';
+import { loadAgentSettings, saveAgentSettings, type AgentSettings } from '../core/agentSettings';
+import {
+  SEED_MEETING,
+  appendCreatedMeeting,
+  colsToHistoryLines,
+  createMeeting,
+  loadCreatedMeetings,
+  loadCurrentMeetingId,
+  meetingEyebrow,
+  meetingToHistoryItem,
+  saveCreatedMeetings,
+  saveCurrentMeetingId,
+  type HistoryViewItem,
+  type MeetingRecord,
+} from '../core/meetingSetup';
 import {
   BOUND_CONF,
   MAX_COLS,
@@ -24,12 +39,13 @@ import { InsightsPanel } from './InsightsPanel';
 import { InsightModal } from './InsightModal';
 import { LivePanel } from './LivePanel';
 import { MapPanel } from './MapPanel';
+import { MeetingWizard, type CreatedPayload } from './MeetingWizard';
 import { SettingsPanel } from './SettingsPanel';
 import { SharePanel } from './SharePanel';
 import { StancePanel } from './StancePanel';
 import { StrategyPanel } from './StrategyPanel';
 import { TodoPanel } from './TodoPanel';
-import { INITIAL_COLS, INITIAL_TODOS, MORE_COLS, type ChartCol, type TodoItem } from './data';
+import { HISTORY, INITIAL_COLS, INITIAL_TODOS, MORE_COLS, type ChartCol, type TodoItem } from './data';
 
 type TabId = 'live' | 'strategy' | 'insights' | 'map' | 'stance' | 'history';
 type Theme = 'frost' | 'mist';
@@ -70,6 +86,17 @@ interface VoiceState {
   btnLabel: string;
   btnDisabled: boolean;
 }
+
+interface CurrentMeeting {
+  id: string;
+  title: string;
+  project: string;
+  type: string;
+  status: string;
+}
+
+const cloneSeedRegistry = (): Record<string, Speaker> =>
+  Object.fromEntries(Object.entries(SEED_REGISTRY).map(([k, v]) => [k, { ...v }]));
 
 const VOICE_IDLE: VoiceState = {
   phase: 'idle',
@@ -151,6 +178,7 @@ export const MeetingCockpit: React.FC = () => {
     moreIdxRef.current += 1;
     const c: ChartCol = {
       t: (() => {
+        if (!last) return '00:00';
         const p = last.t.split(':');
         let h = parseInt(p[0], 10);
         let m = parseInt(p[1], 10) + 2;
@@ -273,27 +301,116 @@ export const MeetingCockpit: React.FC = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [micOff, setMicOff] = useState(false);
 
-  /* settings / cloud ASR */
+  /* settings / cloud ASR / 会议 Agent / 会议档案 */
   const [asr, setAsr] = useState<AsrSettings>(() => loadAsrSettings());
+  const [agent, setAgent] = useState<AgentSettings>(() => loadAgentSettings());
+  const [createdMeetings, setCreatedMeetings] = useState<MeetingRecord[]>(() => loadCreatedMeetings());
+  const [currentMeeting, setCurrentMeeting] = useState<CurrentMeeting>(() => SEED_MEETING);
+  const [wizardOpen, setWizardOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const asrCloud = asr.engine !== 'local';
   const asrLabel = ASR_ENGINES.find((e) => e.id === asr.engine)?.label ?? '本地离线 ASR';
   const asrShortLabel =
     asr.engine === 'tencent' ? '腾讯云 ASR' : asr.engine === 'unisound' ? '云知声 ASR' : '本地 ASR';
   const handleSaveSettings = useCallback(
-    (next: AsrSettings) => {
+    (next: AsrSettings, nextAgent: AgentSettings) => {
       const saved = saveAsrSettings(next);
+      const savedAgent = saveAgentSettings(nextAgent);
       setAsr(saved);
+      setAgent(savedAgent);
       setSettingsOpen(false);
       const msg: Record<AsrEngine, string> = {
         local: '设置已保存 · 使用本地离线识别',
         tencent: `设置已保存 · 腾讯云实时语音识别已启用（${saved.model}）`,
         unisound: `设置已保存 · 云知声实时转写已启用（${saved.uniModel}）`,
       };
-      toast(msg[saved.engine]);
+      const agentNote = savedAgent.enabled ? ` · 会议 Agent：${savedAgent.model}` : ' · 会议 Agent 已关闭';
+      toast(msg[saved.engine] + agentNote);
     },
     [toast]
   );
+
+  /** 新建会议后重置本场实时状态（计时 / 字幕 / 发言分布 / 待办 / 声纹 / 筛选） */
+  const resetSession = useCallback(() => {
+    colsRef.current = [];
+    moreIdxRef.current = 0;
+    setCols([]);
+    setSecs(0);
+    setNewestT(null);
+    setSelectedT(null);
+    setQuoteMeta('最新原话 · 等待发言');
+    setQuoteText('“会议已创建，等待首条发言…”');
+    setFilterWho('');
+    setTodos([]);
+    setRegistry(cloneSeedRegistry());
+    setOrder([...SEED_ORDER]);
+    setVoice(VOICE_IDLE);
+    setNewSpkIdx(0);
+    setPlaying(true);
+    setActiveTab('live');
+  }, []);
+
+  const handleCreateMeeting = useCallback(
+    (payload: CreatedPayload) => {
+      const savedAsr = saveAsrSettings(payload.asr);
+      const savedAgent = saveAgentSettings(payload.agent);
+      setAsr(savedAsr);
+      setAgent(savedAgent);
+      const res = createMeeting(payload.input, { asr: savedAsr, agent: savedAgent });
+      if (!res.ok || !res.meeting) {
+        toast('会议信息有误，请检查后重试');
+        return;
+      }
+      const meeting = res.meeting;
+      setCreatedMeetings((prev) => {
+        const next = appendCreatedMeeting(prev, meeting);
+        saveCreatedMeetings(next);
+        return next;
+      });
+      setCurrentMeeting(meeting);
+      saveCurrentMeetingId(meeting.id);
+      resetSession();
+      setWizardOpen(false);
+      const asrNote =
+        savedAsr.engine === 'tencent' ? savedAsr.model : savedAsr.engine === 'unisound' ? savedAsr.uniModel : '本地离线 ASR';
+      const agentNote = savedAgent.enabled ? savedAgent.model : '会议 Agent 未启用';
+      toast(`会议已创建：${meeting.title} · ${asrNote} / ${agentNote}`);
+    },
+    [resetSession, toast]
+  );
+
+  /* 刷新后恢复上次创建的进行中会议（会议档案持久化） */
+  useEffect(() => {
+    const id = loadCurrentMeetingId();
+    if (!id) return;
+    const found = loadCreatedMeetings().find((m) => m.id === id);
+    if (!found) return;
+    setCurrentMeeting(found);
+    colsRef.current = [];
+    moreIdxRef.current = 0;
+    setCols([]);
+    setSecs(0);
+    setQuoteMeta('最新原话 · 等待发言');
+    setQuoteText('“会议已创建，等待首条发言…”');
+    setTodos([]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /* 历史会议视图：新建的进行中会议在前 + 归档历史会议；本场发言取自实时时间轴 */
+  const historyView = useMemo<HistoryViewItem[]>(() => {
+    const liveLines = colsToHistoryLines(cols);
+    const created = createdMeetings
+      .map((m) =>
+        meetingToHistoryItem(
+          m,
+          m.id === currentMeeting.id ? liveLines : undefined,
+          m.id === currentMeeting.id ? secs : undefined
+        )
+      )
+      .filter(Boolean) as HistoryViewItem[];
+    return [...created, ...(HISTORY as unknown as HistoryViewItem[])];
+  }, [createdMeetings, currentMeeting.id, cols, secs]);
+
 
   /* keyboard shortcut：⌘K / Ctrl+K 聚焦搜索 */
   useEffect(() => {
@@ -409,6 +526,16 @@ export const MeetingCockpit: React.FC = () => {
                   <span id="asrPillText">{asrShortLabel}</span>
                 </button>
                 <button
+                  className="pill pill-new"
+                  id="newMeetingBtn"
+                  type="button"
+                  aria-label="新建会议"
+                  onClick={() => setWizardOpen(true)}
+                >
+                  <Icon name="plus" />
+                  <span>新建会议</span>
+                </button>
+                <button
                   className="pill pill-support"
                   id="supportBtn"
                   type="button"
@@ -452,7 +579,9 @@ export const MeetingCockpit: React.FC = () => {
 
             <section className="headrow">
               <div>
-                <p className="eyebrow">Q3 ERP 重构项目 · 商务与技术终审会</p>
+                <p className="eyebrow" id="meetingEyebrow" title={meetingEyebrow(currentMeeting)}>
+                  {meetingEyebrow(currentMeeting)}
+                </p>
                 <h1>会议决策系统</h1>
               </div>
               <label className="search">
@@ -597,7 +726,14 @@ export const MeetingCockpit: React.FC = () => {
                 onToast={toast}
               />
               <InsightsPanel active={activeTab === 'insights'} q={search} />
-              <HistoryPanel active={activeTab === 'history'} registry={registry} order={order} q={search} />
+              <HistoryPanel
+                active={activeTab === 'history'}
+                registry={registry}
+                order={order}
+                q={search}
+                meetings={historyView}
+                onNew={() => setWizardOpen(true)}
+              />
             </section>
           </div>
         </div>
@@ -605,9 +741,18 @@ export const MeetingCockpit: React.FC = () => {
 
       {modalOpen && <InsightModal onClose={() => setModalOpen(false)} />}
 
+      {wizardOpen && (
+        <MeetingWizard
+          defaults={{ asr, agent }}
+          onClose={() => setWizardOpen(false)}
+          onCreated={handleCreateMeeting}
+        />
+      )}
+
       {settingsOpen && (
         <SettingsPanel
           settings={asr}
+          agent={agent}
           onClose={() => setSettingsOpen(false)}
           onSave={handleSaveSettings}
           onToast={toast}

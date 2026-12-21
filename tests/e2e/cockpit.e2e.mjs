@@ -63,6 +63,31 @@ const server = http.createServer((req, res) => {
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const baseUrl = `http://127.0.0.1:${server.address().port}/`;
 
+/* ---------- 模拟大模型端点（OpenAI 兼容 /v1/models，用于测试连接的真实 HTTP 探测） ---------- */
+const llmHits = [];
+const llmServer = http.createServer((req, res) => {
+  const cors = {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Headers': '*',
+    'Access-Control-Allow-Methods': 'GET, OPTIONS',
+  };
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, cors);
+    res.end();
+    return;
+  }
+  llmHits.push({ method: req.method, url: req.url, auth: req.headers.authorization || '' });
+  if (req.url === '/v1/models') {
+    res.writeHead(200, { ...cors, 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ object: 'list', data: [{ id: 'qwen3-8b' }, { id: 'mock-llm' }] }));
+    return;
+  }
+  res.writeHead(404, { ...cors, 'Content-Type': 'application/json' });
+  res.end(JSON.stringify({ error: 'not found' }));
+});
+await new Promise((r) => llmServer.listen(0, '127.0.0.1', r));
+const llmBaseUrl = `http://127.0.0.1:${llmServer.address().port}/v1`;
+
 /* ---------- Chromium + CDP ---------- */
 function findChrome() {
   const env = process.env;
@@ -183,6 +208,15 @@ const waitFor = async (expr, timeout = 6000, interval = 80) => {
   }
   return false;
 };
+
+/** React 受控 select：用原生 setter 写入并派发 change 事件 */
+const SET_SELECT = `(function(sel, val){
+  const el = document.querySelector(sel);
+  if (!el) return false;
+  Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(el, val);
+  el.dispatchEvent(new Event('change', { bubbles: true }));
+  return true;
+})`;
 
 /** React 受控输入：用原生 setter 写入并派发 input 事件 */
 const SET_INPUT = `(function(sel, val){
@@ -750,8 +784,176 @@ try {
   await shot('18-mobile-history');
   await setViewport(1440, 900, false);
 
-  /* ============ T16 全流程零异常 ============ */
-  section('T16 运行时错误检查');
+
+  /* ============ T16 新建会议：向导三步 + ASR / 大模型配置 + 持久化 ============ */
+  section('T16 新建会议向导：会议信息 → ASR 模型 → 大模型 → 创建与持久化');
+  {
+  await setViewport(1440, 900, false);
+  await send('Page.navigate', { url: baseUrl });
+  await waitFor(`document.querySelector('#btnPlay')`);
+  await sleep(250);
+  await ev(`try { ['meeting-cockpit.meetings.v1','meeting-cockpit.current-meeting.v1','meeting-cockpit.agent.v1','meeting-cockpit.asr.v1'].forEach(k => localStorage.removeItem(k)); } catch(e) {}`);
+  await openPaused();
+
+  const nm0 = await j(`JSON.stringify({ btn: !!document.querySelector('#newMeetingBtn'), label: document.querySelector('#newMeetingBtn')?.textContent.trim(), eyebrow: document.querySelector('#meetingEyebrow').textContent })`);
+  check('顶栏存在「新建会议」入口，初始展示演示会议', nm0.btn && nm0.label === '新建会议' && nm0.eyebrow === 'Q3 ERP 重构项目 · 商务与技术终审会', JSON.stringify(nm0));
+
+  await ev(`document.querySelector('#newMeetingBtn').click()`);
+  await waitFor(`document.querySelector('#newMeetingWizard')`);
+  await sleep(200);
+  const w0 = await j(`JSON.stringify({ step: document.querySelector('#wizardCard').dataset.step, steps: [...document.querySelectorAll('#wizSteps li')].map(l => l.dataset.step + (l.classList.contains('is-on') ? '*' : '')), title: document.querySelector('#wizardTitle').textContent, next: !!document.querySelector('#wizNext'), create: !!document.querySelector('#wizCreate'), focus: document.activeElement?.id })`);
+  check('点击「新建会议」→ 打开三步向导，默认停在第 1 步「会议信息」', w0.step === '1' && w0.steps.join(',') === '1*,2,3' && w0.title === '新建会议' && w0.next && !w0.create, JSON.stringify(w0));
+  await ev(`document.querySelector('#wizNext').click()`);
+  await sleep(150);
+  const w1 = await j(`JSON.stringify({ step: document.querySelector('#wizardCard').dataset.step, err: document.querySelector('.field[data-field="title"] .err')?.textContent || '', hasErr: document.querySelector('.field[data-field="title"]')?.classList.contains('has-err') })`);
+  check('空标题点「下一步」→ 停留第 1 步并提示标题错误', w1.step === '1' && w1.hasErr && w1.err.includes('会议标题'), JSON.stringify(w1));
+  await shot('19-wizard-step1-error');
+
+  await ev(`${SET_INPUT}('#wizTitle', 'Q4 数据中台选型首次沟通会')`);
+  await ev(`${SET_INPUT}('#wizProject', 'Q4 数据中台选型')`);
+  await ev(`${SET_SELECT}('#wizType', '需求澄清')`);
+  await ev(`${SET_INPUT}('#wizDate', '2026-12-22')`);
+  await ev(`${SET_INPUT}('#wizTime', '10:30')`);
+  await ev(`${SET_INPUT}('#wizParticipants', '林知远、张明远、李敏')`);
+  await sleep(120);
+  await ev(`document.querySelector('#wizNext').click()`);
+  await sleep(200);
+  const w2 = await j(`JSON.stringify({ step: document.querySelector('#wizardCard').dataset.step, stepCls: [...document.querySelectorAll('#wizSteps li')].map(l => l.dataset.step + ':' + (l.classList.contains('is-on') ? 'on' : l.classList.contains('is-done') ? 'done' : 'idle')), engineOn: document.querySelector('[data-wiz-engine].is-on')?.dataset.wizEngine, prompt: document.querySelector('.wizSectionTitle span')?.textContent })`);
+  check('填齐会议信息 → 进入第 2 步「识别模型」，默认继承本地离线 ASR', w2.step === '2' && w2.stepCls.join(',') === '1:done,2:on,3:idle' && w2.engineOn === 'local' && w2.prompt.includes('本地离线 ASR'), JSON.stringify(w2));
+  await shot('20-wizard-step2-local');
+
+  await ev(`document.querySelector('[data-wiz-engine="tencent"]').click()`);
+  await sleep(150);
+  await ev(`document.querySelector('#wizNext').click()`);
+  await sleep(150);
+  const w3 = await j(`JSON.stringify({ step: document.querySelector('#wizardCard').dataset.step, appErr: document.querySelector('.field[data-field="appId"] .err')?.textContent || '', sidErr: document.querySelector('.field[data-field="secretId"] .err')?.textContent || '', keyErr: document.querySelector('.field[data-field="secretKey"] .err')?.textContent || '', testResult: document.querySelector('#wizAsrTestResult')?.textContent.trim() })`);
+  check('腾讯云凭证为空 → 校验拦截并逐字段报错', w3.step === '2' && w3.appErr.includes('AppID') && w3.sidErr.includes('SecretId') && w3.keyErr.includes('SecretKey') && w3.testResult.includes('修正'), JSON.stringify(w3));
+  await ev(`${SET_INPUT}('#wizAppId', 'abc')`);
+  await ev(`${SET_INPUT}('#wizSecretId', 'not-akid')`);
+  await ev(`${SET_INPUT}('#wizSecretKey', 'short')`);
+  await ev(`document.querySelector('#wizAsrTestBtn').click()`);
+  await sleep(200);
+  const w3b = await j(`JSON.stringify({ appErr: document.querySelector('.field[data-field="appId"] .err')?.textContent || '', testCls: document.querySelector('#wizAsrTestResult').className, testText: document.querySelector('#wizAsrTestResult').textContent.trim() })`);
+  check('点击「测试连接」→ 非法凭证在前端被拦截，不发起握手', w3b.appErr.includes('6–12') && w3b.testCls.includes('is-err') && w3b.testText.includes('修正'), JSON.stringify(w3b));
+
+  await ev(`document.querySelector('[data-wiz-engine="local"]').click()`);
+  await sleep(150);
+  await ev(`document.querySelector('#wizNext').click()`);
+  await sleep(200);
+  const w4 = await j(`JSON.stringify({ step: document.querySelector('#wizardCard').dataset.step, provider: document.querySelector('#wizAgentProvider').value, agentOn: document.querySelector('#wizAgentEnabled').getAttribute('aria-checked'), providers: [...document.querySelectorAll('#wizAgentProvider option')].map(o => o.value), thinking: document.querySelector('#wizAgentThinking').value })`);
+  check('进入第 3 步「大模型」：默认启用会议 Agent，8 家服务商可选，思考档位 medium', w4.step === '3' && w4.agentOn === 'true' && w4.provider === 'deepseek' && w4.providers.length === 8 && w4.thinking === 'medium', JSON.stringify(w4));
+
+  await ev(`document.querySelector('#wizAgentTestBtn').click()`);
+  await sleep(250);
+  const w5 = await j(`JSON.stringify({ modelErr: document.querySelector('.field[data-field="agentModel"] .err')?.textContent || '', keyErr: document.querySelector('.field[data-field="agentKey"] .err')?.textContent || '', res: document.querySelector('#wizAgentTestResult').textContent.trim(), cls: document.querySelector('#wizAgentTestResult').className })`);
+  check('模型未配置点「测试连接」→ 字段报错且不发请求', w5.modelErr.includes('模型 ID') && w5.keyErr.includes('API Key') && w5.cls.includes('is-err') && llmHits.length === 0, JSON.stringify(w5));
+
+  await ev(`${SET_SELECT}('#wizAgentProvider', 'llamacpp')`);
+  await sleep(150);
+  const w6 = await j(`JSON.stringify({ baseUrl: document.querySelector('#wizAgentBaseUrl').value, keyField: !!document.querySelector('.field[data-field="agentKey"]'), modelPlaceholder: document.querySelector('#wizAgentModel').placeholder })`);
+  check('切换到本地 llama.cpp → 自动填入默认 Base URL 且隐藏 API Key', w6.baseUrl === 'http://127.0.0.1:8080/v1' && !w6.keyField && w6.modelPlaceholder.includes('qwen3-8b'), JSON.stringify(w6));
+  await ev(`${SET_INPUT}('#wizAgentBaseUrl', '${llmBaseUrl}')`);
+  await ev(`${SET_INPUT}('#wizAgentModel', 'qwen3-8b')`);
+  await sleep(120);
+  await ev(`document.querySelector('#wizAgentTestBtn').click()`);
+  const okReached = await waitFor(`document.querySelector('#wizAgentTestResult').classList.contains('is-ok')`, 6000);
+  const w7 = await j(`JSON.stringify({ cls: document.querySelector('#wizAgentTestResult').className, text: document.querySelector('#wizAgentTestResult').textContent.trim(), sumAsr: document.querySelector('[data-sum="asr"]').textContent, sumAgent: document.querySelector('[data-sum="agent"]').textContent, sumTitle: document.querySelector('[data-sum="title"]').textContent, sumWhen: document.querySelector('[data-sum="when"]').textContent, sumPeople: document.querySelector('[data-sum="participants"]').textContent })`);
+  check('测试连接命中模拟模型端点 → 显示连接成功与模型可用', okReached && w7.cls.includes('is-ok') && w7.text.includes('连接成功') && w7.text.includes('qwen3-8b'), JSON.stringify(w7));
+  check('模拟端点收到 GET /v1/models 请求（真实 HTTP 探测）', llmHits.length >= 1 && llmHits[0].url === '/v1/models' && llmHits[0].method === 'GET', JSON.stringify(llmHits));
+  check('确认摘要实时汇总会议信息 / ASR / 大模型', w7.sumTitle === 'Q4 数据中台选型首次沟通会' && w7.sumWhen === '2026-12-22 10:30 · 需求澄清' && w7.sumAsr === '本地离线 ASR' && w7.sumAgent.includes('本地 llama.cpp') && w7.sumAgent.includes('qwen3-8b') && w7.sumPeople === '林知远、张明远、李敏', JSON.stringify(w7));
+  await shot('21-wizard-step3-summary');
+
+  await ev(`document.querySelector('#wizCreate').click()`);
+  await sleep(400);
+  const c1 = await j(`JSON.stringify({
+    wizardGone: !document.querySelector('#newMeetingWizard'),
+    eyebrow: document.querySelector('#meetingEyebrow').textContent,
+    clock: document.querySelector('#clock').textContent,
+    toast: document.querySelector('#toast').textContent,
+    subItems: document.querySelectorAll('#subList .subItem').length,
+    subEmpty: document.querySelector('#subEmpty')?.textContent.replace(/\\s+/g,' ').trim() || '',
+    activeTab: document.querySelector('.tab.is-active')?.dataset.tab,
+    storedMeetings: JSON.parse(localStorage.getItem('meeting-cockpit.meetings.v1') || '[]'),
+    storedAgent: JSON.parse(localStorage.getItem('meeting-cockpit.agent.v1') || 'null'),
+    storedAsr: JSON.parse(localStorage.getItem('meeting-cockpit.asr.v1') || 'null'),
+    currentId: localStorage.getItem('meeting-cockpit.current-meeting.v1')
+  })`);
+  check('创建成功 → 向导关闭，标题行切换为新会议', c1.wizardGone && c1.eyebrow.includes('Q4 数据中台选型') && c1.eyebrow.includes('需求澄清') && c1.eyebrow.includes('首次沟通会'), JSON.stringify([c1.wizardGone, c1.eyebrow]));
+  check('进入本场实时字幕：计时归零、字幕区为空态提示', c1.activeTab === 'live' && /^00:00:0\d$/.test(c1.clock) && c1.subItems === 0 && c1.subEmpty.includes('等待首条发言'), JSON.stringify([c1.clock, c1.subItems, c1.subEmpty]));
+  check('toast 提示创建成功及模型配置', c1.toast.includes('会议已创建') && c1.toast.includes('Q4 数据中台选型首次沟通会') && c1.toast.includes('qwen3-8b'), c1.toast);
+  check('会议档案已持久化：1 场，含会议信息 / ASR / 大模型快照', c1.storedMeetings.length === 1 && c1.storedMeetings[0].title === 'Q4 数据中台选型首次沟通会' && c1.storedMeetings[0].asr.engine === 'local' && c1.storedMeetings[0].asr.label === '本地离线 ASR' && c1.storedMeetings[0].agent.model === 'qwen3-8b' && c1.storedMeetings[0].agent.provider === 'llamacpp' && c1.storedMeetings[0].status === 'live', JSON.stringify(c1.storedMeetings[0]).slice(0, 240));
+  check('全局默认配置已同步保存（可被下一场会议继承）', c1.storedAgent.provider === 'llamacpp' && c1.storedAgent.model === 'qwen3-8b' && c1.storedAgent.baseUrl === llmBaseUrl && c1.storedAgent.apiKey === '' && c1.storedAsr.engine === 'local' && c1.currentId === c1.storedMeetings[0].id, JSON.stringify([c1.storedAgent, c1.storedAsr?.engine, c1.currentId]));
+  check('会议记录不包含任何密钥字段', !/apiKey|secretKey|secretId/.test(JSON.stringify(c1.storedMeetings[0])), JSON.stringify(c1.storedMeetings[0]).slice(0, 120));
+  await shot('22-created-live-empty');
+
+  await sleep(3600);
+  const c2 = await j(`JSON.stringify({ subItems: document.querySelectorAll('#subList .subItem').length, lastText: document.querySelector('#subList .subItem:last-child .subText')?.textContent || '', clock: document.querySelector('#clock').textContent })`);
+  check('创建后自动开始记录：3 秒后首条字幕进入本场', c2.subItems === 1 && c2.lastText.length > 4 && c2.clock !== '00:00:00', JSON.stringify([c2.subItems, c2.clock, c2.lastText]));
+
+  await ev(`document.querySelector('#btnPlay').click()`);
+  await sleep(150);
+  await ev(`document.querySelector('.tab[data-tab="history"]').click()`);
+  await sleep(350);
+  const c3 = await j(`JSON.stringify({
+    total: document.querySelector('#histTotal').textContent,
+    cards: [...document.querySelectorAll('#historyList .histCard')].map(c => ({ id: c.dataset.hist, status: c.dataset.status, title: c.querySelector('b').textContent, tag: c.querySelector('.tag').textContent })),
+    sel: document.querySelector('#historyList .histCard.is-sel')?.dataset.hist,
+    title: document.querySelector('#historyDetail h2').textContent,
+    eyebrow: document.querySelector('#historyDetail .eyebrow').textContent,
+    meta: [...document.querySelectorAll('#historyDetail .histMetaRow .tag')].map(t => t.textContent.trim()),
+    histItems: [...document.querySelectorAll('#historyDetail .histItem p')].map(p => p.textContent),
+    foot: document.querySelector('#historyDetail .histFoot').textContent.replace(/\\s+/g,' ').trim(),
+    newBtn: !!document.querySelector('#historyNewBtn')
+  })`);
+  check('历史会议合并展示：5 场（含 1 场进行中），新会议置顶并自动选中，列表头部含新建入口', c3.total === '5 场 · 1 场进行中' && c3.cards.length === 5 && c3.cards[0].status === 'live' && c3.cards[0].title === 'Q4 数据中台选型首次沟通会' && c3.cards[0].tag === '进行中' && c3.cards[1].id === 'h1' && c3.sel === c3.cards[0].id && c3.newBtn, JSON.stringify(c3.cards.slice(0, 2)));
+  check('进行中会议详情：配置快照（ASR / 大模型）与项目类型可见', c3.eyebrow.includes('进行中会议') && c3.title === 'Q4 数据中台选型首次沟通会' && c3.meta.some(m => m.includes('Q4 数据中台选型') && m.includes('需求澄清')) && c3.meta.includes('本地离线 ASR') && c3.meta.some(m => m.includes('本地 llama.cpp') && m.includes('qwen3-8b')), JSON.stringify(c3.meta));
+  check('历史会议回放同步显示本场刚才的发言（1 条 · 进行中）', c3.histItems.length === 1 && c3.histItems[0] === c2.lastText && c3.foot.includes('进行中') && c3.foot.endsWith('1 条'), JSON.stringify([c3.histItems, c3.foot]));
+  await shot('23-history-live-meeting');
+
+  await send('Page.navigate', { url: baseUrl });
+  await waitFor(`document.querySelector('#btnPlay')`);
+  await sleep(350);
+  const c4 = await j(`JSON.stringify({ eyebrow: document.querySelector('#meetingEyebrow').textContent, clock: document.querySelector('#clock').textContent, meetingCount: JSON.parse(localStorage.getItem('meeting-cockpit.meetings.v1')||'[]').length })`);
+  check('刷新后恢复上次创建的进行中会议（标题保留、计时重置）', c4.eyebrow.includes('Q4 数据中台选型首次沟通会') && /^00:00:0\d$/.test(c4.clock) && c4.meetingCount === 1, JSON.stringify(c4));
+
+  await ev(`document.querySelector('#railSettings').click()`);
+  await waitFor(`document.querySelector('#settingsPanel')`);
+  await sleep(250);
+  const s1 = await j(`JSON.stringify({ hasSection: !!document.querySelector('#agentSection'), provider: document.querySelector('#agentProvider')?.value, model: document.querySelector('#agentModel')?.value, baseUrl: document.querySelector('#agentBaseUrl')?.value, keyField: !!document.querySelector('.agentBody .field[data-field="agentKey"]'), testBtn: !!document.querySelector('#agentTestBtn'), thinking: document.querySelector('#agentThinking')?.value })`);
+  check('设置面板新增「会议 Agent」区并回显已保存默认模型（llama.cpp / qwen3-8b）', s1.hasSection && s1.provider === 'llamacpp' && s1.model === 'qwen3-8b' && s1.baseUrl === llmBaseUrl && !s1.keyField && s1.testBtn && s1.thinking === 'medium', JSON.stringify(s1));
+
+  await ev(`${SET_SELECT}('#agentProvider', 'deepseek')`);
+  await sleep(150);
+  await ev(`document.querySelector('#asrSave').click()`);
+  await sleep(250);
+  const s2 = await j(`JSON.stringify({ open: !!document.querySelector('#settingsPanel'), keyErr: document.querySelector('.field[data-field="agentKey"] .err')?.textContent || '', toast: document.querySelector('#toast').textContent, storedModel: JSON.parse(localStorage.getItem('meeting-cockpit.agent.v1')||'null').model })`);
+  check('设置面板保存：会议 Agent 配置不完整时拦截并提示，不覆盖已保存默认值', s2.open && s2.keyErr.includes('API Key') && s2.toast.includes('会议 Agent') && s2.storedModel === 'qwen3-8b', JSON.stringify(s2));
+  await ev(`document.querySelector('#closeSettings').click()`);
+  await sleep(200);
+  check('关闭设置面试图恢复', (await ev(`!document.querySelector('#settingsPanel')`)) === true);
+
+  /* 下一场会议继承全局默认配置（无需重复填写 ASR / 大模型） */
+  await ev(`document.querySelector('#newMeetingBtn').click()`);
+  await waitFor(`document.querySelector('#newMeetingWizard')`);
+  await sleep(150);
+  await ev(`${SET_INPUT}('#wizTitle', '第二场·模型继承检查')`);
+  await ev(`${SET_INPUT}('#wizDate', '2026-12-23')`);
+  await ev(`${SET_INPUT}('#wizTime', '15:00')`);
+  await sleep(100);
+  await ev(`document.querySelector('#wizNext').click()`);
+  await sleep(150);
+  await ev(`document.querySelector('#wizNext').click()`);
+  await sleep(200);
+  const inh = await j(`JSON.stringify({ step: document.querySelector('#wizardCard').dataset.step, provider: document.querySelector('#wizAgentProvider').value, model: document.querySelector('#wizAgentModel').value, baseUrl: document.querySelector('#wizAgentBaseUrl').value, engine: document.querySelector('[data-wiz-engine].is-on')?.dataset.wizEngine })`);
+  check('第二场会议打开向导：ASR 与会议 Agent 自动继承上次保存的默认配置', inh.step === '3' && inh.provider === 'llamacpp' && inh.model === 'qwen3-8b' && inh.baseUrl === llmBaseUrl, JSON.stringify(inh));
+  await ev(`document.querySelector('#wizCancel').click()`);
+  await sleep(150);
+  check('取消向导不产生新会议记录', (await ev(`!document.querySelector('#newMeetingWizard') && JSON.parse(localStorage.getItem('meeting-cockpit.meetings.v1')||'[]').length === 1`)) === true);
+
+  }
+
+  /* ============ T17 全流程零异常 ============ */
+  section('T17 运行时错误检查');
   check('全流程无未捕获 JS 异常', pageErrors.length === 0, pageErrors.slice(0, 3).join(' | '));
   check('全流程无 console.error', consoleErrors.length === 0, consoleErrors.slice(0, 3).join(' | '));
 } catch (err) {
@@ -771,6 +973,7 @@ try {
   }
   chrome.kill('SIGKILL');
   server.close();
+  llmServer.close();
   try {
     fs.rmSync(userDir, { recursive: true, force: true });
   } catch {

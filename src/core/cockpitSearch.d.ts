@@ -14,6 +14,11 @@ export interface SearchableMeeting {
   dur?: string;
   title: string;
   tag: string;
+  tagCls?: string;
+  project?: string;
+  type?: string;
+  asrLabel?: string;
+  agentLabel?: string;
   lines: SearchableLine[];
 }
 

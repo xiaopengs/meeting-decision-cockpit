@@ -12,8 +12,16 @@ import {
   type AsrFieldErrors,
   type AsrSettings,
 } from '../core/asrSettings';
+import {
+  DEFAULT_AGENT_SETTINGS,
+  normalizeAgentSettings,
+  validateAgentSettings,
+  type AgentFieldErrors,
+  type AgentSettings,
+} from '../core/agentSettings';
 import { probeTencentAsr } from '../core/tencentAsr';
 import { probeUnisoundAsr } from '../core/unisoundAsr';
+import { AgentFields } from './AgentFields';
 import { Icon } from './icons';
 
 export interface VoiceUiState {
@@ -27,8 +35,9 @@ export interface VoiceUiState {
 
 interface SettingsPanelProps {
   settings: AsrSettings;
+  agent: AgentSettings;
   onClose: () => void;
-  onSave: (next: AsrSettings) => void;
+  onSave: (next: AsrSettings, nextAgent: AgentSettings) => void;
   onToast: (msg: string) => void;
   theme: 'frost' | 'mist';
   onTheme: (theme: 'frost' | 'mist') => void;
@@ -56,6 +65,7 @@ const ENGINE_ICON: Record<AsrEngine, string> = {
 
 export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   settings,
+  agent,
   onClose,
   onSave,
   onToast,
@@ -65,6 +75,8 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   onVoiceSample,
 }) => {
   const [draft, setDraft] = useState<AsrSettings>(() => normalizeAsrSettings(settings));
+  const [agentDraft, setAgentDraft] = useState<AgentSettings>(() => normalizeAgentSettings(agent));
+  const [agentErrors, setAgentErrors] = useState<AgentFieldErrors>({});
   const [protectOn, setProtectOn] = useState(true);
   const [errors, setErrors] = useState<AsrFieldErrors>({});
   const [test, setTest] = useState<TestState>({ status: 'idle', text: '尚未测试连接' });
@@ -155,18 +167,24 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
 
   const handleSave = () => {
     const candidate = normalizeAsrSettings(draft);
+    const candidateAgent = normalizeAgentSettings(agentDraft);
     const { ok, errors: fieldErrors } = validateAsrSettings(candidate);
-    if (!ok) {
-      setErrors(fieldErrors);
-      setTest({ status: 'error', text: '请先补全并修正配置后再保存' });
+    const agentCheck = validateAgentSettings(candidateAgent);
+    if (!ok || !agentCheck.ok) {
+      if (!ok) setErrors(fieldErrors);
+      if (!agentCheck.ok) setAgentErrors(agentCheck.errors);
+      if (!ok) setTest({ status: 'error', text: '请先补全并修正配置后再保存' });
+      onToast(!agentCheck.ok ? '请先补全并修正会议 Agent 配置后再保存' : '请先补全并修正配置后再保存');
       return;
     }
-    onSave(candidate);
+    onSave(candidate, candidateAgent);
   };
 
   const handleReset = () => {
     setDraft(normalizeAsrSettings(DEFAULT_ASR_SETTINGS));
+    setAgentDraft(normalizeAgentSettings(DEFAULT_AGENT_SETTINGS));
     setErrors({});
+    setAgentErrors({});
     setShowSecret(false);
     setShowUniKey(false);
     setTest({ status: 'idle', text: '尚未测试连接' });
@@ -659,6 +677,23 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
               </div>
             </section>
           )}
+
+          <section className="setSection" id="agentSection">
+            <div className="setTitle">
+              <h3>会议 Agent</h3>
+              <span>Pi 运行时 · 大模型接入</span>
+            </div>
+            <AgentFields
+              value={agentDraft}
+              errors={agentErrors}
+              onChange={(patch) => setAgentDraft((prev) => normalizeAgentSettings({ ...prev, ...patch }))}
+              onErrors={setAgentErrors}
+            />
+            <p className="setNote">
+              <b>说明</b>系统通过 Pi RPC 子进程调用模型，只开放两个会议黑板工具（<code>board_read</code> /{' '}
+              <code>board_propose</code>），不启用文件与命令工具；配置写入应用私有目录，不改动 <code>~/.pi</code>。请选择支持工具调用（Function Calling）的模型。
+            </p>
+          </section>
 
           <section className="setSection">
             <div className="setTitle">

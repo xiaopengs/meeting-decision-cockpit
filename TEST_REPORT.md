@@ -212,6 +212,74 @@ npm run test:agent:unit   # 37 项：全部通过（无回归）
 | T13 | 洞察 / 待办 / 脑图 | 洞察 7 条互斥展开；待办勾选 2/4、回车新增 2/5；脑图 10 节点 + 连线 + 点击叶节点出现「锁定为共识」 |
 | T14 | 其它交互 | 决策推演弹窗开/关；麦克风静音切换；提醒频率切 5 分钟并 toast |
 | T15 | 移动端 390×844 | 无横向溢出；搜索换行到标题下方整行；字幕固定高度；页签/侧栏可进入历史会议；历史会议单列无溢出 |
-| T16 | 错误检查 | 全流程无未捕获 JS 异常、无 console.error |
+| T17 | 错误检查 | 全流程无未捕获 JS 异常、无 console.error（第 9 节新增「T16 新建会议流程」后由 T16 顺延） |
 
 > 说明：E2E 断言中的发言分布数值为「关闭自动播放」后的确定值（初始 42/32/14/12 → 加 C 41/29/14/12/4 → 加 D 38/29/14/12/4/3），与 `tests/speakerRegistry.test.mjs` 的纯逻辑结果一致；时间轴达到 `MAX_COLS=21` 后新列挤出头列，故新增 C/D 后窗口仍为 21 列（最早从 14:00 滚动到 14:04，末尾为 C 14:42 / D 14:44）。
+
+## 9. 新建会议流程与模型配置测试（2026-12-21）
+
+背景：此前只有「首次搭建」（设置抽屉配置 ASR / 会议 Agent）与固定的演示会议，缺少「怎么新建一场会议、怎么在新建时为这场会议选 ASR 与大模型」的流程。本轮在 React 应用与单文件原型双端同步实现三步向导（会议信息 → 识别模型 → 大模型 + 创建确认）、真实 HTTP 模型探测、会议档案持久化与创建后会话重置，并补齐单元与浏览器端到端测试。设计说明见 [docs/NEW_MEETING_FLOW.md](docs/NEW_MEETING_FLOW.md)。
+
+### 9.1 变更范围
+
+- **新增领域模块**：`src/core/agentSettings.js`（8 家服务商预设 / 4 档思考 / 归一化 / 校验 / `localStorage` 读写 / 模型清单地址与鉴权头 / `probeAgentModel` 真实探测）、`src/core/meetingSetup.js`（会议输入校验 / `asrSnapshot` 与 `agentSnapshot` 快照 / `createMeeting` 会议档案 / 会议列表与当前会议 id 持久化 / 历史会议视图适配）及同名 `.d.ts`。
+- **新增/重建组件**：`src/cockpit/MeetingWizard.tsx`（三步向导）、`src/cockpit/AgentFields.tsx`（会议 Agent 字段组，设置面板与向导共用）；`SettingsPanel.tsx` 新增「会议 Agent」区并联合校验保存；`HistoryPanel.tsx` 支持新建的进行中会议（置顶、自动选中、配置快照标签、发言实时同步、头部「新建会议」入口、空态）；`LivePanel.tsx` 增加字幕 / 时间轴空态；`MeetingCockpit.tsx` 连接新建会议、全局默认保存、会话重置与刷新恢复；`cockpitSearch.js` 的 `meetingCardText` 纳入项目 / 类型 / ASR / 大模型标签。
+- **单文件原型**：同步顶栏与历史会议「新建会议」入口、三步向导 HTML/CSS/JS、真实 `fetch` 模型探测、会议档案与刷新恢复；修复同步过程中发现的 4 处问题（第 3 步摘要随字段实时刷新、`renderWhoChips()` 保留「全部」筛选 chip、`appendCol()` 后刷新进行中会议的历史详情、向导继承文案动态显示已保存服务商与模型）。
+- **测试脚本**：`package.json` 的 `test` 追加 `tests/agentSettings.test.mjs`、`tests/meetingSetup.test.mjs`；`tests/e2e/cockpit.e2e.mjs` 新增本地模拟 LLM 端点与 T16（28 条断言），原 T16 运行时错误检查顺延为 T17。
+
+### 9.2 执行命令与结果
+
+```bash
+npm run build        # tsc 严格类型检查 + vite build：通过（dist css 101.93 KB / js 279.17 KB / cedar 564.40 KB + thumb 37.52 KB）
+npm test             # 60 项（44 + agentSettings 10 + meetingSetup 6）：全部通过
+npm run test:ui      # npm run build + node tests/e2e/cockpit.e2e.mjs：144/144 通过
+```
+
+| 套件 | 用例/断言数 | 通过 | 失败 | 说明 |
+| --- | --- | --- | --- | --- |
+| `tests/agentSettings.test.mjs` | 10 | 10 | 0 | 8 家服务商与 4 档思考；归一化回退；校验（Base URL / 模型 ID / API Key / 停用跳过）；持久化与损坏回退；探测 URL 与鉴权头（OpenAI 兼容 `Bearer` / Anthropic `x-api-key`）；`probeAgentModel`：校验拦截不发请求、停用跳过、2xx 返回延迟 / 模型清单 / `modelAvailable`、401 / 404 / 502 / 网络异常 / 超时；原型含 8 家服务商与 4 档 thinking |
+| `tests/meetingSetup.test.mjs` | 6 | 6 | 0 | 输入归一化（参会人多分隔符）；校验；`asrSnapshot / agentSnapshot` 标签不含凭证；`createMeeting`（id `mtg-20261222-a1b2`、`week=周二`、`fullDate`、`live`、无 `secretKey / apiKey`）；持久化与损坏回退；`meetingEyebrow / fmtDuration / colsToHistoryLines / meetingToHistoryItem` |
+| `npm test` 既有套件 | 44 | 44 | 0 | decisionEngine / tencentAsr / unisoundAsr / speakerRegistry / cockpitSearch 无回归（合计 **60/60**） |
+| `tests/e2e/cockpit.e2e.mjs` | 144 | 144 | 0 | 原 116 项全部通过 + 新增 T16 28 项；全流程零 JS 异常 / 零 console.error |
+| 原型 CDP 探测（临时脚本，不入库） | 24 | 24 | 0 | 原型同路径全流程 + 真实 HTTP 探测模拟 LLM 端点；零 JS 异常 |
+
+### 9.3 新增端到端覆盖（`tests/e2e/cockpit.e2e.mjs` T16）
+
+端到端脚本新增一个带 CORS 头的本地模拟大模型端点（`GET /v1/models` 返回 `[{id:'qwen3-8b'},{id:'mock-llm'}]`，记录命中请求），用于验证模型探测是**真实 HTTP 请求**而非模拟：
+
+| 步骤 | 关键断言 |
+| --- | --- |
+| 入口与初始态 | 顶栏 `#newMeetingBtn` 文案「新建会议」；初始标题行「Q3 ERP 重构项目 · 商务与技术终审会」 |
+| 打开向导 | 向导可见且停在第 1 步；焦点在 `#wizTitle`；空标题点「下一步」→ 停在第 1 步并显示「请输入会议标题」 |
+| 第 1 步 → 第 2 步 | 填标题 / 项目 / 类型 / 日期 / 时间 / 参会人 → 进入第 2 步；默认继承本地离线 ASR，云端字段与测试行隐藏 |
+| 第 2 步校验 | 切腾讯云 → 空凭证被拦截（AppID / SecretId / SecretKey 三条字段错误）；填非法凭证点测试 → 被拦截且不发请求；切回本地通过 |
+| 第 3 步配置 | 8 家服务商、默认 `deepseek`、思考 `medium`；空模型点测试 → 字段错误 + 「请先补全并修正」且模拟端点命中数仍为 0 |
+| 预设与探测 | 切 `llamacpp` → Base URL 自动填 `http://127.0.0.1:8080/v1`、Key 字段隐藏、placeholder 含 `qwen3-8b`；改填模拟端点与 `qwen3-8b` → 测试成功「连接成功 · N ms · 模型 qwen3-8b 可用」；模拟端点收到 `GET /v1/models` |
+| 创建确认 | 摘要 `title / when / project / participants / asr / agent` 与输入一致 |
+| 创建成功 | 向导关闭；标题行变为「Q4 数据中台选型 · 需求澄清 · Q4 数据中台选型首次沟通会」；计时 `00:00:0x`；实时字幕空态「会议已创建，等待首条发言…」；toast 含模型名 |
+| 会话重置 | 发言分布 4 人 0%；筛选 chips 5 个；立场矩阵 4 列；待办清空 |
+| 持久化 | `meetings.v1` 1 场（标题、`asr.engine=local`、`agent.model=qwen3-8b`）；`agent.v1` 为 `llamacpp / qwen3-8b`；`current-meeting.v1` 为该会议 id；记录序列化文本不含 `apiKey / secretKey / secretId` |
+| 字幕与历史会议 | 3.6 s 后首条字幕进入且发言分布重算；历史会议 5 场 · 1 场进行中，新会议置顶且自动选中，详情含项目/类型、ASR、大模型标签与本场 1 条发言，页脚「进行中」 |
+| 刷新恢复 | 重新加载后标题保留、计时重置、历史列表仍为 5 场 · 1 场进行中且选中该会议 |
+| 设置联动 | 设置面板「会议 Agent」区回显已保存 `llamacpp / qwen3-8b`；切到 `deepseek` 后保存被拦截并提示，不覆盖已保存值 |
+| 第二场与取消 | 再次打开向导自动继承已保存的 ASR 与大模型默认配置；取消后不新增会议记录 |
+
+### 9.4 原型侧验证
+
+以 CDP 驱动 `prototype/meeting_decision_cockpit.html`（本地 HTTP 托管 + 本地模拟 LLM 端点），在清空 `localStorage` 后走同一路径：24 项断言全部通过（入口与初始态、三步向导与字段校验、非法凭证测试拦截、`llamacpp` 预设、真实 HTTP 探测成功、创建后空态 / 计时归零 / 发言分布 0% / 5 个筛选 chip / 4 列立场矩阵、会议记录与默认配置持久化且不含密钥、创建 toast、3.5 s 后首条字幕进入、历史会议 5 场含 1 场进行中且置顶自动选中并含配置快照与本场发言、刷新恢复、第二场继承、取消不新增）；全程零未捕获异常、零 `console.error`。
+
+### 9.5 本轮已修复问题
+
+| 问题 | 原因 | 修复 |
+| --- | --- | --- |
+| 原型第 3 步摘要不随字段变化 | 仅在 `wizGo(3)` 时刷新摘要 | 字段输入、引擎 / 服务商切换、启用开关变化时，若处于第 3 步则调用 `wizUpdateSummary()` |
+| 原型创建后筛选条只剩 4 个 chip（「全部」消失） | `renderWhoChips()` 删除 `#liveFilters` 内全部 `.who-chip` 后只按发言人重建 | 重建时先插入 `data-who=""` 的「全部」按钮，并按 `curFilter` 设置高亮 |
+| 原型进行中会议的历史详情不随新字幕更新 | 历史详情只在创建 / 切换时渲染，`appendCol()` 未刷新 | `appendCol()` 末尾若当前会议即 `histCur`，刷新历史列表与详情 |
+| 原型向导第 3 步继承提示恒为默认文案 | `#wizAgentInherit` 静态文本未在打开向导时重写 | `openWizard()` 按已保存的服务商与模型拼接「已继承全局设置「…」，可为本场覆盖」 |
+| React 向导继承提示与摘要出现「DeepSeek 开放平台 · 」（模型为空） | 直接取 `agentSnapshot().label` | 向导内改为模型为空时显示「未填写模型」 |
+
+### 9.6 边界说明
+
+- 浏览器内直连第三方模型端点可能受 CORS 限制（会显示「无法连接端点（网络不可达或浏览器 CORS 限制）」）；桌面端应由 `src-tauri` 原生层发起探测与调用（尚未接入）。
+- 会议与配置仍为 `localStorage` 演示级持久化；`src-tauri` 尚未把会议写入 SQLite，也未把会议 Agent 配置写入 Pi 的 `models.json`。
+- 会议 Agent 尚未随新建会议真正启动 Pi 会话处理字幕（当前界面由演示流驱动）；「结束会议 → 归档」流程待 v2 补充。
